@@ -36,3 +36,12 @@ Fonts in `lithobox/assets/fonts` are SIL Open Font Licence (see the `OFL-*.txt` 
 Because this code runs in the browser and is served to users, the AGPL requires that its
 corresponding source be offered. The page footer links to the upstream repository and
 `docs/lithophane-lamp-creator/AGPL_COMPLIANCE.md` lists the modifications.
+
+## Deviations (Giftora page frame, 2026-11-30)
+- lithobox/style.css: wrapped by studio.ts in `@scope (.lbs-root)`; `:root`/`html`/`body` rules became `:scope`; Giftora's always-dark gold tokens replace Lithobox's light/dark palette; card height/border; slim toolbar (.top/.source).
+- lithobox/studio.ts: Lithobox's brand/header, About panel, GitHub/Cart/back links removed (Save/Open project and an always-visible "Source & licence" link to Lithobox Creator and the Giftora repo kept); body state classes (busy, no-3d, step, ...) moved to the host element; the shop header/footer are no longer hidden.
+
+## Deviations (phone layout and card order, 2026-11-30)
+- lithobox/studio.ts: the toolbar header (Save project / Open project, "Source & licence (AGPL-3.0)" line) moved from above the model to the card's last row (markup order only; the AGPL source link stays visible); on a phone every settings card except the first starts closed (not remembered, so the desktop keeps its own remembered state).
+- lithobox/style.css: toolbar styled as the last row; phone: 270 px viewer, the view toolbar is one bordered sideways-scrolling bar with a "View:" label and gold active state, the bottom bar (3MF / More / Order link) is hidden (the page's "Your lamp" card has the downloads and the order button), "Next: add pictures" is a secondary button.
+- ui/panel.ts and the other files: unchanged.

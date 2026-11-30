@@ -28,7 +28,6 @@ export default function CylinderStudio({
   live.current = { params, setParams, onShape, onReset, onSave, onOpen, download }
 
   useEffect(() => {
-    document.body.classList.add('lamp-studio')
     const studio = mountStudio(hostRef.current, {
       shapes: SHAPE_DEFINITIONS.filter((s) => LAMP_ENABLED_SHAPES.includes(s.id)).map((s) => ({ id: s.id, label: s.label })),
       // the settings come back in Giftora's names; keys the screen does not own (photo fit) stay as they are
@@ -52,7 +51,6 @@ export default function CylinderStudio({
       studio.destroy()
       studioRef.current = null
       setPicturesHost(null)
-      document.body.classList.remove('lamp-studio')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -70,8 +68,8 @@ export default function CylinderStudio({
   })
 
   return (
-    <section className="lbs-host" data-testid="lamp-studio" style={{ height: '100dvh', display: 'flex', flexDirection: 'column', minHeight: 0, color: 'var(--fg)', background: 'var(--bg)' }}>
-      <div ref={hostRef} style={{ display: 'contents' }} />
+    <section data-testid="lamp-studio" className="min-w-0">
+      <div ref={hostRef} />
       {picturesHost
         ? createPortal(
             <>

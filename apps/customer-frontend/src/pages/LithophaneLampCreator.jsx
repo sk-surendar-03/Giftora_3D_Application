@@ -50,6 +50,10 @@ import Preview3D from '../features/lithophaneLamp/components/Preview3D'
 import CylinderStudio from '../features/lithophaneLamp/components/CylinderStudio'
 import ResultsPanel from '../features/lithophaneLamp/components/ResultsPanel'
 import { SelectField } from '../features/lithophaneLamp/components/controls'
+import DraftControlsBar from '../components/customiser/DraftControlsBar'
+import LampFactsCard from '../components/customiser/LampFactsCard'
+import { useDraftPersistence } from '../features/customizerDraft/useDraftPersistence'
+import { buildLampDraftData, sanitizeLampDraft } from '../features/lithophaneLamp/lampDraftData.js'
 
 const LOGIN_RETURN_PATH = '/lithophane-lamp'
 const DRAFT_PHOTO_MAX_SIDE = 1400
@@ -68,11 +72,30 @@ function sessionStore() {
   }
 }
 
+// Before the customer adds a photo the preview still shows the lamp, with a plain sample picture
+// (a plain white one). It is only for looking at the lamp: orders and downloads still need a real photo.
+function samplePreviewGrid() {
+  try {
+    const c = document.createElement('canvas')
+    c.width = 240
+    c.height = 320
+    const ctx = c.getContext('2d')
+    if (!ctx) return null
+    // an all-white picture is the thinnest wall: the lamp looks like clear glass, as Lithobox shows it
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, 240, 320)
+    const sample = { name: 'sample', originalWidth: 240, originalHeight: 320, source: c }
+    return buildThicknessSource(sample, { ...DEFAULT_TRANSFORM }, { ...DEFAULT_TONE }, PREVIEW_SAMPLE_WIDTH).grid
+  } catch {
+    return null
+  }
+}
+
 // A small JPEG copy of the working photo, kept only in this tab while the customer signs in.
-function photoToDraft(photo) {
+function photoToDraft(photo, maxSide = DRAFT_PHOTO_MAX_SIDE, quality = 0.85) {
   try {
     const src = photo.source
-    const scale = Math.min(1, DRAFT_PHOTO_MAX_SIDE / Math.max(src.width, src.height))
+    const scale = Math.min(1, maxSide / Math.max(src.width, src.height))
     const canvas = document.createElement('canvas')
     canvas.width = Math.max(1, Math.round(src.width * scale))
     canvas.height = Math.max(1, Math.round(src.height * scale))
@@ -82,10 +105,19 @@ function photoToDraft(photo) {
     ctx.fillStyle = '#ffffff'
     ctx.fillRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(src, 0, 0, canvas.width, canvas.height)
-    return { name: photo.name, dataUrl: canvas.toDataURL('image/jpeg', 0.85) }
+    return { name: photo.name, dataUrl: canvas.toDataURL('image/jpeg', quality) }
   } catch {
     return null
   }
+}
+
+// The small copy kept in the saved draft: the usual one, a smaller one if that is too big for the draft, else none.
+function photoForSavedDraft(photo) {
+  for (const [side, q] of [[DRAFT_PHOTO_MAX_SIDE, 0.85], [1000, 0.75], [700, 0.7]]) {
+    const copy = photoToDraft(photo, side, q)
+    if (copy && buildLampDraftData({ shapeId: 'x', photo: copy }).photo) return copy
+  }
+  return null
 }
 
 function shippingValue(method) {
@@ -129,6 +161,8 @@ export default function LithophaneLampCreator() {
   const [priceOptions, setPriceOptions] = useState(null)
 
   const previewRef = useRef(null)
+  // the small photo copy for the saved draft, made once per photo (not on every edit)
+  const [photoCopy, setPhotoCopy] = useState(null)
 
   const shape = getShapeDefinition(shapeId)
   const resolved = useMemo(() => resolveParams(shapeId, params).params, [shapeId, params])
@@ -160,6 +194,51 @@ export default function LithophaneLampCreator() {
       setUploading(false)
     }
   }, [])
+
+  useEffect(() => {
+    if (!photo) {
+      setPhotoCopy(null)
+      return undefined
+    }
+    const handle = setTimeout(() => setPhotoCopy(photoForSavedDraft(photo)), 300)
+    return () => clearTimeout(handle)
+  }, [photo])
+
+  // ---- The saved draft (this browser, 7 days; the photo copy only when small enough) ---------------
+  const draftTitle = `${shape.label} ${resolved.diameterMm ?? ''} x ${resolved.heightMm ?? ''} mm`
+  const draftData = useMemo(
+    () => buildLampDraftData({ shapeId, params: resolved, tone, transform, photo: photoCopy, title: draftTitle }),
+    [shapeId, resolved, tone, transform, photoCopy, draftTitle]
+  )
+  const draftDataNoPhoto = useMemo(() => ({ ...draftData, photo: null }), [draftData])
+  const draft = useDraftPersistence({
+    productType: 'lamp',
+    currentData: draftData,
+    fallbackData: draftDataNoPhoto,
+    sanitizeFn: (data) => sanitizeLampDraft(data, LAMP_ENABLED_SHAPES),
+  })
+
+  const restoreDraft = () => {
+    const d = draft.getRestoredData()
+    if (!d) return
+    setShapeIdRaw(d.shapeId)
+    setParams({ ...defaultParams(d.shapeId), ...d.params })
+    setTone({ ...DEFAULT_TONE, ...(d.tone || {}) })
+    setTransform({ ...DEFAULT_TRANSFORM, ...(d.transform || {}) })
+    setUploadError('')
+    if (d.photo) {
+      fetch(d.photo.dataUrl)
+        .then((r) => r.blob())
+        .then((blob) => loadPhotoFile(new File([blob], d.photo.name, { type: blob.type })))
+        .then((loaded) => {
+          setPhoto({ ...loaded, id: ++photoCounter })
+          setTransform({ ...DEFAULT_TRANSFORM, ...(d.transform || {}) })
+        })
+        .catch(() => setUploadError('Your photo could not be restored. Please add it again.'))
+    } else {
+      setPhoto(null)
+    }
+  }
 
   // Give the lamp back after sign-in. The photo is restored from this tab only; nothing was uploaded.
   useEffect(() => {
@@ -193,7 +272,7 @@ export default function LithophaneLampCreator() {
   // Rebuild the (small) preview grid when the photo or its edits change.
   useEffect(() => {
     if (!photo) {
-      setGrid(null)
+      setGrid(samplePreviewGrid())
       return undefined
     }
     const handle = setTimeout(() => {
@@ -206,7 +285,7 @@ export default function LithophaneLampCreator() {
     return () => clearTimeout(handle)
   }, [photo, transform, tone])
 
-  const gen = useLampGenerator(shapeId, liveParams, grid, Boolean(photo))
+  const gen = useLampGenerator(shapeId, liveParams, grid, Boolean(grid))
   const genRef = useRef(gen)
   genRef.current = gen
 
@@ -535,50 +614,151 @@ export default function LithophaneLampCreator() {
   }
 
   if (shapeId === 'cylinder') {
+    const building = gen.status === 'generating'
+    const failed = Boolean(gen.error && gen.error.code !== 'NOT_IMPLEMENTED')
     return (
-      <div>
+      <div className="mx-auto max-w-[1800px] px-10 max-[1040px]:px-7 max-[760px]:px-[18px] py-5">
+        {/* Studio switcher pills */}
+        <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
+          <Link
+            to="/3d-customisation"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-alt px-4 text-[13px] font-semibold text-muted hover:text-accent hover:border-accent transition-colors"
+          >
+            ← 3D Studios Hub
+          </Link>
+          <Link
+            to="/customise"
+            className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 2L2 7l10 5 10-5-10-5ZM2 17l10 5 10-5M2 12l10 5 10-5" />
+            </svg>
+            Name Keychain
+          </Link>
+          <Link
+            to="/customise/nameplate"
+            className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <path d="M7 8h10M7 12h10M7 16h6" />
+            </svg>
+            Nameplate
+          </Link>
+          <Link
+            to="/customise/qr-stand"
+            className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="3" width="7" height="7" />
+              <rect x="14" y="3" width="7" height="7" />
+              <rect x="14" y="14" width="7" height="7" />
+              <rect x="3" y="14" width="7" height="7" />
+            </svg>
+            QR Stand
+          </Link>
+          <span className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-accent bg-accent/10 px-4 text-[13px] font-semibold text-accent">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="5" />
+              <line x1="12" y1="1" x2="12" y2="3" />
+              <line x1="12" y1="21" x2="12" y2="23" />
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+              <line x1="1" y1="12" x2="3" y2="12" />
+              <line x1="21" y1="12" x2="23" y2="12" />
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+            </svg>
+            Lithophane Lamp
+          </span>
+        </div>
+
+
+        <div className="mb-4 flex items-center justify-between">
+          <Link to="/products" className="inline-flex items-center gap-1.5 text-sm font-medium text-ink hover:text-accent">
+            ← Browse products
+          </Link>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setParams(defaultParams('cylinder'))} title="Reset all settings">
+              Reset
+            </Button>
+            <Link to="/cart">
+              <Button variant="secondary" size="sm" title="View your cart">
+                Cart
+              </Button>
+            </Link>
+          </div>
+        </div>
+
+        <div className="mb-4 flex items-center justify-between gap-3 border-b border-line pb-2">
+          <div className="min-w-0">
+            <h1 className="m-0 font-display text-[26px] font-semibold leading-tight text-ink max-[760px]:text-[22px]">
+              Design Your Lithophane Lamp
+            </h1>
+            <p className="mt-1 font-sans text-[13px] text-muted">Turn a photo into a glowing 3D lamp. Your photo stays in your browser.</p>
+          </div>
+          <span
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-semibold ${
+              failed ? 'bg-[#fde8e4] text-[#9a2b1a]' : building ? 'bg-[#fdf3d9] text-[#7a5a0c]' : 'bg-[#e3f4ea] text-[#17683f]'
+            }`}
+            data-testid="lamp-status"
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${failed ? 'bg-[#9a2b1a]' : building ? 'bg-[#7a5a0c]' : 'bg-[#17683f]'}`} />
+            {failed ? 'Needs attention' : building ? 'Building' : 'Preview ready'}
+          </span>
+        </div>
+
         <CylinderStudio
-          previewRef={previewRef}
-          previewProps={{ result: gen.result, message, params: resolved, grid: photo ? grid : null }}
-          params={resolved}
-          setParams={setParams}
-          onShape={handleShape}
-          onReset={() => setParams(defaultParams('cylinder'))}
-          photo={photo}
-          uploading={uploading}
-          uploadError={uploadError}
-          onFile={handleFile}
-          transform={transform}
-          tone={tone}
-          setTransform={setTransform}
-          setTone={setTone}
-          building={gen.status === 'generating'}
-          error={gen.error && gen.error.code !== 'NOT_IMPLEMENTED' ? gen.error.message : null}
-          cartHref="#lamp-order"
-          onSave={saveProject}
-          onOpen={openProject}
-          download={{
-            enabled: downloadEnabled,
-            busy: downloadBusy,
-            reason: downloadReason,
-            message: downloadMessage,
-            error: downloadError,
-            onStl: () => runDownload('stl'),
-            on3mf: () => runDownload('3mf'),
-            onPart: (name) => runDownload('part', name),
-          }}
-        />
-        <div id="lamp-order" className="mx-auto mt-6 max-w-[900px]">{results}</div>
-      <p className="mt-8 border-t border-line pt-4 text-center text-[12px] text-muted" data-testid="lamp-agpl-notice">
-        Based on{' '}
-        <a className="underline hover:text-ink" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener noreferrer">
-          Lithobox Creator
-        </a>{' '}
-        (AGPL-3.0). Source:{' '}
-        <a className="underline hover:text-ink" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener noreferrer">
-          https://github.com/Joly0/lithobox-creator
-        </a>
-      </p>
+            previewRef={previewRef}
+            previewProps={{ result: gen.result, message, params: resolved, grid: photo ? grid : null }}
+            params={resolved}
+            setParams={setParams}
+            onShape={handleShape}
+            onReset={() => setParams(defaultParams('cylinder'))}
+            photo={photo}
+            uploading={uploading}
+            uploadError={uploadError}
+            onFile={handleFile}
+            transform={transform}
+            tone={tone}
+            setTransform={setTransform}
+            setTone={setTone}
+            building={gen.status === 'generating'}
+            error={gen.error && gen.error.code !== 'NOT_IMPLEMENTED' ? gen.error.message : null}
+            cartHref="#lamp-order"
+            onSave={saveProject}
+            onOpen={openProject}
+            download={{
+              enabled: downloadEnabled,
+              busy: downloadBusy,
+              reason: downloadReason,
+              message: downloadMessage,
+              error: downloadError,
+              onStl: () => runDownload('stl'),
+              on3mf: () => runDownload('3mf'),
+              onPart: (name) => runDownload('part', name),
+            }}
+          />
+        <div className="mx-auto mt-6 max-w-[900px] space-y-5">
+          <DraftControlsBar
+            hasDraft={draft.hasDraft}
+            savedAt={draft.savedAt}
+            saveStatus={draft.saveStatus}
+            onSave={draft.saveDraft}
+            onRestore={restoreDraft}
+            onDelete={draft.deleteDraft}
+            productLabel="Lithophane Lamp"
+          />
+          <LampFactsCard />
+        </div>
+        <div id="lamp-order" className="mx-auto mt-5 max-w-[900px]">{results}</div>
+        <p className="mt-8 border-t border-line pt-4 text-center text-[12px] text-muted" data-testid="lamp-agpl-notice">
+          Based on{' '}
+          <a className="underline hover:text-ink" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener noreferrer">Lithobox Creator</a>{' '}
+          (AGPL-3.0). Source:{' '}
+          <a className="underline hover:text-ink" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener noreferrer">Lithobox</a>{' · '}
+          <a className="underline hover:text-ink" href="https://github.com/sk-surendar-03/Giftora_3D_Application" target="_blank" rel="noopener noreferrer">Giftora</a>
+        </p>
       </div>
     )
   }
@@ -595,12 +775,6 @@ export default function LithophaneLampCreator() {
         <span className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-accent bg-accent/10 px-4 text-[13px] font-semibold text-accent">
           Lithophane Lamp Creator
         </span>
-        <Link
-          to="/customise/photo-lamp"
-          className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-muted transition-colors hover:border-accent hover:text-accent"
-        >
-          Photo Lamp
-        </Link>
       </div>
 
       <div className="mb-4 flex items-center justify-between">

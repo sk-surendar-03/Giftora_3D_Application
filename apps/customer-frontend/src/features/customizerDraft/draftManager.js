@@ -1,3 +1,5 @@
+import { FEATURES } from '../../config/features.js'
+
 // Unified, robust design draft storage manager for Giftora 3D Customizers.
 // Supports:
 // 1. Name Keychain (isolated under 'giftora_draft_keychain_v1' + fallback to legacy 'giftora_custom_design_draft')
@@ -10,6 +12,7 @@ const STORAGE_KEYS = {
   nameplate: 'giftora_draft_nameplate_v1',
   qrstand: 'giftora_draft_qrstand_v1',
   photolamp: 'giftora_draft_photolamp_v1',
+  lamp: 'giftora_draft_lamp_v1',
 }
 
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000 // 7 days draft persistence
@@ -31,6 +34,7 @@ const DRAFT_PRODUCTS = [
   { type: 'keychain', label: 'Name Keychain', url: '/customise/keychain', title: (d) => d.text },
   { type: 'nameplate', label: 'Nameplate', url: '/customise/nameplate', title: (d) => d.lines?.[0]?.text || d.name },
   { type: 'qrstand', label: 'QR Stand', url: '/customise/qr-stand', title: (d) => d.name || d.texts?.[0]?.content },
+  { type: 'lamp', label: 'Lithophane Lamp', url: '/lithophane-lamp', title: (d) => d.title },
   { type: 'photolamp', label: 'Photo Lamp', url: '/customise/photo-lamp', title: (d) => d.personalization?.titleText || d.name },
 ]
 
@@ -40,6 +44,8 @@ const DRAFT_PRODUCTS = [
 export function buildDraftList(loader, max = MAX_HEADER_DRAFTS) {
   const out = []
   for (const p of DRAFT_PRODUCTS) {
+    // the Photo Lamp page now opens the new lamp creator, which cannot restore an old Photo Lamp draft
+    if (FEATURES.lithophaneLamp && p.type === 'photolamp') continue
     const rec = loader(p.type)
     if (!rec || !rec.data) continue
     let title = ''

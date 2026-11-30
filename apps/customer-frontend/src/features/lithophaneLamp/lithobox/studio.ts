@@ -57,26 +57,8 @@ export interface Studio {
   destroy(): void;
 }
 
+// Giftora: the toolbar (Save project / Open project, the AGPL source line) is the card's LAST row, below the model and the settings.
 const MARKUP = `
-    <header class="top">
-      <div class="brand"><span class="logo"></span><span data-i18n="app.title"></span></div>
-      <div class="top-actions">
-        <a class="btn small" id="backLink" href="/3d-customisation" data-testid="lamp-back">&larr; <span class="btn-text">Back to Giftora</span></a>
-        <button type="button" id="saveProject" class="btn small"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg><span class="btn-text" data-i18n="project.save"></span></button>
-        <label class="btn small" id="projectOpen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><span class="btn-text" data-i18n="project.open"></span><input type="file" id="projectFile" accept=".json,application/json" hidden data-testid="lamp-open-project" /></label>
-        <details class="about" id="about">
-          <summary class="btn small"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 8v5m0-8v.01" /></svg><span class="btn-text">About</span></summary>
-          <div class="about-text">
-            <h1>Lithophane Lamp Creator</h1>
-            <p>Turn a photo into a 3D printable cylinder lamp. Your photo stays in your browser. The screen, viewer and cylinder geometry are Lithobox Creator by Joly0 and contributors, licensed AGPL-3.0-or-later.</p>
-            <p><a href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener noreferrer" data-testid="lamp-agpl-bar">Source: https://github.com/Joly0/lithobox-creator</a></p>
-          </div>
-        </details>
-        <a class="btn small github" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6" /></svg><span class="btn-text">GitHub</span></a>
-        <a class="btn small" href="/cart"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h15l-2 9H8zM6 6 5 3H2m6 17h.01M18 20h.01" /></svg><span class="btn-text">Cart</span></a>
-        <select id="lang" aria-label="Language"></select>
-      </div>
-    </header>
     <main class="layout">
       <aside class="side">
         <nav class="steps" role="tablist">
@@ -130,15 +112,24 @@ const MARKUP = `
           <button type="button" id="moreExports" class="btn more" aria-expanded="false"><span data-i18n="export.more"></span><span id="moreBadge" class="badge" hidden></span></button>
         </div>
       </div>
-    </main>`;
+    </main>
+    <header class="top">
+      <div class="top-actions">
+        <button type="button" id="saveProject" class="btn small"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg><span class="btn-text" data-i18n="project.save"></span></button>
+        <label class="btn small" id="projectOpen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><span class="btn-text" data-i18n="project.open"></span><input type="file" id="projectFile" accept=".json,application/json" hidden data-testid="lamp-open-project" /></label>
+      </div>
+      <p class="source" data-testid="lamp-agpl-bar">Source &amp; licence (AGPL-3.0): <a href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener noreferrer">Lithobox Creator</a> &middot; <a href="https://github.com/sk-surendar-03/Giftora_3D_Application" target="_blank" rel="noopener noreferrer">Giftora source</a></p>
+      <select id="lang" aria-label="Language" hidden></select>
+    </header>`;
 
 export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
   const style = document.createElement('style');
   style.dataset.lithobox = '';
-  // Giftora: hide the shop's own header and footer on this screen only
-  // and give checkboxes the browser's own margins back (the shop's stylesheet resets them; Lithobox's page does not)
-  style.textContent = css + 'body.lamp-studio .site-chrome{display:none}input[type=checkbox],input[type=radio]{margin:3px 3px 3px 4px}.outbar:not(.open) #orderLink,.outbar:not(.open) #downloadNote:empty{display:none}#orderLink{text-decoration:none}@media (max-width:760px){#orderLink{flex:1 1 40%;text-align:center}}';
+  // Giftora: the stylesheet is scoped to the host (@scope), nothing global; the shop's header and footer stay.
+  // Checkboxes get the browser's own margins back (the shop's stylesheet resets them; Lithobox's page does not)
+  style.textContent = '@scope (.lbs-root) {' + css + 'input[type=checkbox],input[type=radio]{margin:3px 3px 3px 4px}.outbar:not(.open) #orderLink,.outbar:not(.open) #downloadNote:empty{display:none}#orderLink{text-decoration:none}@media (max-width:760px){#orderLink{flex:1 1 40%;text-align:center}}}';
   document.head.append(style);
+  host.classList.add('lbs-root');
   host.innerHTML = MARKUP;
   const $ = <T extends HTMLElement>(id: string) => host.querySelector<T>(`#${id}`) as T;
   const staticInputs = [...host.querySelectorAll<HTMLInputElement>('input')];
@@ -190,7 +181,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
         if (!startViewer()) return;
         noViewer?.remove();
         noViewer = null;
-        document.body.classList.remove('no-3d');
+        host.classList.remove('no-3d');
         if (last) viewer.setParts(last.parts);
         viewer.setExplode(+$<HTMLInputElement>('explode').value);
         viewer.setSection($<HTMLInputElement>('section').checked);
@@ -199,7 +190,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
         viewer.setLamp($<HTMLInputElement>('lamp').checked);
       },
     );
-    document.body.classList.add('no-3d');
+    host.classList.add('no-3d');
   }
 
   if (!startViewer()) showNoViewer();
@@ -214,7 +205,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
     updateLampMaps();
     applyGhosts();
     hasReliefs = r.parts.some((p) => p.relief);
-    document.body.classList.toggle('has-pictures', hasReliefs);
+    host.classList.toggle('has-pictures', hasReliefs);
     applyLamp();
     if (reframe || firstBuild) viewer.frame();
     reframe = false;
@@ -253,7 +244,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
   let hasReliefs = false;
   type Step = 'design' | 'pictures';
   function setStep(step: Step): void {
-    document.body.dataset.step = step;
+    host.dataset.step = step;
     for (const b of host.querySelectorAll<HTMLButtonElement>('.steps .step')) b.setAttribute('aria-selected', String(b.dataset.step === step));
     $('step-design').hidden = step !== 'design';
     $('step-pictures').hidden = step !== 'pictures';
@@ -396,7 +387,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
    * keeps its state, so it comes back on by itself once the photos are there.
    */
   function applyLamp(): void {
-    viewer.setLamp($<HTMLInputElement>('lamp').checked && (hasReliefs || document.body.dataset.step === 'pictures'));
+    viewer.setLamp($<HTMLInputElement>('lamp').checked && (hasReliefs || host.dataset.step === 'pictures'));
   }
   listen($('lamp'), 'change', () => {
     applyLamp();
@@ -533,19 +524,19 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
 
   function applyShare(): void {
     const closed = phone.matches && share !== null && share >= 1;
-    document.body.classList.toggle('settings-closed', closed);
+    host.classList.toggle('settings-closed', closed);
     $('viewport').style.height = phone.matches && share !== null ? `${Math.round(Math.min(1, share) * room())}px` : '';
   }
 
   function foldPreview(folded: boolean): void {
-    document.body.classList.toggle('preview-folded', folded);
+    host.classList.toggle('preview-folded', folded);
     $('foldPreview').setAttribute('aria-expanded', String(!folded));
     $('foldPreview').title = t(folded ? 'ui.previewShow' : 'ui.previewHide');
   }
 
   function saveSplit(): void {
     try {
-      localStorage.setItem('previewFolded', document.body.classList.contains('preview-folded') ? '1' : '');
+      localStorage.setItem('previewFolded', host.classList.contains('preview-folded') ? '1' : '');
       localStorage.setItem('previewShare', share === null ? '' : String(share));
     } catch {
       /* private mode */
@@ -571,11 +562,11 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
   });
 
   listen(splitter, 'pointerdown', ((e: PointerEvent) => {
-    const folded = document.body.classList.contains('preview-folded');
+    const folded = host.classList.contains('preview-folded');
     const startY = e.clientY;
     const startH = folded ? 0 : $('viewport').getBoundingClientRect().height;
     if (folded) foldPreview(false);
-    document.body.classList.remove('settings-closed');
+    host.classList.remove('settings-closed');
     splitter.setPointerCapture(e.pointerId);
     let h = startH;
     const move = (m: PointerEvent) => {
@@ -596,7 +587,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
   listen(splitter, 'keydown', ((e: KeyboardEvent) => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
     e.preventDefault();
-    const folded = document.body.classList.contains('preview-folded');
+    const folded = host.classList.contains('preview-folded');
     if (folded) foldPreview(false);
     const h = folded ? 0 : $('viewport').getBoundingClientRect().height;
     settle(h + (e.key === 'ArrowDown' ? 1 : -1) * room() * 0.1);
@@ -624,7 +615,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
     // on a phone these two show only their icon
     $('saveProject').setAttribute('aria-label', t('project.save'));
     $('projectFile').setAttribute('aria-label', t('project.open'));
-    $('foldPreview').title = t(document.body.classList.contains('preview-folded') ? 'ui.previewShow' : 'ui.previewHide');
+    $('foldPreview').title = t(host.classList.contains('preview-folded') ? 'ui.previewShow' : 'ui.previewHide');
     splitter.setAttribute('aria-label', t('ui.splitter'));
     splitter.title = t('ui.splitter');
     panels.forEach((p) => p.render());
@@ -635,6 +626,19 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
   }
   onLanguageChange(translateStatic);
   translateStatic();
+
+  // Giftora: on a phone every settings card but the first starts closed, so the page is shorter (a tap opens one).
+  // The programmatic close is not remembered: the remembered open/closed state (panel.ts) is for the desktop too.
+  if (matchMedia('(max-width: 760px)').matches) {
+    let collapsing = true;
+    const swallow = (e: Event) => { if (collapsing) e.stopPropagation(); };
+    host.addEventListener('toggle', swallow, true);
+    cleanup.push(() => host.removeEventListener('toggle', swallow, true));
+    for (const id of ['params', 'lithoParams'])
+      host.querySelectorAll<HTMLDetailsElement>(`#${id} details.group`).forEach((d, i) => { if (i > 0) d.open = false; });
+    setTimeout(() => { collapsing = false; }, 100);
+  }
+
 
   // The view's toggles are also kept in this browser. Set before the replay, which then applies them.
   const VIEW_KEY = 'viewToggles';
@@ -654,9 +658,6 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
       }
     });
 
-  // the About panel lies over the app: a click anywhere else closes it
-  const about = $('about') as HTMLDetailsElement;
-  listen(document, 'click', ((e: Event) => { if (!about.contains(e.target as Node)) about.open = false; }) as EventListener);
 
   // a reload can bring back ticked boxes and moved sliders: apply them like a click would
   for (const el of staticInputs) {
@@ -700,8 +701,8 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
       $('downloadNote').textContent = dl.error || dl.message;
       if (s.building) {
         status.textContent = '';
-        document.body.classList.add('busy');
-      } else document.body.classList.remove('busy');
+        host.classList.add('busy');
+      } else host.classList.remove('busy');
       if (s.error) {
         status.textContent = t('status.error', { error: s.error });
         status.className = 'status error';
@@ -749,8 +750,9 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
       gl?.forceContextLoss();
       host.replaceChildren();
       style.remove();
-      for (const c of ['busy', 'has-pictures', 'no-3d', 'preview-folded', 'settings-closed']) document.body.classList.remove(c);
-      delete document.body.dataset.step;
+      host.classList.remove('lbs-root');
+      for (const c of ['busy', 'has-pictures', 'no-3d', 'preview-folded', 'settings-closed']) host.classList.remove(c);
+      delete host.dataset.step;
     },
   };
 }

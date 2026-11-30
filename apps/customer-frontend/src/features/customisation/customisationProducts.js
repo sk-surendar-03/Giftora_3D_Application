@@ -109,28 +109,28 @@ const BASE_PRODUCTS = [
   },
 ]
 
-const LITHOPHANE_LAMP_CREATOR = {
-  id: 'lithophane-lamp-creator',
-  name: 'Lithophane Lamp Creator',
-  subtitle: 'Photo Lamps in Ten Shapes',
-  description: 'Upload a photo, pick a lamp shape and watch it build in 3D.',
-  longDescription: 'Crop and tone your photo, choose a lamp shape, set its size and thickness, and preview it live. This studio is being built shape by shape.',
-  priceHint: 'Coming soon',
-  badge: 'Preview',
-  badgeTone: 'emerald',
+// With the lamp creator on, it takes the place of the old Photo Lamp card (same address, /customise/photo-lamp).
+const LITHOPHANE_LAMP_CREATOR_CARD = {
+  id: 'photo-lamp',
+  name: '3D Lithophane Lamp',
+  subtitle: 'Lithophane Lamp Creator',
+  description: 'Upload a photo and watch your glowing 3D lithophane lamp build live.',
+  longDescription: 'Crop and tone your photo, set the lamp size and thickness, and see it live in 3D with the light on. More lamp shapes are being added one at a time.',
+  priceHint: 'From ₹799',
+  badge: 'New',
+  badgeTone: 'gold',
   status: 'active',
   route: '/lithophane-lamp',
   image: '/customisation/lamp.png',
   features: [
-    'Photo upload with crop, zoom and rotate',
-    'Exposure, brightness and contrast controls',
-    'Ten lamp shapes, added one at a time',
-    'Live 3D preview in your browser',
+    'Cylinder lamp with a wraparound photo',
+    'Photo crop, zoom, rotate and tone controls',
+    'Live 3D preview: explode, cut open, lamp on',
+    'STL and 3MF export checked before printing',
   ],
-  ctaText: 'Open Creator',
+  ctaText: 'Customise Now',
 }
 
-export const CUSTOMISATION_PRODUCTS = [
-  ...BASE_PRODUCTS,
-  ...(FEATURES.lithophaneLamp ? [LITHOPHANE_LAMP_CREATOR] : []),
-]
+export const CUSTOMISATION_PRODUCTS = FEATURES.lithophaneLamp
+  ? BASE_PRODUCTS.map((p) => (p.id === 'photo-lamp' ? LITHOPHANE_LAMP_CREATOR_CARD : p))
+  : BASE_PRODUCTS

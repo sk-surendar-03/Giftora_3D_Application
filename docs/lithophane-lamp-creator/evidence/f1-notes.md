@@ -1,0 +1,1 @@
+f1: lamp screen reframed as scoped card; screenshots f1-lamp-{1440,1024,768,390}.png, f1-after-nameplate-1440.png; no overflow/errors; header+footer present; style[data-lithobox] removed after leaving.

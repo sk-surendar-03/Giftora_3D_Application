@@ -66,3 +66,9 @@ Earlier derived files for the other shapes remain: `components/lithobox/lampMate
   source of the modified version to its users. The upstream link covers the unmodified parts;
   Giftora must also make the modified files above available (e.g. a public repository or source
   download link) before the page goes live. This is an open action for the project owner.
+
+## 2026-11-30 page-frame change
+The cylinder screen is now a card inside Giftora's page frame. Modified ported files: lithobox/style.css, lithobox/studio.ts (deviations listed in THIRD_PARTY.md). A "Source & licence" link to https://github.com/Joly0/lithobox-creator and https://github.com/sk-surendar-03/Giftora_3D_Application is always visible in the card toolbar and page footer.
+
+## 2026-11-30 phone layout and card order
+Modified ported files: lithobox/style.css and lithobox/studio.ts only (see THIRD_PARTY.md, "phone layout and card order"). The toolbar with Save/Open project and the "Source & licence (AGPL-3.0)" links (Lithobox Creator, Giftora source) moved to the last row of the card; it stays visible on desktop and phone, and the page footer link is unchanged. All AGPL headers kept. New Giftora-only files (not ported): lampDraftData.js, LampFactsCard.jsx.

@@ -227,9 +227,8 @@ export class Viewer implements ModelViewer {
     // this keeps it out of camera framing, part ray-casting, and STL/3MF export entirely.
     this.environment = createDeskEnvironment();
     this.scene.add(this.environment.group);
-    // Giftora decision (2026-11-30): the desk, monitor, keyboard and books are not shown. They are
-    // decoration only; the plain dark scene with the floor grid matches the reference. The group is
-    // kept hidden (not deleted) so framing and the glow code keep working untouched.
+    // Giftora decision (2026-11-30): the desk, monitor, keyboard and books are not shown (decoration only).
+    // The group is kept hidden, not deleted, so framing and the glow code keep working untouched.
     this.environment.setVisible(false);
     new ResizeObserver(() => this.resize()).observe(host);
     this.resize();

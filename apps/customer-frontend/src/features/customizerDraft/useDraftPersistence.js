@@ -10,12 +10,21 @@ import {
  *
  * @param {string} productType - 'keychain' | 'nameplate'
  * @param {any} currentData - current design object to persist
+ * @param {any} [fallbackData] - optional smaller copy tried when the browser refuses currentData (quota)
  * @param {Function} sanitizeFn - function(rawDraft) => cleanData
  * @param {number} debounceMs - auto-save debounce delay (default 1200ms)
  */
+// Saves the full draft; when the browser refuses it, the smaller fallback copy (if any).
+function saveWithFallback(productType, data, fallback) {
+  if (saveProductDraft(productType, data)) return data
+  if (fallback && saveProductDraft(productType, fallback)) return fallback
+  return null
+}
+
 export function useDraftPersistence({
   productType,
   currentData,
+  fallbackData,
   sanitizeFn,
   debounceMs = 1200,
 }) {
@@ -44,9 +53,9 @@ export function useDraftPersistence({
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
 
     debounceTimerRef.current = setTimeout(() => {
-      const ok = saveProductDraft(productType, currentData)
-      if (ok) {
-        setDraftRecord({ data: currentData, savedAt: Date.now() })
+      const saved = saveWithFallback(productType, currentData, fallbackData)
+      if (saved) {
+        setDraftRecord({ data: saved, savedAt: Date.now() })
         setSaveStatus('saved')
       } else {
         setSaveStatus('idle')
@@ -56,19 +65,20 @@ export function useDraftPersistence({
     return () => {
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentData, productType, debounceMs])
 
   // Manual save
   const handleManualSave = useCallback(() => {
     if (!currentData) return false
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
-    const ok = saveProductDraft(productType, currentData)
-    if (ok) {
-      setDraftRecord({ data: currentData, savedAt: Date.now() })
+    const saved = saveWithFallback(productType, currentData, fallbackData)
+    if (saved) {
+      setDraftRecord({ data: saved, savedAt: Date.now() })
       setSaveStatus('saved')
     }
-    return ok
-  }, [currentData, productType])
+    return Boolean(saved)
+  }, [currentData, fallbackData, productType])
 
   // Manual delete
   const handleDeleteDraft = useCallback(() => {

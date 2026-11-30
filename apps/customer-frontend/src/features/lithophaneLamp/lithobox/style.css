@@ -1,33 +1,19 @@
-/* Ported from Lithobox Creator, src/style.css (https://github.com/Joly0/lithobox-creator, commit 3049a2e), AGPL-3.0-or-later. See LICENSE-AGPL and THIRD_PARTY.md in the folder above. Unchanged. */
-:root {
-  --bg: #f4f3f0;
-  --panel: #ffffff;
-  --fg: #1d2127;
-  --muted: #646b76;
-  --line: #e1dfd9;
-  --accent: #d98a1c;
-  --accent-fg: #ffffff;
-  --warn: #b5432f;
-  --stage: #e9e8e4;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #15171b;
-    --panel: #1d2026;
-    --fg: #e7e5e0;
-    --muted: #9ba2ad;
-    --line: #2e323a;
-    --accent: #e9a23b;
-    --accent-fg: #1a1406;
-    --warn: #ec7f6a;
-    --stage: #23262c;
-    color-scheme: dark;
-  }
+/* Ported from Lithobox Creator, src/style.css (https://github.com/Joly0/lithobox-creator, commit 3049a2e), AGPL-3.0-or-later. See LICENSE-AGPL and THIRD_PARTY.md in the folder above. Giftora deviations: always-dark Giftora tokens, :scope instead of html/body/:root (the sheet is injected inside @scope (.lbs-root); body state classes live on the host), card height, slim toolbar (.top/.source) moved to the card's last row, phone layout (270 px viewer, one bordered view bar, bottom bar hidden, secondary 'Next' button). */
+:scope {
+  /* Giftora: always dark, Giftora's gold tokens (Lithobox's own palette is replaced) */
+  --bg: #0D0D0D;
+  --panel: #141414;
+  --fg: #FFFFFF;
+  --muted: #8A8A8A;
+  --line: #262626;
+  --accent: #D9AE4E;
+  --accent-fg: #000000;
+  --warn: #ec7f6a;
+  --stage: #070707;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
-body { background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; display: flex; flex-direction: column; }
+:scope { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--font-sans, system-ui, -apple-system, 'Segoe UI', sans-serif); display: flex; flex-direction: column; height: min(80vh, 820px); min-height: 560px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-card, 8px); }
 button, input, select { font: inherit; color: inherit; }
 
 .top { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
@@ -154,11 +140,11 @@ button, input, select { font: inherit; color: inherit; }
 .step .num { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--line); color: var(--fg); font-size: 12px; }
 .step[aria-selected='true'] { color: var(--fg); border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
 .step[aria-selected='true'] .num { background: var(--accent); color: var(--accent-fg); }
-.step-body[hidden] { display: none; }
+.step-:scope[hidden] { display: none; }
 .step-next { width: 100%; margin: 4px 0 16px; padding: 10px; }
 .btn.primary.step-next { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
-body[data-step='design']:not(.has-pictures) .viewbar label:has(#lamp) { display: none; }
-body[data-step='pictures'] #reset, body[data-step='pictures'] #presetRow, body[data-step='pictures'] #shapeRow { display: none; }
+:scope[data-step='design']:not(.has-pictures) .viewbar label:has(#lamp) { display: none; }
+:scope[data-step='pictures'] #reset, :scope[data-step='pictures'] #presetRow, :scope[data-step='pictures'] #shapeRow { display: none; }
 .side-head { display: flex; justify-content: space-between; align-items: center; padding: 2px 0 10px; }
 
 /* each settings category is a card, with room between them */
@@ -212,14 +198,14 @@ select { width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-ra
 .no-webgl ol { margin: 8px 0 2px; padding-left: 20px; }
 .no-webgl li { margin: 4px 0; }
 .no-webgl .btn { justify-self: center; }
-body.no-3d .viewbar label, body.no-3d .viewbar button { display: none; }
+:scope.no-3d .viewbar label, :scope.no-3d .viewbar button { display: none; }
 .viewbar { grid-row: 1; grid-column: 1; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 10px 14px; pointer-events: none; }
 .viewbar > * { pointer-events: auto; background: color-mix(in srgb, var(--panel) 85%, transparent); border-radius: 8px; padding: 3px 8px; display: inline-flex; align-items: center; gap: 6px; }
 .viewbar input[type='range'] { width: 110px; }
 .status { color: var(--muted); font-size: 12px; margin-left: auto; }
 .status:empty { display: none; }
 .status.error { color: var(--warn); }
-body.busy .status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 0.8s infinite alternate; }
+:scope.busy .status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 0.8s infinite alternate; }
 @keyframes pulse { to { opacity: 0.2; } }
 
 .outbar { grid-column: 2; grid-row: 2; display: flex; flex-wrap: wrap; gap: 10px 20px; justify-content: space-between; align-items: flex-end; padding: 10px 14px; background: var(--panel); border-top: 1px solid var(--line); }
@@ -245,7 +231,8 @@ a.btn { color: var(--fg); text-decoration: none; }
      the settings (the only part that scrolls) and a one-row download bar. The column ends
      above the system's navigation buttons, so the bar needs no safe-area padding (Firefox
      reports 49 px there anyway, which showed as an empty strip under the button). */
-  body { height: 100dvh; }
+  /* Giftora: on a phone the card grows with its content and the page scrolls, like the other products (no scroll box inside the card) */
+  :scope { height: auto; min-height: 0; overflow: visible; }
   .top { flex: none; height: 48px; padding: 0 12px; }
   .brand { font-size: 15px; white-space: nowrap; overflow: hidden; min-width: 0; }
   .version-text, .version-date { display: none; }
@@ -261,22 +248,26 @@ a.btn { color: var(--fg); text-decoration: none; }
   .ico { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   #lang { height: 32px; }
   .layout { display: flex; flex-direction: column; }
-  .layout > .side { flex: 1; min-height: 0; overflow-y: auto; }
+  .layout > .side { flex: none; min-height: 0; overflow: visible; }
   /* the stage may give way (clipped) when "More" opens over a tall preview */
-  .stage { order: 1; flex: 0 1 auto; min-height: 0; overflow: hidden; display: block; position: relative; border-bottom: 1px solid var(--line); }
-  .stage #viewport { height: 30dvh; min-height: 0; }
-  .viewbar { position: absolute; top: 0; left: 0; right: 0; padding: 8px; gap: 6px; }
+  .stage { order: 1; flex: 0 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; position: relative; border-bottom: 1px solid var(--line); }
+  .stage #viewport { height: 38dvh; min-height: 0; }
+  /* Giftora: on a phone the toolbar is ONE row above the model (scrolls sideways) instead of four
+     rows laid over it, so it never covers the lamp. */
+  .viewbar { position: static; display: flex; flex-wrap: nowrap; overflow-x: auto; padding: 6px 8px; gap: 6px; pointer-events: auto; background: var(--panel); border-bottom: 1px solid var(--line); scrollbar-width: thin; }
+  .viewbar { order: -1; }
+  .viewbar > * { flex: none; white-space: nowrap; }
   .viewbar input[type='range'] { width: 80px; }
   .status { display: none; }
   /* the handle between the preview and the settings (drag it; see main.ts) */
-  .splitter { display: block; order: 2; flex: none; height: 22px; position: relative; background: var(--panel); border-bottom: 1px solid var(--line); touch-action: none; cursor: row-resize; }
+  .splitter { display: none; order: 2; flex: none; height: 22px; position: relative; background: var(--panel); border-bottom: 1px solid var(--line); touch-action: none; cursor: row-resize; }
   .splitter::before { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 4px; margin: -2px 0 0 -22px; border-radius: 2px; background: var(--muted); opacity: 0.6; }
   .splitter:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   /* folded: a thin strip in the preview's place; a tap opens it again */
-  body.preview-folded .stage #viewport, body.preview-folded .viewbar { display: none; }
-  body.preview-folded .fold { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 36px; border: 0; background: var(--stage); padding: 0 14px; color: var(--muted); font-size: 12.5px; cursor: pointer; }
-  body.preview-folded .chev::after { content: '▾'; }
-  body.settings-closed .side { display: none; }
+  :scope.preview-folded .stage #viewport, :scope.preview-folded .viewbar { display: none; }
+  :scope.preview-folded .fold { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 36px; border: 0; background: var(--stage); padding: 0 14px; color: var(--muted); font-size: 12.5px; cursor: pointer; }
+  :scope.preview-folded .chev::after { content: '▾'; }
+  :scope.settings-closed .side { display: none; }
   .side { order: 3; border-right: 0; padding-top: 0; }
   /* the step tabs stay pinned from the start: the gap above them is part of the pinned row,
      so they don't first slide up by the side's top padding */
@@ -303,3 +294,36 @@ a.btn { color: var(--fg); text-decoration: none; }
   .rate-close { font-size: 18px; padding: 8px 10px; margin: -8px -10px 0 0; }
 }
 @keyframes rate-up { from { opacity: 0; transform: translateY(16px); } }
+
+/* Giftora: the card toolbar */
+.top { padding: 6px 12px; gap: 12px; flex: none; }
+.top .source { margin: 0; font-size: 12px; color: var(--muted); text-align: right; }
+.top .source a { color: var(--accent); }
+@media (max-width: 760px) { .top { height: auto; padding: 6px 12px; flex-wrap: wrap; } .top .source { text-align: left; font-size: 11.5px; } }
+
+/* Giftora: the toolbar (Save/Open project, source line) is the card's last row, a small secondary one */
+.top { border-bottom: 0; border-top: 1px solid var(--line); background: var(--bg); }
+.top .btn.small { font-size: 12px; }
+@media (max-width: 760px) {
+  .top-actions .btn { display: inline-flex; width: auto; height: auto; padding: 4px 10px; gap: 6px; align-items: center; }
+  .top-actions .btn-text { display: inline; }
+  .top .ico { width: 14px; height: 14px; }
+}
+
+/* Giftora: phone. The viewer is about as tall as the Nameplate's; the view toolbar is ONE bordered, sideways-scrolling
+   bar right above it in the style of the Nameplate's "VIEW:" bar; the bottom bar is hidden (downloads and the order
+   button are in the page's "Your lamp" card) so the page ends with a single gold button there. */
+@media (max-width: 760px) {
+  .stage #viewport { height: 270px !important; }
+  .stage { border-bottom: 0; overflow: visible; }
+  .viewbar { align-items: center; gap: 8px; margin: 8px 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 11.5px; }
+  .viewbar::before { content: 'View:'; flex: none; color: var(--muted); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+  .viewbar > * { background: none; border-radius: 8px; padding: 0; }
+  .viewbar > label, .viewbar > button { border: 1px solid var(--line); padding: 4px 9px; font-size: 11px; color: var(--muted); cursor: pointer; }
+  .viewbar > label:has(input[type='checkbox']:checked) { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 7%, transparent); font-weight: 600; }
+  .viewbar > label > input[type='checkbox'] { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+  .viewbar > label { position: relative; }
+  .viewbar > .link { color: var(--accent); }
+  .outbar { display: none; }
+  .btn.primary.step-next { background: var(--bg); color: var(--fg); border-color: var(--muted); }
+}
