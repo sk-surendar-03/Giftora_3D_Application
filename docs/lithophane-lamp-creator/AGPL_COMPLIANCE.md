@@ -17,6 +17,7 @@ identical to the upstream one (checked with `diff`, apart from the header line).
 | `geometry/text.ts` | `geometry/text.ts` | Deviation 1 |
 | `litho/build.ts`, `colour.ts`, `image.ts`, `mesh.ts`, `supports.ts` | `litho/*` | Unchanged |
 | `shapes/cylinder/index.ts`, `params.ts` | `shapes/cylinder/*` | Unchanged |
+| `shapes/panel/*` (flat picture), `shapes/polygon/*` (polygon lamp) | same | Unchanged (a header line only; diffed against upstream and the fork) |
 | `shapes/common/base.ts`, `lid.ts`, `power.ts`, `outlines.ts`, `params.ts` | `shapes/common/*` | Unchanged |
 | `shapes/box/params.ts` | `shapes/box/params.ts` | Unchanged |
 | `lampmaterial.ts`, `lamplight.ts`, `printlayout.ts`, `reliefview.ts`, `chunks.ts`, `hidden.ts`, `browser.ts` | `ui/*` | Unchanged |
@@ -72,3 +73,7 @@ The cylinder screen is now a card inside Giftora's page frame. Modified ported f
 
 ## 2026-11-30 phone layout and card order
 Modified ported files: lithobox/style.css and lithobox/studio.ts only (see THIRD_PARTY.md, "phone layout and card order"). The toolbar with Save/Open project and the "Source & licence (AGPL-3.0)" links (Lithobox Creator, Giftora source) moved to the last row of the card; it stays visible on desktop and phone, and the page footer link is unchanged. All AGPL headers kept. New Giftora-only files (not ported): lampDraftData.js, LampFactsCard.jsx.
+
+
+## h1: flat picture and polygon lamp
+Ported verbatim as above. Deviation from the other developer's fork ("morning version", about 16 lines in panel, 6 in polygon, 8 in cylinder, mainly `powerBase` default true): Giftora keeps Lithobox's own defaults (no battery tray), as its export cannot carry the tray part; the text and battery-tray groups, colour pictures and support fins are hidden in the settings. Glue (not from Lithobox): `shapes/lithoboxBuild.ts`, `shapes/flat.ts`, `shapes/polygon.ts`, `lithobox/studioShapes.ts`. The studio screen (`lithobox/studio.ts`) is mounted for the chosen shape.

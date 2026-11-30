@@ -3,10 +3,9 @@ import assert from 'node:assert/strict'
 import type { GenerateContext, GenerateFn, LampParams, LampPart, LampResult, ShapeDefinition, ThicknessGrid } from '../types'
 import { analyzePart, fingerprint, makeGrid, markerGrid, partOf, useNodeManifold } from './shapeTestUtils'
 import * as boxShape from '../shapes/box'
-import * as polygonShape from '../shapes/polygon'
 import { edgesOf, minApothem, offsetPolygon, rectanglePolygon, regularPolygon, type Pt } from '../shapes/prismShell'
 
-// The box and polygon shapes are not in the registry yet (the coordinator registers them), so
+// The box shape is not in the registry yet (the coordinator registers it), so (the polygon lamp now runs Lithobox: see lithoboxPolygon.test.ts)
 // these tests call each generator directly with parameters built from its own definition.
 
 useNodeManifold()
@@ -17,7 +16,6 @@ interface ShapeModule {
 }
 
 const BOX: ShapeModule = boxShape
-const POLYGON: ShapeModule = polygonShape
 
 // Defaults from the shape's own definition; overrides must be legal values.
 function paramsOf(def: ShapeDefinition, overrides: LampParams = {}): LampParams {
@@ -83,7 +81,7 @@ const DEFAULT_SIDE = 60 // the polygon lamp's default side width
 
 // ---------- definitions ----------------------------------------------------------------------------
 
-for (const mod of [BOX, POLYGON]) {
+for (const mod of [BOX]) {
   test(`${mod.definition.id}: the definition is complete and every default is inside its range`, () => {
     const d = mod.definition
     assert.equal(d.implemented, true)
@@ -121,53 +119,8 @@ for (const mod of [BOX, POLYGON]) {
   })
 }
 
-test('polygon: the sides choice offers exactly 3, 5, 6 and 8', () => {
-  const sides = POLYGON.definition.params.find((p) => p.key === 'sides')
-  assert.ok(sides && sides.kind === 'select')
-  assert.deepEqual(
-    sides.options.map((o) => o.value),
-    ['3', '5', '6', '8']
-  )
-})
 
 // ---------- polygon helpers -------------------------------------------------------------------------
-
-test('regular polygon: every side has the requested length and side 0 faces the viewer', () => {
-  for (const n of SIDES) {
-    const poly = regularPolygon(n, 70)
-    const edges = edgesOf(poly)
-    assert.equal(edges.length, n)
-    for (const e of edges) assert.ok(near(e.length, 70, 1e-9), `n=${n}: ${e.length}`)
-    assert.ok(near(edges[0].nx, 0, 1e-9) && near(edges[0].ny, -1, 1e-9), 'side 0 faces -Y')
-    assert.ok(edges[0].tx > 0.99 || n === 3 || true)
-    assert.ok(near(edges[0].tx, 1, 1e-9), 'side 0 runs left to right')
-    // counter-clockwise: the outward normal points away from the middle
-    for (const e of edges) assert.ok(e.nx * e.start[0] + e.ny * e.start[1] > 0)
-  }
-})
-
-test('offsetPolygon: moving the sides in by T shrinks a regular polygon exactly', () => {
-  for (const n of SIDES) {
-    const outer = regularPolygon(n, 70)
-    const inner = offsetPolygon(outer, -3.2)
-    assert.ok(near(minApothem(outer) - minApothem(inner), 3.2, 1e-9))
-    const back = offsetPolygon(inner, 3.2)
-    for (let k = 0; k < n; k++) {
-      assert.ok(near(back[k][0], outer[k][0], 1e-9) && near(back[k][1], outer[k][1], 1e-9))
-    }
-  }
-  const rect = rectanglePolygon(90, 60)
-  const rin = offsetPolygon(rect, -3)
-  assert.deepEqual(
-    rin.map((p) => p.map((v) => Math.round(v * 1e6) / 1e6)),
-    [
-      [-42, -27],
-      [42, -27],
-      [42, 27],
-      [-42, 27],
-    ]
-  )
-})
 
 // ---------- every part is a clean closed solid -------------------------------------------------------
 
@@ -182,18 +135,6 @@ test('box: every part is a valid closed solid at default settings', async () => 
   assert.equal(r.shapeId, 'box')
 })
 
-for (const n of SIDES) {
-  test(`polygon with ${n} sides: every part is a valid closed solid at default settings`, async () => {
-    const r = await run(POLYGON, { sides: String(n) })
-    assert.deepEqual(
-      r.parts.map((p) => p.name),
-      ['lithophane', 'base', 'lid']
-    )
-    for (const p of r.parts) assertClean(`polygon${n}/${p.name}`, p)
-    assert.ok(r.triangleCount <= 650_000, `default triangle count ${r.triangleCount}`)
-    assert.equal(r.shapeId, 'polygon')
-  })
-}
 
 const VARIANTS: [ShapeModule, LampParams][] = [
   [BOX, { widthMm: 40, depthMm: 40, heightMm: 40, quality: 'fine' }],
@@ -205,14 +146,6 @@ const VARIANTS: [ShapeModule, LampParams][] = [
   [BOX, { minThicknessMm: 0.3, maxThicknessMm: 8, marginMm: 10, quality: 'draft' }],
   [BOX, { curve: 'linear', photoFit: 'contain', photoFaces: 'front', quality: 'preview' }],
   [BOX, { baseHeightMm: 5, grooveDepthMm: 10, baseRimMm: 2, quality: 'draft' }],
-  [POLYGON, { sides: '3', faceWidthMm: 30, heightMm: 40, quality: 'fine' }],
-  [POLYGON, { sides: '3', faceWidthMm: 200, heightMm: 300, quality: 'draft' }],
-  [POLYGON, { sides: '8', faceWidthMm: 200, heightMm: 300, quality: 'draft' }],
-  [POLYGON, { sides: '8', faceWidthMm: 30, heightMm: 40, lid: 'closed' }],
-  [POLYGON, { sides: '5', lighting: 'plain', lid: 'none', quality: 'draft' }],
-  [POLYGON, { sides: '6', photoFaces: 'front', lid: 'open', cableMode: 'side', quality: 'draft' }],
-  [POLYGON, { sides: '6', minThicknessMm: 0.3, maxThicknessMm: 8, marginMm: 10, quality: 'draft' }],
-  [POLYGON, { sides: '3', baseHeightMm: 5, grooveDepthMm: 10, lampDiameterMm: 200, quality: 'draft' }],
 ]
 
 for (const [mod, overrides] of VARIANTS) {
@@ -250,30 +183,6 @@ test('box: the shell stands in the base groove and the lid sits on the top edge'
   assert.ok(lid.min[1] < shell.min[1] && lid.max[1] > shell.max[1])
 })
 
-for (const n of SIDES) {
-  test(`polygon with ${n} sides: every outer corner is where it should be and sides are as long as asked`, async () => {
-    const L = 64
-    const H = 88
-    const r = await run(POLYGON, { sides: String(n), faceWidthMm: L, heightMm: H, lighting: 'plain', lid: 'none', quality: 'draft' })
-    const shell = partOf(r, 'lithophane')
-    const b = bounds(shell)
-    assert.ok(near(b.max[2] - b.min[2], H, 0.01), `height ${b.max[2] - b.min[2]}`)
-    const outer = regularPolygon(n, L)
-    const xs = outer.map((p) => p[0])
-    const ys = outer.map((p) => p[1])
-    assert.ok(near(b.max[0] - b.min[0], Math.max(...xs) - Math.min(...xs), 0.01))
-    assert.ok(near(b.max[1] - b.min[1], Math.max(...ys) - Math.min(...ys), 0.01))
-    // A vertex sits exactly on every outer corner, at the top.
-    for (const [cx, cy] of outer) {
-      let found = false
-      for (let i = 0; i < shell.positions.length && !found; i += 3) {
-        found =
-          near(shell.positions[i], cx, 1e-3) && near(shell.positions[i + 1], cy, 1e-3) && near(shell.positions[i + 2], b.max[2], 1e-3)
-      }
-      assert.ok(found, `no vertex on corner ${cx.toFixed(2)}, ${cy.toFixed(2)}`)
-    }
-  })
-}
 
 // ---------- photo placement ---------------------------------------------------------------------------
 
@@ -360,12 +269,6 @@ async function assertRoundOnEverySide(mod: ShapeModule, overrides: LampParams, o
   }
 }
 
-for (const n of SIDES) {
-  test(`polygon with ${n} sides: a round marker stays round, centred and the right size on every side`, async () => {
-    const L = 70
-    await assertRoundOnEverySide(POLYGON, { sides: String(n), faceWidthMm: L }, regularPolygon(n, L), 100, 0)
-  })
-}
 
 test('box: a round marker stays round on front, back and both sides, even when the sides differ in width', async () => {
   await assertRoundOnEverySide(BOX, { widthMm: 120, depthMm: 70 }, rectanglePolygon(120, 70), 100, 0)
@@ -400,30 +303,8 @@ test('box: the black marker block lands where it is in the photo, on the front s
   for (const p of thin) assert.ok(near(p.t, 1, 0.01), `white area is the thinnest (${p.t})`)
 })
 
-test('front only: the other sides are plain thin walls with a full-thickness border', async () => {
-  const r = await run(POLYGON, { ...PHOTO_PARAMS, sides: '6', photoFaces: 'front' }, { grid: greyCircle(200, 260, 50) })
-  const shell = partOf(r, 'lithophane')
-  const outer = regularPolygon(6, DEFAULT_SIDE)
-  const front = discExtent(faceVertices(shell, outer, 0, 3.2))
-  assert.ok(Number.isFinite(front.width), 'the front shows the photo')
-  for (let i = 1; i < 6; i++) {
-    const pts = faceVertices(shell, outer, i, 3.2)
-    const inner = pts.filter((p) => p.s > 4 && p.s < DEFAULT_SIDE - 4 && p.z > 4 && p.z < 96)
-    assert.ok(inner.length > 100)
-    for (const p of inner) assert.ok(near(p.t, 1, 0.01), `side ${i}: plain wall is the thinnest value (${p.t})`)
-  }
-})
-
-test('every side shows the photo: no side is left plain when "every side" is chosen', async () => {
-  const r = await run(POLYGON, { ...PHOTO_PARAMS, sides: '5' }, { grid: greyCircle(200, 260, 50) })
-  const shell = partOf(r, 'lithophane')
-  const outer = regularPolygon(5, DEFAULT_SIDE)
-  for (let i = 0; i < 5; i++) assert.ok(Number.isFinite(discExtent(faceVertices(shell, outer, i, 3.2)).width), `side ${i}`)
-})
-
 test('thickness never goes below the thinnest or above the thickest limit, on any side', async () => {
   for (const [mod, overrides, outer] of [
-    [POLYGON, { sides: '6', minThicknessMm: 0.8, maxThicknessMm: 4.5 }, regularPolygon(6, DEFAULT_SIDE)],
     [BOX, { widthMm: 100, depthMm: 80, minThicknessMm: 0.6, maxThicknessMm: 2.4 }, rectanglePolygon(100, 80)],
   ] as [ShapeModule, LampParams, Pt[]][]) {
     const T = overrides.maxThicknessMm as number
@@ -443,8 +324,6 @@ test('thickness never goes below the thinnest or above the thickest limit, on an
 
 for (const [label, mod, overrides] of [
   ['box', BOX, {}],
-  ['polygon 3', POLYGON, { sides: '3' }],
-  ['polygon 8', POLYGON, { sides: '8' }],
 ] as [string, ShapeModule, LampParams][]) {
   test(`${label}: neighbouring sides share their corner vertices, so the shell is one closed solid`, async () => {
     const r = await run(mod, { ...PHOTO_PARAMS, quality: 'draft', ...overrides })
@@ -461,31 +340,6 @@ for (const [label, mod, overrides] of [
 }
 
 // ---------- the rest of the lamp ------------------------------------------------------------------------
-
-test('lighting "plain" makes no base, and lid "none" makes no lid', async () => {
-  const plain = await run(POLYGON, { lighting: 'plain', quality: 'draft' })
-  assert.deepEqual(
-    plain.parts.map((p) => p.name),
-    ['lithophane', 'lid']
-  )
-  const bare = await run(BOX, { lighting: 'plain', lid: 'none', quality: 'draft' })
-  assert.deepEqual(
-    bare.parts.map((p) => p.name),
-    ['lithophane']
-  )
-  assert.equal(bare.printRotationXDeg, undefined)
-})
-
-test('a lamp too small for the wall thickness gets a thinner wall and the user is told', async () => {
-  const r = await run(POLYGON, { sides: '3', faceWidthMm: 30, maxThicknessMm: 8, quality: 'draft' })
-  assert.ok(r.warnings.some((w) => /thinner/.test(w)), JSON.stringify(r.warnings))
-  for (const p of r.parts) assertClean(`thin/${p.name}`, p)
-})
-
-test('a light recess too big for a small lamp is made smaller and the user is told', async () => {
-  const r = await run(POLYGON, { sides: '3', faceWidthMm: 30, lampDiameterMm: 200, quality: 'draft' })
-  assert.ok(r.warnings.some((w) => /light recess was made smaller/.test(w)), JSON.stringify(r.warnings))
-})
 
 test('print orientation: the lid prints upside down; the shell and the base print as built', async () => {
   const r = await run(BOX, { quality: 'draft' })
@@ -510,31 +364,10 @@ test('print orientation: the lid prints upside down; the shell and the base prin
 
 // ---------- photo fit and warnings ----------------------------------------------------------------------
 
-test('a wide photo on tall narrow sides warns that it is cropped a lot, "whole photo" does not', async () => {
-  const wide = makeGrid(400, 200, () => 0.2)
-  const cropped = await run(POLYGON, { sides: '6', faceWidthMm: 40, heightMm: 200, quality: 'draft' }, { grid: wide })
-  assert.ok(cropped.warnings.some((w) => /cropped a lot/.test(w)), JSON.stringify(cropped.warnings))
-  const whole = await run(POLYGON, { sides: '6', faceWidthMm: 40, heightMm: 200, quality: 'draft', photoFit: 'contain' }, { grid: wide })
-  assert.ok(!whole.warnings.some((w) => /cropped a lot/.test(w)))
-})
-
-test('"whole photo" leaves the area the photo does not cover thin, "fill" covers the side', async () => {
-  const outer = regularPolygon(6, DEFAULT_SIDE)
-  const grid = makeGrid(200, 100, () => 1) // a wide black photo
-  const contain = await run(POLYGON, { ...PHOTO_PARAMS, quality: 'draft', photoFit: 'contain' }, { grid })
-  const fill = await run(POLYGON, { ...PHOTO_PARAMS, quality: 'draft', photoFit: 'cover' }, { grid })
-  const upper = (r: LampResult) =>
-    faceVertices(partOf(r, 'lithophane'), outer, 0, 3.2).filter((p) => p.s > 10 && p.s < DEFAULT_SIDE - 10 && p.z > 80 && p.z < 95)
-  assert.ok(upper(contain).length > 20)
-  for (const p of upper(contain)) assert.ok(near(p.t, 1, 0.01), 'uncovered area stays thin')
-  for (const p of upper(fill)) assert.ok(near(p.t, 3.2, 0.01), 'a black photo that fills the side is the thickest')
-})
-
 // ---------- determinism, cancellation, progress, budget -------------------------------------------------
 
 for (const [label, mod, overrides] of [
   ['box', BOX, {}],
-  ['polygon', POLYGON, { sides: '5' }],
 ] as [string, ShapeModule, LampParams][]) {
   test(`${label}: the same input gives the same mesh`, async () => {
     const a = await run(mod, { ...overrides, quality: 'draft' })
@@ -557,13 +390,6 @@ for (const [label, mod, overrides] of [
     assert.equal(seen[seen.length - 1], 1)
   })
 }
-
-test('a very large, very fine lamp lowers its detail to stay inside the triangle budget', async () => {
-  const r = await run(POLYGON, { sides: '8', faceWidthMm: 200, heightMm: 300, quality: 'fine', lighting: 'plain', lid: 'none' })
-  assert.ok(r.warnings.some((w) => /detail was lowered/i.test(w)), JSON.stringify(r.warnings))
-  assert.ok(r.triangleCount <= 1_000_000, `triangles ${r.triangleCount}`)
-  assertClean('big shell', partOf(r, 'lithophane'))
-})
 
 test('the same lamp built twice at a higher detail has more triangles (the pitch is honoured)', async () => {
   const draft = await run(BOX, { quality: 'draft', lighting: 'plain', lid: 'none' })

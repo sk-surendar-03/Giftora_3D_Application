@@ -89,7 +89,7 @@ export interface ThicknessGrid {
   data: Float32Array
 }
 
-export type LampPartName = 'lithophane' | 'base' | 'lid' | 'frame' | 'shade' | 'loop' | 'lamp'
+export type LampPartName = 'lithophane' | 'base' | 'lid' | 'frame' | 'shade' | 'loop' | 'lamp' | 'holder' | 'back'
 
 // Triangle mesh in millimetres. Z is up. Counter-clockwise winding seen from outside.
 export interface LampPart {

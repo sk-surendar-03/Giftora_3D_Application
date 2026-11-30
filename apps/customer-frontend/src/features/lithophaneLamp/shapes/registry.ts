@@ -1,12 +1,12 @@
 import type { LampShapeId, ParamDef, ShapeDefinition } from '../types'
 import { LAMP_SHAPE_IDS } from '../types'
-import { cylinderParamDefs } from '../lithobox/paramMap'
+import { lithoboxParamDefs } from '../lithobox/paramMap'
+import { STUDIO_LABELS } from '../lithobox/studioShapes'
 import { definition as ballDefinition } from './ball'
 import { definition as boxDefinition } from './box'
 import { definition as heartDefinition } from './heart'
 import { definition as lampshadeDefinition } from './lampshade'
 import { definition as ornamentDefinition } from './ornament'
-import { definition as polygonDefinition } from './polygon'
 
 const num = (
   key: string,
@@ -165,28 +165,11 @@ const LIGHTING_OPTIONS: [string, string][] = [
 const INLINE_DEFINITIONS: ShapeDefinition[] = [
   {
     id: 'flat',
-    label: 'Flat lithophane',
-    description: 'A single flat panel, ready to stand in a light box.',
+    label: STUDIO_LABELS.flat,
+    description: 'A flat picture: a lithophane on its own, in a light box, on an open stand or in a frame.',
     implemented: true,
-    params: [
-      num('widthMm', 'Width', 'size', 'mm', 40, 300, 1, 100),
-      num('heightMm', 'Height', 'size', 'mm', 40, 300, 1, 130),
-      tog('matchPhotoAspect', 'Match photo shape', 'size', true, 'Height follows the cropped photo'),
-      sel(
-        'mount',
-        'Stand',
-        'base',
-        [
-          ['plain', 'Panel only'],
-          ['foot', 'Standing foot'],
-        ],
-        'plain'
-      ),
-      num('baseHeightMm', 'Foot height', 'base', 'mm', 5, 60, 1, 10),
-      num('grooveDepthMm', 'Groove depth', 'base', 'mm', 1, 10, 0.5, 2.5),
-      num('baseRimMm', 'Foot rim', 'base', 'mm', 2, 20, 1, 4),
-      ...commonParams({}),
-    ],
+    // Lithobox's own parameter groups (panel), under Giftora's names where it had them
+    params: lithoboxParamDefs('flat'),
   },
   {
     id: 'frame',
@@ -206,11 +189,11 @@ const INLINE_DEFINITIONS: ShapeDefinition[] = [
   },
   {
     id: 'cylinder',
-    label: 'Cylinder lamp',
+    label: STUDIO_LABELS.cylinder,
     description: 'The photo wraps around a round lamp.',
     implemented: true,
     // Lithobox's own parameter groups (ranges, defaults), under Giftora's names where it had them
-    params: cylinderParamDefs(),
+    params: lithoboxParamDefs('cylinder'),
 
   },
   {
@@ -232,7 +215,13 @@ const INLINE_DEFINITIONS: ShapeDefinition[] = [
 const ALL_DEFINITIONS: ShapeDefinition[] = [
   ...INLINE_DEFINITIONS,
   boxDefinition,
-  polygonDefinition,
+  {
+    id: 'polygon',
+    label: STUDIO_LABELS.polygon,
+    description: 'A lamp with three to eight flat sides, each with its own picture.',
+    implemented: true,
+    params: lithoboxParamDefs('polygon'),
+  },
   lampshadeDefinition,
   ballDefinition,
   ornamentDefinition,

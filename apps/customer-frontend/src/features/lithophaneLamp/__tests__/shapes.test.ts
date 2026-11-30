@@ -19,7 +19,7 @@ import {
 
 useNodeManifold()
 
-const FOUR: LampShapeId[] = ['flat', 'frame', 'cylinder', 'arc']
+const FOUR: LampShapeId[] = ['frame', 'cylinder', 'arc']
 
 function assertClean(label: string, part: Parameters<typeof analyzePart>[0] & { tag?: string }) {
   const a = analyzePart(part)
@@ -49,11 +49,6 @@ for (const id of FOUR) {
 
 const VARIANTS: Record<string, [LampShapeId, Partial<LampParams>][]> = {
   extremes: [
-    ['flat', { widthMm: 40, heightMm: 40, matchPhotoAspect: false, quality: 'fine' }],
-    ['flat', { widthMm: 300, heightMm: 300, matchPhotoAspect: false, quality: 'fine' }],
-    ['flat', { mount: 'foot', baseHeightMm: 5, grooveDepthMm: 10 }],
-    ['flat', { minThicknessMm: 0.3, maxThicknessMm: 8, marginMm: 10 }],
-    ['flat', { curve: 'linear', photoFit: 'contain', quality: 'preview' }],
     ['frame', { widthMm: 50, heightMm: 50, frameRimMm: 5, frameDepthMm: 15, foot: false, keyholes: false, ledGroove: false }],
     ['frame', { widthMm: 300, heightMm: 300, frameRimMm: 30, frameDepthMm: 60, quality: 'draft' }],
     ['frame', { foot: false, keyholes: true, ledGroove: true }],
@@ -88,25 +83,6 @@ for (const [shape, params] of VARIANTS.extremes) {
 }
 
 // ---------- physical size ---------------------------------------------------------------------
-
-test('flat: the panel is exactly as wide, as tall and as thick as asked', async () => {
-  const r = await runShape('flat', markerGrid(), {
-    params: { widthMm: 120, heightMm: 90, matchPhotoAspect: false, maxThicknessMm: 3.2, quality: 'draft' },
-  })
-  const b = boxOf(partOf(r, 'lithophane'))
-  assert.ok(Math.abs(b.max[0] - b.min[0] - 120) < 1e-3)
-  assert.ok(Math.abs(b.max[2] - b.min[2] - 90) < 1e-3)
-  assert.ok(Math.abs(b.max[1] - b.min[1] - 3.2) < 1e-3)
-  assert.ok(Math.abs(b.min[2]) < 1e-3, 'bottom edge stands on the floor')
-})
-
-test('flat: matching the photo shape makes the picture area follow the photo ratio', async () => {
-  const r = await runShape('flat', markerGrid(200, 260), { params: { widthMm: 100, matchPhotoAspect: true, marginMm: 2 } })
-  const b = boxOf(partOf(r, 'lithophane'))
-  const areaW = 96
-  const expectedHeight = (areaW * 260) / 200 + 4
-  assert.ok(Math.abs(b.max[2] - b.min[2] - expectedHeight) < 1e-3)
-})
 
 test('cylinder: outer diameter and height match the request, the tube sits in the base groove', async () => {
   const r = await runShape('cylinder', markerGrid(), {
@@ -342,32 +318,6 @@ test('arc: a round marker stays round on the curve', () => {
   assert.ok(Math.abs(d.width - d.height) < 1.2, `${d.width} x ${d.height}`)
 })
 
-test('photo fit: "whole photo" leaves the uncovered area thin, "fill" covers it', async () => {
-  const black = makeGrid(200, 260, () => 1)
-  const common = { matchPhotoAspect: false, widthMm: 100, heightMm: 100, marginMm: 2, quality: 'draft' }
-  const fillRun = await runShape('flat', black, { params: { ...common, photoFit: 'cover' } })
-  const wholeRun = await runShape('flat', black, { params: { ...common, photoFit: 'contain' } })
-  const thicknessNear = (part: { positions: Float32Array }, x: number, z: number) => {
-    const P = part.positions
-    let best = Infinity
-    let t = 0
-    for (let i = 0; i < P.length / 3 - 4; i++) {
-      const dist = Math.hypot(P[i * 3] - x, P[i * 3 + 2] - z)
-      if (dist < best) {
-        best = dist
-        t = 1.6 - P[i * 3 + 1]
-      }
-    }
-    return t
-  }
-  const edgeX = -48 + 1.5 // just inside the picture area, on the left, at mid height
-  assert.ok(thicknessNear(partOf(fillRun, 'lithophane'), edgeX, 50) > 3.0, 'fill: black everywhere')
-  assert.ok(thicknessNear(partOf(wholeRun, 'lithophane'), edgeX, 50) < 1.1, 'whole photo: white margin at the side')
-  assert.ok(thicknessNear(partOf(wholeRun, 'lithophane'), 0, 50) > 3.0, 'whole photo: photo in the middle')
-})
-
-// ---------- thickness law ---------------------------------------------------------------------
-
 test('thickness law: bright is thin, dark is thick, and it is monotonic', () => {
   assert.ok(Math.abs(thicknessFromDarkness(0, 1, 3.2) - 1) < 1e-9)
   assert.ok(Math.abs(thicknessFromDarkness(1, 1, 3.2) - 3.2) < 1e-9)
@@ -405,14 +355,6 @@ for (const id of FOUR) {
     assert.equal(seen[seen.length - 1], 1)
   })
 }
-
-test('a very large, very fine lamp lowers its detail to stay inside the triangle budget', async () => {
-  const r = await runShape('flat', markerGrid(), {
-    params: { widthMm: 300, heightMm: 300, matchPhotoAspect: false, quality: 'fine' },
-  })
-  assert.ok(r.warnings.some((w) => /detail was lowered/i.test(w)))
-  assert.ok(r.triangleCount <= 1_300_000, `triangles: ${r.triangleCount}`)
-})
 
 test('the cylinder warns when only a band of a tall photo is visible', async () => {
   const r = await runShape('cylinder', markerGrid(200, 260), { params: { quality: 'preview', photoFit: 'cover' } })
@@ -492,6 +434,4 @@ test('cylinder: the top ring prints upside down; the tube and base print as buil
   assert.ok(ring.spanX > 100, `ring's flat top now faces the bed: span ${ring.spanX}`)
   const plain = await runShape('cylinder', markerGrid(), { params: { quality: 'preview', topRing: false } })
   assert.equal(plain.printRotationXDeg, undefined)
-  const flat = await runShape('flat', markerGrid(), { params: { quality: 'preview' } })
-  assert.equal(flat.printRotationXDeg, undefined)
 })

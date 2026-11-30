@@ -1,5 +1,5 @@
 /*
- * The cylinder lamp's screen: Lithobox Creator's page (index.html and src/main.ts, AGPL-3.0-or-later,
+ * The lamp screen (flat picture, cylinder lamp, polygon lamp): Lithobox Creator's page (index.html and src/main.ts, AGPL-3.0-or-later,
  * https://github.com/Joly0/lithobox-creator, see ../LICENSE-AGPL and ../THIRD_PARTY.md) mounted inside
  * a React effect. The markup is index.html's, the wiring below is main.ts's (steps, presets, view
  * controls, print view, lamp view and its finer maps, phone layout, the settings panels, the viewer),
@@ -12,7 +12,7 @@ import type { BuildResult, ParamValues } from './core/types';
 import { onLanguageChange, setLanguage, shapeKey, t } from './i18n';
 import { colourPicture, inColour, photoSlots, pictureArea, PREVIEW_RES, QUALITY_RES, thinnest } from './litho/build';
 import { triangleEstimate, type Luminance } from './litho/mesh';
-import { cylinderShape } from './shapes/cylinder';
+import { studioShape, type StudioShapeId } from './studioShapes';
 import { hiddenParts } from './ui/hidden';
 import { ParamPanel } from './ui/panel';
 import { printLayout } from './ui/printlayout';
@@ -32,6 +32,8 @@ export interface StudioHooks {
   onDownload(kind: 'stl' | '3mf' | 'part', part?: string): void;
   /** Giftora: the page's shapes, for the shape picker. */
   shapes: { id: string; label: string }[];
+  /** Giftora: the shape this screen is mounted for (the page mounts it again when the shape changes). */
+  shapeId: StudioShapeId;
 }
 
 export interface StudioState {
@@ -140,7 +142,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
   };
 
   // ------------------------------------------------------------ state
-  const shape = cylinderShape;
+  const shape = studioShape(hooks.shapeId);
   // Giftora: the page owns the settings; `values` is Lithobox's view of them
   let state: StudioState | null = null;
   let values: ParamValues = sanitize(shape, {});
@@ -257,12 +259,12 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
 
   // ------------------------------------------------------------ shape picker
   const shapeSel = $<HTMLSelectElement>('shape');
-  // Giftora: the page's shapes (the other nine) are chosen here too; this screen is the cylinder's
+  // Giftora: the page's shapes are chosen here; picking one makes the page mount this screen again for it
   const shapeList = hooks.shapes;
 
   function renderShapes(): void {
     shapeSel.replaceChildren(...shapeList.map((s) => new Option(s.label, s.id)));
-    shapeSel.value = shape.id;
+    shapeSel.value = hooks.shapeId;
   }
   listen(shapeSel, 'change', () => hooks.onShape(shapeSel.value));
 
@@ -608,7 +610,9 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
   const langSel = $<HTMLSelectElement>('lang');
   langSel.hidden = true; // English only here
 
+  let destroyed = false;
   function translateStatic(): void {
+    if (destroyed) return;
     host.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => (el.textContent = t(el.dataset.i18n!)));
     $('saveProject').title = t('project.saveHint');
     $('projectOpen').title = t('project.openHint');
@@ -678,7 +682,8 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
         lastParams = key;
         buildStart = performance.now();
         if (JSON.stringify(values) !== key) {
-          const small = JSON.stringify([values.cylDiameter, values.panelHeight]) !== JSON.stringify([lb.cylDiameter, lb.panelHeight]);
+          const size = (v: ParamValues) => JSON.stringify([v.cylDiameter, v.panelWidth, v.panelHeight, v.sides]);
+          const small = size(values) !== size(lb);
           values = lb;
           before = { ...values };
           panels.forEach((p) => p.setValues(values));
@@ -742,6 +747,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
       }
     },
     destroy() {
+      destroyed = true; // Giftora: the i18n module keeps its listeners, so a screen that was closed ignores later language changes
       cleanup.forEach((fn) => fn());
       // Giftora: free the GL context (Lithobox's page lives as long as the tab)
       const gl = (viewer as unknown as { renderer?: { setAnimationLoop(f: null): void; dispose(): void; forceContextLoss(): void } }).renderer;

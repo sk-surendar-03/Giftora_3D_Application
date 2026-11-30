@@ -5,6 +5,7 @@
 // endpoints. The photo is processed in the browser and never uploaded: the design is identified by
 // `lamp.imageDigest` (see computeImageDigest) and the manufacturing files are the generated STLs.
 import { computeUnitPriceCents } from '../photoLampStudio/photoLampOrder.js'
+import { defaultParams } from './engine/params'
 
 // Creator shape id -> backend template id (apps/backend .../lithophaneDesignOptions.js).
 export const LAMP_TEMPLATE_ID_BY_SHAPE = Object.freeze({
@@ -162,6 +163,30 @@ export function pickLampImageSettings({ tone, transform } = {}) {
 }
 
 /** designConfig for the create-design request (also what the price is computed from). */
+// The server keeps at most this many settings per lamp design (lithophaneDesignValidator MAX_LAMP_PARAMS).
+export const LAMP_MAX_STORED_PARAMS = 40
+// Settings the server reads itself; always stored.
+const ALWAYS_STORED = ['baseEnabled', 'minThicknessMm', 'maxThicknessMm', 'quality']
+
+/**
+ * The settings stored with a design. A shape with more settings than the server keeps (the flat picture and the
+ * polygon lamp have 50 to 60) stores those that differ from the shape's defaults; the rest are the defaults of
+ * generatorVersion. Shapes within the limit store every setting, as before.
+ */
+export function storedLampParams(shapeId, params) {
+  const p = params && typeof params === 'object' ? params : {}
+  if (Object.keys(p).length <= LAMP_MAX_STORED_PARAMS) return { ...p }
+  let defaults = {}
+  try {
+    defaults = defaultParams(shapeId)
+  } catch {
+    /* unknown shape: the caller's own check reports it */
+  }
+  const out = {}
+  for (const [k, v] of Object.entries(p)) if (ALWAYS_STORED.includes(k) || defaults[k] !== v) out[k] = v
+  return Object.fromEntries(Object.entries(out).slice(0, LAMP_MAX_STORED_PARAMS))
+}
+
 export function buildLampDesignConfig({ shapeId, params, tone, transform, imageDigest, lighting, generatorVersion = 'lamp-1' } = {}) {
   templateIdForLampShape(shapeId)
   const p = params && typeof params === 'object' ? params : {}
@@ -170,7 +195,7 @@ export function buildLampDesignConfig({ shapeId, params, tone, transform, imageD
     lighting: { puckType: lighting?.puckType ?? 'warm_white' },
     lamp: {
       shapeId,
-      params: { ...p },
+      params: storedLampParams(shapeId, p),
       image: pickLampImageSettings({ tone, transform }),
       imageDigest,
       generatorVersion,

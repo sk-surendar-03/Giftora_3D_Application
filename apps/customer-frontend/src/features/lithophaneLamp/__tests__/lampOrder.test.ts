@@ -158,8 +158,11 @@ describe('API compatibility with the real backend validator', () => {
       assert.equal(out.designConfig.lamp.shapeId, shape)
       assert.equal(out.designConfig.lamp.imageDigest, DIGEST)
       assert.equal(out.designConfig.modelledPhotoCount, 1)
-      // Every registry default survives the server's range checks unchanged.
-      for (const [key, value] of Object.entries(params)) {
+      // Every registry default survives the server's range checks unchanged; a shape with more settings than the
+      // server keeps stores those that differ from the defaults (here: none, besides the ones the server reads).
+      const stored = order.storedLampParams(shape, params)
+      assert.ok(Object.keys(stored).length <= 40, shape)
+      for (const [key, value] of Object.entries(stored)) {
         assert.equal(out.designConfig.lamp.params[key], value, `${shape}.${key}`)
       }
     }

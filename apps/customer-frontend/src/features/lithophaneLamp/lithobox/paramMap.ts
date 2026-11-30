@@ -1,14 +1,15 @@
-// Giftora glue (not from Lithobox): the cylinder lamp keeps Giftora's setting names where it had them
+// Giftora glue (not from Lithobox): the cylinder lamp (and the flat picture and polygon lamp, for the settings they share) keeps Giftora's setting names where it had them
 // (diameterMm, heightMm, ...), so saved drafts, orders and tests keep working, and every other setting
 // uses Lithobox's own key. This file maps between the two and builds the registry entry from
 // Lithobox's own parameter groups (shapes/cylinder/params.ts), so ranges and defaults are theirs.
 import type { LampParams, ParamDef, ParamValue } from '../types'
 import type { ParamValues } from './core/types'
-import { cylinderGroups } from './shapes/cylinder/params'
+import { studioShape, type StudioShapeId } from './studioShapes'
 
 /** Giftora key -> Lithobox key (only where the names differ). */
 export const ALIASES: Record<string, string> = {
   diameterMm: 'cylDiameter',
+  widthMm: 'panelWidth',
   heightMm: 'panelHeight',
   maxThicknessMm: 'panelThickness',
   slotClearanceMm: 'slotClearance',
@@ -47,10 +48,10 @@ export function fromLithobox(v: ParamValues): LampParams {
   return out
 }
 
-/** Registry parameter list of the cylinder: Lithobox's groups under Giftora's names. */
-export function cylinderParamDefs(): ParamDef[] {
+/** Registry parameter list of a shape: Lithobox's groups under Giftora's names. */
+export function lithoboxParamDefs(id: StudioShapeId): ParamDef[] {
   const defs: ParamDef[] = []
-  for (const g of cylinderGroups) {
+  for (const g of studioShape(id).groups) {
     if (UNSUPPORTED_GROUPS.includes(g.id)) continue
     for (const d of g.params) {
       const key = ours(d.key)
@@ -78,3 +79,5 @@ export function cylinderParamDefs(): ParamDef[] {
   })
   return defs
 }
+
+export const cylinderParamDefs = () => lithoboxParamDefs('cylinder')

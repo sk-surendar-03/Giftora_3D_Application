@@ -7,6 +7,6 @@ export const FEATURES = {
   lithophaneLamp: true,
 }
 
-// Which lamp shapes customers can pick. Only the cylinder is launched; add ids here as each
-// shape gets its Lithobox screen (flat, frame, box, arc, polygon, lampshade, ornament, ball, heart).
-export const LAMP_ENABLED_SHAPES = ['cylinder']
+// Which lamp shapes customers can pick. Flat picture, cylinder and polygon are launched; add ids here as each
+// shape gets its Lithobox screen (frame, box, arc, lampshade, ornament, ball, heart). Keep this order: it is the dropdown order.
+export const LAMP_ENABLED_SHAPES = ['flat', 'cylinder', 'polygon']

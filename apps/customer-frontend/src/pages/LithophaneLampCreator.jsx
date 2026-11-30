@@ -205,7 +205,8 @@ export default function LithophaneLampCreator() {
   }, [photo])
 
   // ---- The saved draft (this browser, 7 days; the photo copy only when small enough) ---------------
-  const draftTitle = `${shape.label} ${resolved.diameterMm ?? ''} x ${resolved.heightMm ?? ''} mm`
+  const draftSize = [resolved.diameterMm ?? resolved.panelWidth, resolved.heightMm ?? resolved.panelHeight].filter((v) => v != null)
+  const draftTitle = draftSize.length ? `${shape.label} ${draftSize.join(" x ")} mm` : shape.label
   const draftData = useMemo(
     () => buildLampDraftData({ shapeId, params: resolved, tone, transform, photo: photoCopy, title: draftTitle }),
     [shapeId, resolved, tone, transform, photoCopy, draftTitle]
@@ -613,7 +614,7 @@ export default function LithophaneLampCreator() {
     }
   }
 
-  if (shapeId === 'cylinder') {
+  if (LAMP_ENABLED_SHAPES.includes(shapeId)) {
     const building = gen.status === 'generating'
     const failed = Boolean(gen.error && gen.error.code !== 'NOT_IMPLEMENTED')
     return (
@@ -679,7 +680,7 @@ export default function LithophaneLampCreator() {
             ← Browse products
           </Link>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" size="sm" onClick={() => setParams(defaultParams('cylinder'))} title="Reset all settings">
+            <Button variant="secondary" size="sm" onClick={() => setParams(defaultParams(shapeId))} title="Reset all settings">
               Reset
             </Button>
             <Link to="/cart">
@@ -690,9 +691,9 @@ export default function LithophaneLampCreator() {
           </div>
         </div>
 
-        <div className="mb-4 flex items-center justify-between gap-3 border-b border-line pb-2">
-          <div className="min-w-0">
-            <h1 className="m-0 font-display text-[26px] font-semibold leading-tight text-ink max-[760px]:text-[22px]">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line pb-2">
+          <div className="min-w-0 max-w-full">
+            <h1 className="m-0 whitespace-nowrap font-display text-[26px] font-semibold leading-tight text-ink max-[760px]:text-[clamp(17px,5.4vw,22px)]">
               Design Your Lithophane Lamp
             </h1>
             <p className="mt-1 font-sans text-[13px] text-muted">Turn a photo into a glowing 3D lamp. Your photo stays in your browser.</p>
@@ -709,12 +710,14 @@ export default function LithophaneLampCreator() {
         </div>
 
         <CylinderStudio
+            key={shapeId}
+            shapeId={shapeId}
             previewRef={previewRef}
             previewProps={{ result: gen.result, message, params: resolved, grid: photo ? grid : null }}
             params={resolved}
             setParams={setParams}
             onShape={handleShape}
-            onReset={() => setParams(defaultParams('cylinder'))}
+            onReset={() => setParams(defaultParams(shapeId))}
             photo={photo}
             uploading={uploading}
             uploadError={uploadError}
@@ -815,9 +818,9 @@ export default function LithophaneLampCreator() {
         </aside>
 
         <main className="order-1 min-w-0 space-y-5 min-[1041px]:sticky min-[1041px]:top-5 min-[1041px]:order-2 max-[1040px]:sticky max-[1040px]:top-0 max-[1040px]:z-20 max-[1040px]:bg-surface max-[1040px]:pb-3">
-          <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
-            <div className="min-w-0">
-              <h1 className="m-0 font-display text-[26px] font-semibold leading-tight text-ink max-[760px]:text-[22px]">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line pb-2">
+            <div className="min-w-0 max-w-full">
+              <h1 className="m-0 whitespace-nowrap font-display text-[26px] font-semibold leading-tight text-ink max-[760px]:text-[clamp(17px,5.4vw,22px)]">
                 Design Your Lithophane Lamp
               </h1>
               <p className="mt-1 font-sans text-[13px] text-muted">Turn a photo into a glowing 3D lamp. Your photo stays in your browser.</p>

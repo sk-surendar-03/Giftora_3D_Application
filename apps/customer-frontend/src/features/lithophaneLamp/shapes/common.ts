@@ -63,6 +63,8 @@ const COLORS: Record<LampPartName, string> = {
   frame: '#3d3d44',
   shade: '#f3ede2',
   loop: '#f3ede2',
+  holder: '#4a4a52',
+  back: '#3d3d44',
   lamp: '#8fb7ff',
 }
 
