@@ -1,0 +1,672 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import Button from '../components/ui/Button'
+import { LAMP_ENABLED_SHAPES } from '../config/features'
+import api from '../services/api'
+import { useAuth } from '../features/auth/useAuth'
+import { fetchPhotoLampOptions } from '../features/photoLampStudio/api/photoLampDesignApi.js'
+import { CLIENT_MAX_PANEL_STL_BYTES } from '../features/photoLampStudio/photoLampRules.js'
+import { meshOrderPolicy } from '../features/photoLampStudio/photoLampOrder.js'
+import { getShapeDefinition } from '../features/lithophaneLamp/shapes/registry'
+import { defaultParams, resolveParams } from '../features/lithophaneLamp/engine/params'
+import { DEFAULT_TONE } from '../features/lithophaneLamp/engine/tone'
+import {
+  DEFAULT_TRANSFORM,
+  PhotoLoadError,
+  buildThicknessSource,
+  loadPhotoFile,
+} from '../features/lithophaneLamp/engine/browserImage'
+import {
+  FullGenerateError,
+  PREVIEW_SAMPLE_WIDTH,
+  QUALITY_LABELS,
+  livePreviewParams,
+  normalizeExportQuality,
+} from '../features/lithophaneLamp/engine/exportRun'
+import { buildBinaryStl, buildPartStlZip, buildThreeMf, downloadBytes } from '../features/lithophaneLamp/engine/export'
+import { useLampGenerator } from '../features/lithophaneLamp/hooks/useLampGenerator'
+import { useFullLamp } from '../features/lithophaneLamp/hooks/useFullLamp'
+import { PHASE_LABELS, useAddLampToCart } from '../features/lithophaneLamp/hooks/useAddLampToCart'
+import {
+  buildLampDesignConfig,
+  computeImageDigest,
+  estimateLampUnitPriceCents,
+  lampPartsVolumeCm3,
+  partitionLampParts,
+} from '../features/lithophaneLamp/lampOrder.js'
+import {
+  checkLampParts,
+  exportDecision,
+  lampFilename,
+  partStatusList,
+  readableLampError,
+} from '../features/lithophaneLamp/lampExport.js'
+import { clearLampDraft, loadLampDraft, saveLampDraft } from '../features/lithophaneLamp/lampDraft.js'
+import ShapePicker from '../features/lithophaneLamp/components/ShapePicker'
+import UploadPanel from '../features/lithophaneLamp/components/UploadPanel'
+import ImageEditor from '../features/lithophaneLamp/components/ImageEditor'
+import ParamForm from '../features/lithophaneLamp/components/ParamForm'
+import Preview3D from '../features/lithophaneLamp/components/Preview3D'
+import CylinderStudio from '../features/lithophaneLamp/components/CylinderStudio'
+import ResultsPanel from '../features/lithophaneLamp/components/ResultsPanel'
+import { SelectField } from '../features/lithophaneLamp/components/controls'
+
+const LOGIN_RETURN_PATH = '/lithophane-lamp'
+const DRAFT_PHOTO_MAX_SIDE = 1400
+const LIVE_WAIT_MS = 5000
+
+// Detail choices for the file that is downloaded or ordered. The live preview is always light.
+const FILE_DETAIL_OPTIONS = ['fine', 'normal', 'draft'].map((value) => ({ value, label: QUALITY_LABELS[value] }))
+
+let photoCounter = 0
+
+function sessionStore() {
+  try {
+    return typeof window !== 'undefined' ? window.sessionStorage : null
+  } catch {
+    return null
+  }
+}
+
+// A small JPEG copy of the working photo, kept only in this tab while the customer signs in.
+function photoToDraft(photo) {
+  try {
+    const src = photo.source
+    const scale = Math.min(1, DRAFT_PHOTO_MAX_SIDE / Math.max(src.width, src.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(src.width * scale))
+    canvas.height = Math.max(1, Math.round(src.height * scale))
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return null
+    // JPEG has no transparency: a transparent PNG would otherwise come back black.
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(src, 0, 0, canvas.width, canvas.height)
+    return { name: photo.name, dataUrl: canvas.toDataURL('image/jpeg', 0.85) }
+  } catch {
+    return null
+  }
+}
+
+function shippingValue(method) {
+  return String(method?.id ?? method?.code ?? method?.name ?? '')
+}
+
+function shippingLabel(method) {
+  const raw = Number(method?.rate ?? method?.priceCents ?? method?.feeCents ?? 0)
+  const fee = !Number.isFinite(raw) || raw <= 0 ? 0 : raw > 500 ? Math.round(raw / 100) : Math.round(raw)
+  return `${method?.name ?? 'Delivery'} (${fee === 0 ? 'FREE' : `₹${fee}`})`
+}
+
+const rupees = (cents) => `₹${Math.round(cents / 100).toLocaleString('en-IN')}`
+
+export default function LithophaneLampCreator() {
+  const navigate = useNavigate()
+  const { isAuthenticated } = useAuth()
+
+  const [shapeId, setShapeIdRaw] = useState(LAMP_ENABLED_SHAPES[0])
+  // A saved draft or project file may name a shape that is not launched yet: use the first launched one.
+  const setShapeId = (id) => setShapeIdRaw(LAMP_ENABLED_SHAPES.includes(id) ? id : LAMP_ENABLED_SHAPES[0])
+  const [params, setParams] = useState(() => defaultParams(LAMP_ENABLED_SHAPES[0]))
+  const [photo, setPhoto] = useState(null)
+  const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState('')
+  const [transform, setTransform] = useState({ ...DEFAULT_TRANSFORM })
+  const [tone, setTone] = useState({ ...DEFAULT_TONE })
+  const [grid, setGrid] = useState(null)
+
+  const [previewReport, setPreviewReport] = useState(null)
+  const [downloadBusy, setDownloadBusy] = useState(null)
+  const [downloadMessage, setDownloadMessage] = useState('')
+  const [downloadError, setDownloadError] = useState('')
+
+  const [quantity, setQuantity] = useState(1)
+  const [note, setNote] = useState('')
+  const [ack, setAck] = useState(false)
+  const [orderError, setOrderError] = useState('')
+  const [shippingOptions, setShippingOptions] = useState([])
+  const [shippingId, setShippingId] = useState('')
+  const [priceOptions, setPriceOptions] = useState(null)
+
+  const previewRef = useRef(null)
+
+  const shape = getShapeDefinition(shapeId)
+  const resolved = useMemo(() => resolveParams(shapeId, params).params, [shapeId, params])
+  const wantedQuality = normalizeExportQuality(resolved.quality)
+
+  // The live preview: the same lamp at the light preview detail. Its settings only change when the
+  // lamp itself changes, not when only the file-detail choice does.
+  const liveKey = JSON.stringify(livePreviewParams(resolved))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const liveParams = useMemo(() => livePreviewParams(resolved), [liveKey])
+
+  const handleShape = useCallback((id) => {
+    if (!LAMP_ENABLED_SHAPES.includes(id)) return
+    setShapeId(id)
+    setParams(defaultParams(id))
+  }, [])
+
+  const handleFile = useCallback(async (file) => {
+    if (!file) return
+    setUploading(true)
+    setUploadError('')
+    try {
+      const loaded = await loadPhotoFile(file)
+      setPhoto({ ...loaded, id: ++photoCounter })
+      setTransform({ ...DEFAULT_TRANSFORM })
+    } catch (err) {
+      setUploadError(err instanceof PhotoLoadError ? err.message : 'We could not use that photo. Please try another one.')
+    } finally {
+      setUploading(false)
+    }
+  }, [])
+
+  // Give the lamp back after sign-in. The photo is restored from this tab only; nothing was uploaded.
+  useEffect(() => {
+    const draft = loadLampDraft(sessionStore())
+    if (!draft) return undefined
+    let cancelled = false
+    clearLampDraft(sessionStore())
+    const draftShape = LAMP_ENABLED_SHAPES.includes(draft.shapeId) ? draft.shapeId : LAMP_ENABLED_SHAPES[0]
+    setShapeId(draftShape)
+    setParams({ ...defaultParams(draftShape), ...(draftShape === draft.shapeId ? draft.params : {}) })
+    if (draft.tone) setTone({ ...DEFAULT_TONE, ...draft.tone })
+    if (draft.transform) setTransform({ ...DEFAULT_TRANSFORM, ...draft.transform })
+    if (draft.photo) {
+      fetch(draft.photo.dataUrl)
+        .then((r) => r.blob())
+        .then((blob) => loadPhotoFile(new File([blob], draft.photo.name, { type: blob.type })))
+        .then((loaded) => {
+          if (cancelled) return
+          setPhoto({ ...loaded, id: ++photoCounter })
+          if (draft.transform) setTransform({ ...DEFAULT_TRANSFORM, ...draft.transform })
+        })
+        .catch(() => {
+          if (!cancelled) setUploadError('Your photo could not be restored. Please add it again.')
+        })
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Rebuild the (small) preview grid when the photo or its edits change.
+  useEffect(() => {
+    if (!photo) {
+      setGrid(null)
+      return undefined
+    }
+    const handle = setTimeout(() => {
+      try {
+        setGrid(buildThicknessSource(photo, transform, tone, PREVIEW_SAMPLE_WIDTH).grid)
+      } catch {
+        setUploadError('Your browser could not process that photo.')
+      }
+    }, 150)
+    return () => clearTimeout(handle)
+  }, [photo, transform, tone])
+
+  const gen = useLampGenerator(shapeId, liveParams, grid, Boolean(photo))
+  const genRef = useRef(gen)
+  genRef.current = gen
+
+  const full = useFullLamp({ photo, transform, tone })
+  const fullBuild = full.current({ shapeId, params: resolved, wantedQuality })
+
+  // The real 3D check of the light preview, shortly after it settles (kept off the typing path).
+  useEffect(() => {
+    if (!gen.result || gen.status !== 'ready') {
+      setPreviewReport(null)
+      return undefined
+    }
+    const handle = setTimeout(() => {
+      try {
+        setPreviewReport(checkLampParts(gen.result.parts))
+      } catch {
+        setPreviewReport(null)
+      }
+    }, 400)
+    return () => clearTimeout(handle)
+  }, [gen.result, gen.status])
+
+  const fullReport = useMemo(() => (fullBuild ? checkLampParts(fullBuild.result.parts) : null), [fullBuild])
+  const report = fullReport ?? previewReport
+  const decision = exportDecision(report?.status)
+  const orderPolicy = report ? meshOrderPolicy(report) : null
+
+  // Prices: the same formula as the server, using its live settings when they load.
+  useEffect(() => {
+    let cancelled = false
+    fetchPhotoLampOptions()
+      .then((opts) => {
+        if (!cancelled) setPriceOptions(opts ?? null)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    api
+      .get('/settings/customizer/shipping')
+      .then((res) => {
+        if (cancelled) return
+        const methods = Array.isArray(res.data?.methods) ? res.data.methods : []
+        setShippingOptions(methods)
+        if (methods.length > 0) setShippingId((current) => current || shippingValue(methods[0]))
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const volumeSource = fullBuild?.result ?? gen.result
+  const volumeCm3 = useMemo(
+    () => (volumeSource ? lampPartsVolumeCm3(partitionLampParts(volumeSource.parts).panel) : 0),
+    [volumeSource]
+  )
+  const unitPriceCents = useMemo(() => {
+    if (!(volumeCm3 >= 1)) return null
+    try {
+      return estimateLampUnitPriceCents({
+        shapeId,
+        solidVolumeCm3: volumeCm3,
+        designConfig: buildLampDesignConfig({ shapeId, params: resolved, tone, transform, lighting: { puckType: 'warm_white' } }),
+        options: priceOptions,
+      })
+    } catch {
+      return null
+    }
+  }, [shapeId, volumeCm3, resolved, tone, transform, priceOptions])
+
+  const addLamp = useAddLampToCart()
+
+  // Anything the customer changes makes an earlier "added" message and order error stale.
+  useEffect(() => {
+    addLamp.clearAdded()
+    setOrderError('')
+    setAck(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shapeId, params, photo, transform, tone, quantity])
+
+  const reset = () => {
+    setShapeId('flat')
+    setParams(defaultParams('flat'))
+    setPhoto(null)
+    setUploadError('')
+    setTransform({ ...DEFAULT_TRANSFORM })
+    setTone({ ...DEFAULT_TONE })
+    setDownloadMessage('')
+    setDownloadError('')
+    setQuantity(1)
+    setNote('')
+  }
+
+  const liveReady = Boolean(photo && gen.result && gen.status === 'ready')
+
+  // ---- Downloads -------------------------------------------------------------------------------
+
+  const runDownload = async (kind, partName) => {
+    if (downloadBusy) return
+    setDownloadBusy(kind)
+    setDownloadError('')
+    setDownloadMessage('')
+    try {
+      const built = await full.generate({ shapeId, params: resolved, wantedQuality })
+      const builtReport = checkLampParts(built.result.parts)
+      const verdict = exportDecision(builtReport.status)
+      if (!verdict.allowed) {
+        setDownloadMessage(verdict.notice)
+        return
+      }
+      const lamp = built.result
+      let bytes
+      let mime
+      let ext
+      if (kind === 'part') {
+        // one part of the lamp as its own STL (the cylinder screen's part buttons)
+        const one = lamp.parts.filter((p) => p.name === partName)
+        if (one.length === 0) throw new Error('That part is not in this lamp.')
+        bytes = buildBinaryStl(one, { solidName: `Giftora Lamp - ${shape.label} - ${partName}` })
+        mime = 'model/stl'
+        ext = 'stl'
+      } else if (kind === 'stl') {
+        if (lamp.parts.length === 1) {
+          bytes = buildBinaryStl(lamp.parts, { solidName: `Giftora Lamp - ${shape.label}` })
+          mime = 'model/stl'
+          ext = 'stl'
+        } else {
+          const stem = lampFilename(shapeId, lamp.dimensionsMm, verdict.suffix, 'stl').replace(/\.stl$/, '')
+          bytes = buildPartStlZip(lamp.parts, stem)
+          mime = 'application/zip'
+          ext = 'zip'
+        }
+      } else {
+        bytes = await buildThreeMf(lamp, {
+          title: `Giftora ${shape.label}`,
+          designer: 'Giftora',
+          partRotationXDeg: lamp.printRotationXDeg,
+        })
+        mime = 'model/3mf'
+        ext = '3mf'
+      }
+      const fileName = lampFilename(shapeId, lamp.dimensionsMm, verdict.suffix, ext)
+      downloadBytes(bytes, kind === 'part' ? fileName.replace(/\.stl$/,`-${partName}.stl`) : fileName, mime)
+      setDownloadMessage([built.note, verdict.notice, 'Your file has been downloaded.'].filter(Boolean).join(' '))
+    } catch (err) {
+      if (!(err instanceof FullGenerateError && err.code === 'CANCELLED')) {
+        setDownloadError(readableLampError(err, 'The file could not be built. Please try again.'))
+      }
+    } finally {
+      setDownloadBusy(null)
+    }
+  }
+
+  let downloadReason = ''
+  if (!photo) downloadReason = 'Add a photo to build your lamp first.'
+  else if (!liveReady) downloadReason = 'Wait for your lamp to finish building.'
+  else if (!report) downloadReason = 'The 3D check has not finished yet.'
+  else if (!decision.allowed) downloadReason = decision.notice
+  const downloadEnabled = liveReady && Boolean(report) && decision.allowed
+
+  // ---- Order -------------------------------------------------------------------------------------
+
+  const waitForLivePreview = () =>
+    new Promise((resolve) => {
+      const started = Date.now()
+      const tick = () => {
+        const g = genRef.current
+        if ((g.status === 'ready' && g.result) || Date.now() - started > LIVE_WAIT_MS) resolve()
+        else setTimeout(tick, 100)
+      }
+      tick()
+    })
+
+  const handleAddToCart = async () => {
+    setOrderError('')
+    if (!isAuthenticated) {
+      saveLampDraft(sessionStore(), {
+        shapeId,
+        params: resolved,
+        tone,
+        transform,
+        photo: photo ? photoToDraft(photo) : null,
+      })
+      navigate('/login', { state: { from: LOGIN_RETURN_PATH } })
+      return
+    }
+    try {
+      await waitForLivePreview()
+      const built = await full.generate({
+        shapeId,
+        params: resolved,
+        wantedQuality,
+        maxPanelBytes: CLIENT_MAX_PANEL_STL_BYTES,
+      })
+      const imageDigest = await computeImageDigest(built.grid)
+      await addLamp.addToCart({
+        shapeId,
+        title: shape.label,
+        params: built.params,
+        tone,
+        transform,
+        imageDigest,
+        lighting: { puckType: 'warm_white' },
+        parts: built.result.parts,
+        capturePreview: () => previewRef.current?.capturePreview?.() ?? null,
+        meshAcknowledged: ack,
+        quantity,
+        shippingMethod: shippingId || undefined,
+        note: note.trim() || undefined,
+      })
+      clearLampDraft(sessionStore())
+    } catch (err) {
+      // The cart hook already put its own message in addLamp.error; anything else is shown here.
+      if (!(err instanceof FullGenerateError && err.code === 'CANCELLED')) {
+        setOrderError(readableLampError(err, 'We could not add this lamp to your cart. Please try again.'))
+      }
+    }
+  }
+
+  let orderReason = ''
+  if (!photo) orderReason = 'Add a photo to build your lamp first.'
+  else if (!liveReady) orderReason = 'Wait for your lamp to finish building.'
+  else if (!report) orderReason = 'The 3D check has not finished yet.'
+  else if (orderPolicy?.blocked) orderReason = orderPolicy.notice
+  else if (orderPolicy?.requiresAcknowledgement && !ack) orderReason = 'Please confirm the review notice below.'
+  const orderEnabled =
+    liveReady && Boolean(report) && !orderPolicy?.blocked && !(orderPolicy?.requiresAcknowledgement && !ack) && !downloadBusy
+
+  const shippingChoices = shippingOptions.map((m) => ({ value: shippingValue(m), label: shippingLabel(m) }))
+
+  let message = null
+  if (!photo) message = 'Add a photo to see your lamp.'
+  else if (!shape.implemented) message = 'This shape is being built. It will appear here when it is ready.'
+  else if (!gen.result && gen.status === 'generating') message = 'Building your lamp…'
+
+  const results = (
+    <ResultsPanel
+      shape={shape}
+      status={gen.status}
+      progress={gen.progress}
+      result={gen.result}
+      error={gen.error && gen.error.code !== 'NOT_IMPLEMENTED' ? gen.error : null}
+      photo={photo}
+      check={{
+        parts: partStatusList(report),
+        source: fullReport ? 'file' : previewReport ? 'preview' : null,
+      }}
+      download={{
+        busy: downloadBusy,
+        progress: full.progress,
+        enabled: downloadEnabled,
+        reason: downloadReason,
+        message: downloadMessage,
+        error: downloadError,
+        onStl: () => runDownload('stl'),
+        on3mf: () => runDownload('3mf'),
+      }}
+      order={{
+        quantity,
+        onQuantity: setQuantity,
+        unitPriceLabel: unitPriceCents != null ? rupees(unitPriceCents) : null,
+        totalLabel: unitPriceCents != null ? rupees(unitPriceCents * quantity) : null,
+        shippingOptions: shippingChoices,
+        shippingValue: shippingId,
+        onShipping: setShippingId,
+        note,
+        onNote: setNote,
+        notice: orderPolicy?.notice && !orderPolicy.blocked ? orderPolicy.notice : null,
+        requiresAck: Boolean(orderPolicy?.requiresAcknowledgement),
+        ack,
+        onAck: setAck,
+        added: addLamp.added,
+        error: addLamp.error || orderError || null,
+        enabled: orderEnabled,
+        reason: orderReason,
+        busy: addLamp.busy || Boolean(downloadBusy),
+        phaseLabel: downloadBusy ? 'Building the file…' : PHASE_LABELS[addLamp.phase] || 'Adding to cart...',
+        signedIn: isAuthenticated,
+        onAdd: handleAddToCart,
+      }}
+    />
+  )
+
+  const fileDetailField = (
+    <SelectField
+      id="lamp-file-detail"
+      label="Detail of the file you download or order"
+      value={wantedQuality}
+      options={FILE_DETAIL_OPTIONS}
+      onChange={(value) => setParams({ ...params, quality: value })}
+    />
+  )
+
+  const saveProject = () => {
+    const blob = new Blob([JSON.stringify({ giftoraLampProject: 1, shapeId, params: resolved, tone, transform, photo: photo ? photoToDraft(photo) : null })], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'giftora-lamp-project.json'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  const openProject = async (file) => {
+    try {
+      const data = JSON.parse(await file.text())
+      if (data?.giftoraLampProject !== 1 || typeof data.shapeId !== 'string') throw new Error('bad')
+      const projectShape = LAMP_ENABLED_SHAPES.includes(data.shapeId) ? data.shapeId : LAMP_ENABLED_SHAPES[0]
+      setShapeId(projectShape)
+      setParams({ ...defaultParams(projectShape), ...(projectShape === data.shapeId ? data.params || {} : {}) })
+      if (data.tone) setTone({ ...DEFAULT_TONE, ...data.tone })
+      if (data.transform) setTransform({ ...DEFAULT_TRANSFORM, ...data.transform })
+      if (data.photo?.dataUrl) {
+        const blob = await (await fetch(data.photo.dataUrl)).blob()
+        const loaded = await loadPhotoFile(new File([blob], data.photo.name || 'photo.jpg', { type: blob.type }))
+        setPhoto({ ...loaded, id: ++photoCounter })
+        if (data.transform) setTransform({ ...DEFAULT_TRANSFORM, ...data.transform })
+      }
+    } catch {
+      setUploadError('That is not a Giftora lamp project file.')
+    }
+  }
+
+  if (shapeId === 'cylinder') {
+    return (
+      <div>
+        <CylinderStudio
+          previewRef={previewRef}
+          previewProps={{ result: gen.result, message, params: resolved, grid: photo ? grid : null }}
+          params={resolved}
+          setParams={setParams}
+          onShape={handleShape}
+          onReset={() => setParams(defaultParams('cylinder'))}
+          photo={photo}
+          uploading={uploading}
+          uploadError={uploadError}
+          onFile={handleFile}
+          transform={transform}
+          tone={tone}
+          setTransform={setTransform}
+          setTone={setTone}
+          building={gen.status === 'generating'}
+          error={gen.error && gen.error.code !== 'NOT_IMPLEMENTED' ? gen.error.message : null}
+          cartHref="#lamp-order"
+          onSave={saveProject}
+          onOpen={openProject}
+          download={{
+            enabled: downloadEnabled,
+            busy: downloadBusy,
+            reason: downloadReason,
+            message: downloadMessage,
+            error: downloadError,
+            onStl: () => runDownload('stl'),
+            on3mf: () => runDownload('3mf'),
+            onPart: (name) => runDownload('part', name),
+          }}
+        />
+        <div id="lamp-order" className="mx-auto mt-6 max-w-[900px]">{results}</div>
+      <p className="mt-8 border-t border-line pt-4 text-center text-[12px] text-muted" data-testid="lamp-agpl-notice">
+        Based on{' '}
+        <a className="underline hover:text-ink" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener noreferrer">
+          Lithobox Creator
+        </a>{' '}
+        (AGPL-3.0). Source:{' '}
+        <a className="underline hover:text-ink" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener noreferrer">
+          https://github.com/Joly0/lithobox-creator
+        </a>
+      </p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto max-w-[1800px] px-10 py-5 max-[1040px]:px-7 max-[760px]:px-[18px]">
+      <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
+        <Link
+          to="/3d-customisation"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-alt px-4 text-[13px] font-semibold text-muted transition-colors hover:border-accent hover:text-accent"
+        >
+          ← 3D Studios Hub
+        </Link>
+        <span className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-accent bg-accent/10 px-4 text-[13px] font-semibold text-accent">
+          Lithophane Lamp Creator
+        </span>
+        <Link
+          to="/customise/photo-lamp"
+          className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-muted transition-colors hover:border-accent hover:text-accent"
+        >
+          Photo Lamp
+        </Link>
+      </div>
+
+      <div className="mb-4 flex items-center justify-between">
+        <Link to="/products" className="inline-flex items-center gap-1.5 text-sm font-medium text-ink hover:text-accent">
+          ← Browse products
+        </Link>
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={reset} title="Start again">
+            Reset
+          </Button>
+          <Link to="/cart">
+            <Button variant="secondary" size="sm" title="View your cart">
+              Cart
+            </Button>
+          </Link>
+        </div>
+      </div>
+
+      <div className="grid min-w-0 gap-6 min-[1041px]:grid-cols-[460px_minmax(0,1fr)] min-[1041px]:items-start min-[1041px]:gap-8 min-[1200px]:grid-cols-[480px_minmax(0,1fr)]">
+        <aside className="order-2 min-w-0 space-y-5 min-[1041px]:order-1">
+          <div className="divide-y divide-line rounded-card border border-line bg-surface px-5">
+            <section className="py-5">
+              <ShapePicker value={shapeId} onChange={handleShape} />
+            </section>
+            <section className="py-5">
+              <UploadPanel photo={photo} busy={uploading} error={uploadError} onFile={handleFile} />
+            </section>
+            {photo ? (
+              <section className="py-5">
+                <ImageEditor photo={photo} transform={transform} tone={tone} onTransform={setTransform} onTone={setTone} />
+              </section>
+            ) : null}
+            <section className="py-5">
+              <ParamForm shapeId={shapeId} params={resolved} onChange={setParams} hideKeys={['quality']} footer={fileDetailField} />
+            </section>
+          </div>
+          <div className="min-[1041px]:hidden">{results}</div>
+        </aside>
+
+        <main className="order-1 min-w-0 space-y-5 min-[1041px]:sticky min-[1041px]:top-5 min-[1041px]:order-2 max-[1040px]:sticky max-[1040px]:top-0 max-[1040px]:z-20 max-[1040px]:bg-surface max-[1040px]:pb-3">
+          <div className="flex items-center justify-between gap-3 border-b border-line pb-2">
+            <div className="min-w-0">
+              <h1 className="m-0 font-display text-[26px] font-semibold leading-tight text-ink max-[760px]:text-[22px]">
+                Design Your Lithophane Lamp
+              </h1>
+              <p className="mt-1 font-sans text-[13px] text-muted">Turn a photo into a glowing 3D lamp. Your photo stays in your browser.</p>
+            </div>
+          </div>
+
+          <div className="relative w-full overflow-hidden rounded-card border border-line bg-surface">
+            <Preview3D ref={previewRef} result={gen.result} message={message} params={resolved} grid={photo ? grid : null} />
+          </div>
+
+          <div className="max-[1040px]:hidden">{results}</div>
+        </main>
+      </div>
+      <p className="mt-8 border-t border-line pt-4 text-center text-[12px] text-muted" data-testid="lamp-agpl-notice">
+        Based on{' '}
+        <a className="underline hover:text-ink" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener noreferrer">
+          Lithobox Creator
+        </a>{' '}
+        (AGPL-3.0). Source:{' '}
+        <a className="underline hover:text-ink" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener noreferrer">
+          https://github.com/Joly0/lithobox-creator
+        </a>
+      </p>
+    </div>
+  )
+}

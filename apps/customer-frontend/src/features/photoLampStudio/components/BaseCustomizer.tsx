@@ -32,11 +32,8 @@ export const BaseCustomizer: React.FC<BaseCustomizerProps> = ({
         <div>
           <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
             <Boxes className="w-4 h-4 text-amber-400" />
-            Printable LED Lamp Base Generator
+            LED lamp base
           </h3>
-          <p className="text-xs text-stone-400">
-            Engineered base with LED puck cavity, cable exit channel, and snap-fit lithophane slot.
-          </p>
         </div>
 
         <label className="flex items-center gap-2 cursor-pointer bg-stone-900 border border-stone-800 px-3 py-1.5 rounded-xl">

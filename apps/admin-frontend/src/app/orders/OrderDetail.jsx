@@ -5,6 +5,8 @@ import { useToast } from '../../components/Toast.jsx'
 import AdminDesignPreview from '../../components/AdminDesignPreview.jsx'
 import { fetchOrder, updateOrderStatus, fetchOrderItemStlBlob, fetchOrderItemBaseStlBlob, fetchOrderItem3mfBlob, fetchOrderItemPhotoBlob } from '../../features/orders/ordersApi.js'
 import { CARRIER_PRESETS, computeTrackingUrl } from '../../utils/carrierTracking.js'
+import PhotoLampPackage from './PhotoLampPackage.jsx'
+import { describeLampCreatorDesign } from './photoLampFiles.js'
 
 const STATUS_OPTIONS = ['PENDING', 'PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED']
 
@@ -210,6 +212,9 @@ const PHOTO_LAMP_ARCHETYPE_LABELS = {
 
 function describeAdminPhotoLampDesign(lithophane) {
   if (!lithophane) return []
+  // Lithophane Lamp Creator designs have their own shape and settings rows; the mesh check is shared.
+  const creatorRows = describeLampCreatorDesign(lithophane)
+  if (creatorRows.length > 0) return [...creatorRows, ...describePhotoLampMeshCheck(lithophane)].filter(Boolean)
   const cfg = lithophane.designConfig || {}
   const dim = cfg.dimensions || {}
   const led = cfg.lighting || {}
@@ -231,7 +236,35 @@ function describeAdminPhotoLampDesign(lithophane) {
     engraving.text && { label: 'Base Engraving', value: `"${engraving.text}" (${engraving.font || 'Standard'})` },
     lithophane.solidVolumeCm3 !== undefined && { label: 'Panel Volume', value: `${lithophane.solidVolumeCm3} cm³` },
     lithophane.baseSolidVolumeCm3 !== undefined && { label: 'Base Volume', value: `${lithophane.baseSolidVolumeCm3} cm³` },
+    ...describePhotoLampMeshCheck(lithophane),
   ].filter(Boolean)
+}
+
+// Mesh check recorded with the order (read-only). The backend verifies the files' mesh topology only;
+// LED cavity, cable slot and part fit are never verified, so a VALID mesh is not "production-ready".
+function describePhotoLampMeshCheck(lithophane) {
+  const status = lithophane.meshStatus || lithophane.meshValidation?.status
+  if (!status) return [{ label: 'Mesh check', value: 'Not recorded (older design)' }]
+  const pkg = lithophane.manufacturingPackage || {}
+  const defects = lithophane.meshValidation || {}
+  const discrepancies = Array.isArray(lithophane.meshDiscrepancies) ? lithophane.meshDiscrepancies : []
+  return [
+    { label: 'Mesh check', value: status },
+    lithophane.requiresManualReview && { label: 'Manual engineering review', value: 'REQUIRED before production' },
+    (defects.openEdgeCount || defects.nonManifoldEdgeCount) && {
+      label: 'Mesh defects (browser)',
+      value: `${defects.openEdgeCount || 0} open, ${defects.nonManifoldEdgeCount || 0} non-manifold edges`,
+    },
+    discrepancies.length > 0 && {
+      label: 'Server vs browser check',
+      value: discrepancies.map((d) => `${d.part}: browser ${d.clientStatus || 'n/a'}, server ${d.serverStatus}`).join('; '),
+    },
+    { label: 'Top cap file', value: pkg.capStl ? 'Uploaded' : 'Not uploaded' },
+    Array.isArray(pkg.notVerified) && pkg.notVerified.length > 0 && {
+      label: 'Not verified',
+      value: pkg.notVerified.join(', '),
+    },
+  ]
 }
 
 function AdminPhotoThumbnail({ orderId, itemId, slotIndex }) {
@@ -578,7 +611,7 @@ export default function OrderDetail() {
                           <span className="text-xs font-bold uppercase tracking-wider text-accent">
                             3D Manufacturing Specifications
                           </span>
-                          {hasStl ? (
+                          {isPhotoLamp ? null : hasStl ? (
                             <div className="flex flex-wrap items-center gap-2">
                             <button
                               type="button"
@@ -620,6 +653,15 @@ export default function OrderDetail() {
                             <span className="text-xs text-muted/80 italic">File unavailable</span>
                           )}
                         </div>
+
+                        {isPhotoLamp && (
+                          <PhotoLampPackage
+                            orderId={order.id}
+                            orderNumber={order.orderNumber}
+                            itemId={item.id}
+                            lithophane={lithophane}
+                          />
+                        )}
 
                         {/* Parameter Grid */}
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">

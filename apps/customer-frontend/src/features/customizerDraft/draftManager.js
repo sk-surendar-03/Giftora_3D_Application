@@ -15,6 +15,50 @@ const STORAGE_KEYS = {
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000 // 7 days draft persistence
 const VERSION = 1
 
+export const DRAFTS_CHANGED_EVENT = 'giftora:drafts-changed'
+export const MAX_HEADER_DRAFTS = 5
+
+function notifyDraftsChanged() {
+  try {
+    window.dispatchEvent(new Event(DRAFTS_CHANGED_EVENT))
+  } catch {
+    // no window (tests)
+  }
+}
+
+// Where each product's draft is reopened, and how to name it in the header menu.
+const DRAFT_PRODUCTS = [
+  { type: 'keychain', label: 'Name Keychain', url: '/customise/keychain', title: (d) => d.text },
+  { type: 'nameplate', label: 'Nameplate', url: '/customise/nameplate', title: (d) => d.lines?.[0]?.text || d.name },
+  { type: 'qrstand', label: 'QR Stand', url: '/customise/qr-stand', title: (d) => d.name || d.texts?.[0]?.content },
+  { type: 'photolamp', label: 'Photo Lamp', url: '/customise/photo-lamp', title: (d) => d.personalization?.titleText || d.name },
+]
+
+/**
+ * Pure: builds the header list (newest first, at most `max`) from a loader(type) => {data, savedAt} | null.
+ */
+export function buildDraftList(loader, max = MAX_HEADER_DRAFTS) {
+  const out = []
+  for (const p of DRAFT_PRODUCTS) {
+    const rec = loader(p.type)
+    if (!rec || !rec.data) continue
+    let title = ''
+    try {
+      const t = p.title(rec.data)
+      title = typeof t === 'string' ? t.trim().slice(0, 40) : ''
+    } catch {
+      title = ''
+    }
+    out.push({ productType: p.type, product: p.label, title, url: p.url, savedAt: rec.savedAt })
+  }
+  return out.sort((a, b) => b.savedAt - a.savedAt).slice(0, max)
+}
+
+/** Saved drafts of every customiser, newest first, for the header Drafts menu. */
+export function listSavedDrafts() {
+  return buildDraftList(loadProductDraft)
+}
+
 /**
  * Persists a draft payload for a specific product.
  */
@@ -43,6 +87,7 @@ export function saveProductDraft(productType, data) {
         // ignore legacy key quota
       }
     }
+    notifyDraftsChanged()
     return true
   } catch {
     return false
@@ -119,6 +164,7 @@ export function deleteProductDraft(productType) {
       // ignore
     }
   }
+  notifyDraftsChanged()
 }
 
 /**

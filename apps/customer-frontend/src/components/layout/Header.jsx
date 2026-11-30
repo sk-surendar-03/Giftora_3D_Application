@@ -4,6 +4,7 @@ import { useAuth } from '../../features/auth/useAuth.js'
 import { useCart } from '../../features/cart/useCart.js'
 import { useWishlist } from '../../features/wishlist/WishlistContext.jsx'
 import api from '../../services/api.js'
+import DraftsMenu, { DraftsDrawerSection } from './DraftsMenu.jsx'
 
 const navLinks = [
   { to: '/', label: 'Home' },
@@ -64,7 +65,7 @@ function ProfileDropdown({ user, updateUser, onLogout }) {
       <button
         type="button"
         onClick={() => { setOpen(v => !v); setEditing(false) }}
-        className="flex h-[42px] w-[42px] items-center justify-center rounded-full text-ink hover:bg-soft"
+        className="flex h-[42px] w-[42px] max-[480px]:h-9 max-[480px]:w-9 items-center justify-center rounded-full text-ink hover:bg-soft"
         title="My Account"
       >
         <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -190,14 +191,14 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-surface text-ink">
-      <div className="mx-auto flex h-[76px] max-[760px]:h-[64px] max-w-[1800px] items-center justify-between gap-8 max-[1040px]:gap-4 px-10 max-[1040px]:px-7 max-[760px]:px-[18px]">
+      <div className="mx-auto flex h-[76px] max-[760px]:h-[64px] max-w-[1800px] items-center justify-between gap-8 max-[1040px]:gap-4 max-[480px]:gap-2 min-[761px]:max-[1040px]:gap-3 px-10 max-[1040px]:px-7 min-[761px]:max-[1040px]:px-5 max-[760px]:px-[18px] max-[480px]:px-3">
         
         {/* Left: Hamburger for mobile + Logo */}
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3 max-[480px]:gap-0.5">
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
-            className="flex h-[42px] w-[42px] items-center justify-center rounded-full text-ink hover:bg-soft min-[761px]:hidden"
+            className="flex h-[42px] w-[42px] max-[480px]:h-9 max-[480px]:w-9 items-center justify-center rounded-full text-ink hover:bg-soft min-[761px]:hidden"
             aria-label={menuOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={menuOpen}
           >
@@ -215,25 +216,25 @@ export default function Header() {
           <Link
             to="/"
             onClick={() => setMenuOpen(false)}
-            className="flex items-center gap-2.5 text-decoration-none group"
+            className="flex min-w-0 items-center gap-2.5 max-[480px]:gap-1.5 text-decoration-none group"
           >
             <img
               src="/jas-logo.png"
               alt="JAS 3D PRINTING Emblem"
-              className="h-10 w-10 rounded-full object-contain border border-border"
+              className="h-10 w-10 max-[480px]:h-8 max-[480px]:w-8 shrink-0 rounded-full object-contain border border-border"
               onError={(e) => {
                 // fallback if image fails
                 e.target.style.display = 'none'
               }}
             />
-            <span className="font-display text-[22px] max-[760px]:text-[19px] max-[480px]:text-[15px] font-semibold tracking-[-0.02em] text-ink whitespace-nowrap">
+            <span className="font-display text-[22px] max-[1040px]:text-[19px] min-[761px]:max-[1040px]:text-[18px] max-[480px]:text-[14px] max-[370px]:text-[13px] font-semibold tracking-[-0.02em] text-ink truncate">
               JAS 3D PRINTING
             </span>
           </Link>
         </div>
 
         {/* Center: Desktop Navigation */}
-        <nav className="hidden min-[761px]:flex flex-1 items-center gap-[22px] max-[1040px]:gap-4 text-[14.5px] max-[1040px]:text-[13.5px] font-medium font-sans">
+        <nav className="hidden min-[761px]:flex flex-1 items-center gap-[22px] max-[1040px]:gap-3 text-[14.5px] max-[1040px]:text-[13px] font-medium font-sans">
           {navLinks.map((link) => (
             <NavLink
               key={link.to}
@@ -254,11 +255,11 @@ export default function Header() {
         </nav>
 
         {/* Right: Tools & Actions */}
-        <div className="flex items-center gap-2.5 max-[480px]:gap-1">
+        <div className="flex shrink-0 items-center gap-2.5 min-[761px]:max-[1040px]:gap-1.5 max-[480px]:gap-0.5">
           {/* Search pill on desktop */}
           <form
             onSubmit={handleSearchSubmit}
-            className="hidden min-[1041px]:flex items-center gap-2 h-[42px] w-[220px] rounded-full bg-alt px-4 text-sm text-muted border border-transparent focus-within:border-accent"
+            className="hidden min-[1041px]:flex items-center gap-2 h-[42px] w-[140px] min-[1160px]:w-[220px] rounded-full bg-alt px-4 text-sm text-muted border border-transparent focus-within:border-accent"
           >
             <svg className="h-[18px] w-[18px] shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
               <circle cx="11" cy="11" r="7" />
@@ -277,7 +278,7 @@ export default function Header() {
           <button
             type="button"
             onClick={() => setSearchOpen((v) => !v)}
-            className="flex min-[1041px]:hidden h-[42px] w-[42px] items-center justify-center rounded-full text-ink hover:bg-soft"
+            className="flex min-[1041px]:hidden h-[42px] w-[42px] max-[480px]:h-9 max-[480px]:w-9 items-center justify-center rounded-full text-ink hover:bg-soft"
             aria-label="Toggle search"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -295,7 +296,7 @@ export default function Header() {
             <Link
               to="/login"
               title="Sign In"
-              className="flex h-[42px] w-[42px] items-center justify-center rounded-full text-ink hover:bg-soft"
+              className="flex h-[42px] w-[42px] max-[480px]:h-9 max-[480px]:w-9 items-center justify-center rounded-full text-ink hover:bg-soft"
             >
               <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
                 <circle cx="12" cy="8" r="4" />
@@ -304,10 +305,13 @@ export default function Header() {
             </Link>
           )}
 
+          {/* Saved drafts (latest 5 across the customisers) */}
+          <DraftsMenu />
+
           {/* Wishlist Icon Button with Count Chip */}
           <Link
             to="/wishlist"
-            className="relative flex h-[42px] w-[42px] items-center justify-center rounded-full text-ink hover:bg-soft"
+            className="relative flex h-[42px] w-[42px] max-[480px]:h-9 max-[480px]:w-9 items-center justify-center rounded-full text-ink hover:bg-soft"
             aria-label={`Wishlist (${wishlistCount} saved items)`}
             title="Wishlist"
           >
@@ -328,7 +332,7 @@ export default function Header() {
           {/* Cart Icon Button with Count Chip */}
           <Link
             to="/cart"
-            className="relative flex h-[42px] w-[42px] items-center justify-center rounded-full text-ink hover:bg-soft"
+            className="relative flex h-[42px] w-[42px] max-[480px]:h-9 max-[480px]:w-9 items-center justify-center rounded-full text-ink hover:bg-soft"
             aria-label={`Cart (${cartCount} items)`}
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -407,6 +411,7 @@ export default function Header() {
                 )}
               </Link>
             </li>
+            <DraftsDrawerSection onNavigate={() => setMenuOpen(false)} />
             {isAuthenticated ? (
               <>
                 <li>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react'
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import * as THREE from 'three'
 import {
@@ -27,6 +27,22 @@ import {
   processImageForLithophane,
   loadImageElement,
 } from '../features/photoLampStudio'
+import {
+  buildDesignConfig,
+  computeUnitPriceCents,
+  meshOrderPolicy,
+  modelledPhotoCount,
+  selectModelledPhoto,
+  signedVolumeCm3,
+  templateIdForShape,
+} from '../features/photoLampStudio/photoLampOrder.js'
+import {
+  PREVIEW_MAX_BYTES,
+  PREVIEW_MAX_DIMENSION,
+  previewDesignSignature,
+  resolvePreviewDataUrl,
+} from '../features/photoLampStudio/photoLampPreview.js'
+import { previewTextureSize } from '../features/photoLampStudio/lithophaneTransmission'
 import api from '../services/api'
 import { useAuth } from '../features/auth/useAuth'
 import Button from '../components/ui/Button'
@@ -40,22 +56,6 @@ import {
   deleteProductDraft,
 } from '../features/customizerDraft/draftManager'
 
-// Authoritative mapping from frontend studio shape IDs to backend pricing template IDs
-const SHAPE_TO_TEMPLATE_ID = {
-  cylinder: 'cylinder',
-  rectangle: 'rectangle',
-  four_sided: 'prism_4',
-  prism_4: 'prism_4',
-  heart: 'heart',
-  curved: 'curved',
-  moon: 'moon',
-  hexagonal: 'lantern_6',
-  lantern_6: 'lantern_6',
-  circular: 'medallion',
-  medallion: 'medallion',
-  rotating: 'carousel_3',
-  carousel_3: 'carousel_3',
-}
 
 function createDefaultProject() {
   return {
@@ -120,7 +120,8 @@ function createDefaultProject() {
       customColor: '#ffbb66',
       brightness: 85,
       rgbCycle: false,
-      ambientDarkness: 70,
+      ambientDarkness: 35,
+      backdrop: 'modern_studio',
     },
   }
 }
@@ -136,13 +137,13 @@ export default function PhotoLampCustomiser() {
   })
 
   const [validationReport, setValidationReport] = useState({
-    isValid: true,
+    status: 'pending',
     vertexCount: 0,
     triangleCount: 0,
     estimatedWeightGrams: 90,
     estimatedPrintTimeHours: 6.2,
     issues: [],
-    manifold: true,
+    warnings: [],
     boundingBox: { x: 90, y: 120, z: 90 },
   })
 
@@ -155,9 +156,16 @@ export default function PhotoLampCustomiser() {
 
   // Processed 2D photo canvas for translucent lithophane texture mapping
   const [processedCanvas, setProcessedCanvas] = useState(null)
+  // Sharper (about 1024 px) canvas of the same photo, used only for the 3D preview texture. The relief
+  // mesh and exports keep using the low-resolution map above.
+  const [previewCanvas, setPreviewCanvas] = useState(null)
 
-  // Snapshot preview captured from WebGL canvas
+  // Snapshot preview captured from WebGL canvas. The signature records which design it shows, so
+  // Add to Cart can reuse a current snapshot and replace an outdated one with a fresh capture.
   const [previewSnapshot, setPreviewSnapshot] = useState(null)
+  const [previewSnapshotSignature, setPreviewSnapshotSignature] = useState(null)
+  const viewerRef = useRef(null)
+  const previewSignatureRef = useRef('')
 
   // Modals state
   const [exportModalOpen, setExportModalOpen] = useState(false)
@@ -205,10 +213,8 @@ export default function PhotoLampCustomiser() {
   }
 
   function handleReset() {
-    if (window.confirm('Reset all Photo Lamp settings to default?')) {
-      manualDeleteDraft()
-      setProject(createDefaultProject())
-    }
+    manualDeleteDraft()
+    setProject(createDefaultProject())
   }
 
   // Reset added notification on changes
@@ -259,25 +265,35 @@ export default function PhotoLampCustomiser() {
     return Math.max(15, Math.min(800, Math.round(((panelVolMm3 + baseVolMm3) / 1000) * 10) / 10))
   }, [project.printSettings, project.baseSettings])
 
-  // Live Unit Price in ₹
+  // Live Unit Price in ₹ — same formula as the server (template + volume + add-ons).
+  // Only the one modelled photo is part of the lamp, so extra photos are never charged.
   const unitPriceRupees = useMemo(() => {
-    const templateId = SHAPE_TO_TEMPLATE_ID[project.shape] || project.shape
-    const tplOpt = pricingConfig?.templates?.find(
-      (t) => t.id === templateId || t.id === project.shape
-    )
-    const basePriceCents = tplOpt?.basePriceCents ?? 45000
-    const ratePerCm3 = pricingConfig?.volumetricRatePerCm3Cents ?? 40
-    const volumeCents = Math.round(estimatedVolumeCm3 * ratePerCm3)
-
-    let addOnsCents = 0
-    if (project.baseSettings?.enabled) addOnsCents += 9900
-    if (project.baseSettings?.engravedText?.trim()) addOnsCents += 3500
-    if (project.photos?.length > 1) {
-      addOnsCents += (project.photos.length - 1) * 2500
-    }
-
-    return (basePriceCents + volumeCents + addOnsCents) / 100
-  }, [pricingConfig, project.shape, project.baseSettings, project.photos, estimatedVolumeCm3])
+    const solidVolumeCm3 = geometries.lithophane ? signedVolumeCm3(geometries.lithophane) : estimatedVolumeCm3
+    const cents = computeUnitPriceCents({
+      templateId: templateIdForShape(project.shape),
+      solidVolumeCm3,
+      designConfig: buildDesignConfig({
+        printSettings: project.printSettings,
+        baseSettings: project.baseSettings,
+        lightingSettings: project.lighting,
+        personalization: project.personalization,
+      }),
+      options: pricingConfig,
+      photoCount: modelledPhotoCount(project),
+    })
+    return cents / 100
+  }, [
+    pricingConfig,
+    project.photos,
+    project.activePhotoIndex,
+    project.shape,
+    project.printSettings,
+    project.baseSettings,
+    project.lighting,
+    project.personalization,
+    geometries.lithophane,
+    estimatedVolumeCm3,
+  ])
 
   // Shipping Fee in ₹
   const shippingFeeRupees = useMemo(() => {
@@ -291,12 +307,37 @@ export default function PhotoLampCustomiser() {
     return unitPriceRupees * quantity + shippingFeeRupees
   }, [unitPriceRupees, quantity, shippingFeeRupees])
 
+  // High-resolution preview texture: debounced, cancel-safe, same tone pipeline as the relief map
+  useEffect(() => {
+    let cancelled = false
+    const photo = selectModelledPhoto(project.photos, project.activePhotoIndex)?.photo
+    if (!photo?.dataUrl) {
+      setPreviewCanvas(null)
+      return undefined
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const img = await loadImageElement(photo.dataUrl)
+        if (cancelled) return
+        const size = previewTextureSize(img.naturalWidth, img.naturalHeight, photo.adjustments ?? {})
+        const processed = processImageForLithophane(img, photo.adjustments, size.width, size.height)
+        if (!cancelled) setPreviewCanvas(processed.canvas)
+      } catch (err) {
+        console.warn('Photo lamp preview texture failed:', err)
+      }
+    }, 200)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [project.photos, project.activePhotoIndex])
+
   // Re-generate geometry when project parameters or photo data change
   useEffect(() => {
     let isCancelled = false
 
     const runGeneration = async () => {
-      const activePhoto = project.photos[project.activePhotoIndex] || project.photos[0]
+      const activePhoto = selectModelledPhoto(project.photos, project.activePhotoIndex)?.photo
       if (!activePhoto?.dataUrl) return
 
       try {
@@ -398,7 +439,7 @@ export default function PhotoLampCustomiser() {
         const report = validateMeshGeometry(lithoGeo, project.printSettings)
         if (isCancelled) return
 
-        setValidationReport({ ...report, isValid: true })
+        setValidationReport(report)
         setGeometries({ lithophane: lithoGeo, base: baseGeo, frame: frameGeo })
       } catch (err) {
         console.error('Photo Lamp Mesh generation failed:', err)
@@ -419,8 +460,31 @@ export default function PhotoLampCustomiser() {
     project.personalization,
   ])
 
+  previewSignatureRef.current = useMemo(
+    () =>
+      previewDesignSignature({
+        shape: project.shape,
+        photos: project.photos,
+        activePhotoIndex: project.activePhotoIndex,
+        printSettings: project.printSettings,
+        baseSettings: project.baseSettings,
+        lightingSettings: project.lighting,
+        personalization: project.personalization,
+      }),
+    [
+      project.shape,
+      project.photos,
+      project.activePhotoIndex,
+      project.printSettings,
+      project.baseSettings,
+      project.lighting,
+      project.personalization,
+    ]
+  )
+
   const handleSnapshotCaptured = useCallback((dataUrl) => {
     setPreviewSnapshot(dataUrl)
+    setPreviewSnapshotSignature(previewSignatureRef.current)
   }, [])
 
   const handleChangeProject = useCallback((updated) => {
@@ -455,10 +519,20 @@ export default function PhotoLampCustomiser() {
     [editingPhotoIndex]
   )
 
+  // The mesh check never blocks silently: VALID/WARNING order normally, NEEDS_REVIEW shows a
+  // manual-review notice, INVALID needs an explicit acknowledgement (or is refused outright
+  // when ALLOW_INVALID_MESH_WITH_ACK is false).
+  const meshPolicy = meshOrderPolicy(validationReport)
+  const [meshAcknowledged, setMeshAcknowledged] = useState(false)
+  useEffect(() => {
+    setMeshAcknowledged(false)
+  }, [validationReport, geometries.lithophane])
+
   const canAdd = Boolean(
     project.photos?.length > 0 &&
     geometries.lithophane &&
-    (validationReport.isValid ?? validationReport.isWatertight ?? true)
+    !meshPolicy.blocked &&
+    (!meshPolicy.requiresAcknowledgement || meshAcknowledged)
   )
 
   // Execute Add to Cart via authoritative hook
@@ -470,19 +544,33 @@ export default function PhotoLampCustomiser() {
     }
 
     try {
-      const templateId = SHAPE_TO_TEMPLATE_ID[project.shape] || project.shape
       await addToCart({
         title: project.name,
-        templateId,
+        templateId: templateIdForShape(project.shape),
         shape: project.shape,
         printSettings: project.printSettings,
         baseSettings: project.baseSettings,
         lightingSettings: project.lighting,
         personalization: project.personalization,
         photos: project.photos,
+        activePhotoIndex: project.activePhotoIndex,
+        meshReport: validationReport,
+        meshAcknowledged,
         lithophaneGeometry: geometries.lithophane,
         baseGeometry: geometries.base,
-        capturePreview: () => previewSnapshot,
+        frameGeometry: geometries.frame,
+        capturePreview: () =>
+          resolvePreviewDataUrl({
+            snapshot: previewSnapshot,
+            snapshotSignature: previewSnapshotSignature,
+            currentSignature: previewSignatureRef.current,
+            capture: () =>
+              viewerRef.current?.capturePreview({
+                maxSize: PREVIEW_MAX_DIMENSION,
+                maxBytes: PREVIEW_MAX_BYTES,
+              }) ?? null,
+            onWarn: (message) => console.warn('Photo lamp preview:', message),
+          }),
         quantity,
         shippingMethod: shippingMethod?.id || shippingMethod?.code || shippingMethod?.name,
         note: itemNote,
@@ -495,16 +583,16 @@ export default function PhotoLampCustomiser() {
   return (
     <div className="mx-auto max-w-[1800px] px-10 max-[1040px]:px-7 max-[760px]:px-[18px] py-5">
       {/* Studio switcher pills */}
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
         <Link
           to="/3d-customisation"
-          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-alt px-3.5 py-1.5 text-[12.5px] font-semibold text-muted hover:text-accent hover:border-accent transition-colors"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-alt px-4 text-[13px] font-semibold text-muted hover:text-accent hover:border-accent transition-colors"
         >
           &larr; 3D Studios Hub
         </Link>
         <Link
           to="/customise"
-          className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-1.5 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
+          className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
         >
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M12 2L2 7l10 5 10-5-10-5ZM2 17l10 5 10-5M2 12l10 5 10-5" />
@@ -513,7 +601,7 @@ export default function PhotoLampCustomiser() {
         </Link>
         <Link
           to="/customise/nameplate"
-          className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-1.5 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
+          className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
         >
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <rect x="3" y="4" width="18" height="16" rx="2" />
@@ -523,7 +611,7 @@ export default function PhotoLampCustomiser() {
         </Link>
         <Link
           to="/customise/qr-stand"
-          className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-1.5 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
+          className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
         >
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <rect x="3" y="3" width="7" height="7" />
@@ -533,7 +621,7 @@ export default function PhotoLampCustomiser() {
           </svg>
           QR Stand
         </Link>
-        <span className="inline-flex items-center gap-2 rounded-full border-2 border-accent bg-accent/10 px-4 py-1.5 text-[13px] font-semibold text-accent">
+        <span className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-accent bg-accent/10 px-4 text-[13px] font-semibold text-accent">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="12" cy="12" r="5" />
             <line x1="12" y1="1" x2="12" y2="3" />
@@ -561,20 +649,10 @@ export default function PhotoLampCustomiser() {
           <Button variant="secondary" size="sm" onClick={handleReset} title="Reset all custom settings">
             Reset
           </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setExportModalOpen(true)}
-            title="Export STL/3MF files"
-          >
-            Export Files
+          <Button variant="secondary" size="sm" onClick={() => setExportModalOpen(true)} title="Export STL/3MF files" className="hidden sm:inline-flex">
+            Export
           </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setHelpModalOpen(true)}
-            title="View customizer guide"
-          >
+          <Button variant="secondary" size="sm" onClick={() => setHelpModalOpen(true)} title="View customizer guide" className="hidden sm:inline-flex">
             Guide
           </Button>
           <Link to="/cart">
@@ -629,13 +707,18 @@ export default function PhotoLampCustomiser() {
               onNoteChange={setItemNote}
               onAddToCart={handleAddToCart}
               onOpenEstimator={() => setCalculatorModalOpen(true)}
+              meshPolicy={meshPolicy}
+              meshAcknowledged={meshAcknowledged}
+              onMeshAcknowledgedChange={setMeshAcknowledged}
+              modelledPhotos={modelledPhotoCount(project)}
+              uploadedPhotos={project.photos.length}
             />
           </div>
         </aside>
 
         {/* RIGHT COLUMN: Sticky 3D Canvas & Desktop Summary */}
-        <main className="min-w-0 space-y-5 order-1 min-[1041px]:order-2 sticky top-0 max-[1040px]:z-20 max-[1040px]:bg-bg max-[1040px]:pb-3 min-[1041px]:top-5">
-          <div className="flex items-center justify-between pb-2 border-b border-line">
+        <main className="min-w-0 space-y-5 order-1 min-[1041px]:order-2 sticky top-0 max-[1040px]:z-20 max-[1040px]:bg-surface max-[1040px]:pb-3 min-[1041px]:top-5">
+          <div className="flex items-center justify-between gap-3 pb-2 border-b border-line">
             <div>
               <h1 className="font-display text-[26px] max-[760px]:text-[22px] font-semibold text-ink leading-tight m-0">
                 Design Your 3D Lithophane Lamp
@@ -645,7 +728,7 @@ export default function PhotoLampCustomiser() {
               </p>
             </div>
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold bg-[#e3f4ea] text-[#17683f]">
+              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-semibold bg-[#e3f4ea] text-[#17683f]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#17683f]" />
                 Preview ready
               </span>
@@ -653,18 +736,23 @@ export default function PhotoLampCustomiser() {
           </div>
 
           {/* 3D WebGL Canvas */}
-          <div className="h-[340px] sm:h-[400px] min-[1041px]:h-[480px] min-[1200px]:h-[540px] w-full rounded-card overflow-hidden border border-line bg-surface relative">
+          <div className="aspect-[4/3] max-h-[540px] min-h-[220px] w-full rounded-card overflow-hidden border border-line bg-surface relative">
             <LithophaneViewer
+              ref={viewerRef}
               shape={project.shape}
               lithophaneGeometry={geometries.lithophane}
               baseGeometry={geometries.base}
               frameGeometry={geometries.frame}
               validationReport={validationReport}
               lighting={project.lighting}
-              onSnapshotCaptured={handleSnapshotCaptured}
+              onSnapshotReady={handleSnapshotCaptured}
               cameraDistance={340}
               explodedProgress={0}
               processedCanvas={processedCanvas}
+              previewCanvas={previewCanvas}
+              invertTones={Boolean(selectModelledPhoto(project.photos, project.activePhotoIndex)?.photo?.adjustments?.invertTones)}
+              minThicknessMm={project.printSettings?.minThicknessMm}
+              maxThicknessMm={project.printSettings?.maxThicknessMm}
             />
           </div>
 
@@ -702,6 +790,11 @@ export default function PhotoLampCustomiser() {
               onNoteChange={setItemNote}
               onAddToCart={handleAddToCart}
               onOpenEstimator={() => setCalculatorModalOpen(true)}
+              meshPolicy={meshPolicy}
+              meshAcknowledged={meshAcknowledged}
+              onMeshAcknowledgedChange={setMeshAcknowledged}
+              modelledPhotos={modelledPhotoCount(project)}
+              uploadedPhotos={project.photos.length}
             />
           </div>
         </main>

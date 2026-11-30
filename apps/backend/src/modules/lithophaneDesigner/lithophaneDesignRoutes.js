@@ -9,6 +9,7 @@ import {
   getPhoto,
   getPreview,
   uploadBaseStl,
+  uploadCapStl,
   uploadPhoto,
   uploadPreview,
   uploadStl,
@@ -61,6 +62,13 @@ photoLampDesignRouter.put(
   uploadLimiter,
   express.raw({ type: 'application/octet-stream', limit: MAX_BASE_STL_BYTES }),
   asyncHandler(uploadBaseStl)
+)
+
+photoLampDesignRouter.put(
+  '/:id/cap-stl',
+  uploadLimiter,
+  express.raw({ type: 'application/octet-stream', limit: MAX_BASE_STL_BYTES }),
+  asyncHandler(uploadCapStl)
 )
 
 photoLampDesignRouter.put(

@@ -58,11 +58,8 @@ export const PersonalizationPanel: React.FC<PersonalizationPanelProps> = ({
       <div>
         <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-amber-400" />
-          Personalized Text & Themed Styling
+          Name or message
         </h3>
-        <p className="text-xs text-stone-400">
-          Add custom engraved dates, names, or quotes on the lamp housing or base plaque.
-        </p>
       </div>
 
       {/* Theme Presets */}
@@ -142,7 +139,7 @@ export const PersonalizationPanel: React.FC<PersonalizationPanelProps> = ({
         </div>
 
         {/* Font Selection & Style */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-stone-800">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-stone-800">
           <div>
             <label className="text-xs font-semibold text-stone-300 mb-1 block">
               Typography Font
@@ -174,26 +171,6 @@ export const PersonalizationPanel: React.FC<PersonalizationPanelProps> = ({
             >
               <option value="engraved">Engraved Inward (-0.8mm depth)</option>
               <option value="embossed">Embossed Raised (+0.8mm height)</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-stone-300 mb-1 block">
-              Decorative Accent Icon
-            </label>
-            <select
-              value={personalization.decorativeIcon}
-              onChange={(e) =>
-                onChangePersonalization({ decorativeIcon: e.target.value as any })
-              }
-              className="w-full bg-stone-800 border border-stone-700 text-stone-200 text-xs rounded-xl px-3 py-2 focus:outline-none"
-            >
-              <option value="none">None</option>
-              <option value="heart">Heart (❤)</option>
-              <option value="star">Star (★)</option>
-              <option value="rings">Wedding Rings (💍)</option>
-              <option value="flower">Floral Motif (✿)</option>
-              <option value="sparkle">Sparkle (✨)</option>
             </select>
           </div>
         </div>

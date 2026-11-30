@@ -284,6 +284,10 @@ export async function getPhotoLampPricingConfig() {
       Number.isInteger(v.addOns?.premiumGiftBoxCents) && v.addOns.premiumGiftBoxCents >= 0
         ? v.addOns.premiumGiftBoxCents
         : DEFAULT_LITHOPHANE_ADDON_PRICES.premiumGiftBoxCents,
+    extraPhotoCents:
+      Number.isInteger(v.addOns?.extraPhotoCents) && v.addOns.extraPhotoCents >= 0
+        ? v.addOns.extraPhotoCents
+        : DEFAULT_LITHOPHANE_ADDON_PRICES.extraPhotoCents,
   }
 
   return { pricePerCm3Cents, templates, addOns }
@@ -314,6 +318,7 @@ export async function updatePhotoLampPricingConfig({ pricePerCm3Cents, templates
       'woodenBaseSurchargeCents',
       'baseEngravingSurchargeCents',
       'premiumGiftBoxCents',
+      'extraPhotoCents',
     ]) {
       if (Number.isInteger(addOns[key]) && addOns[key] >= 0) {
         next.addOns[key] = addOns[key]

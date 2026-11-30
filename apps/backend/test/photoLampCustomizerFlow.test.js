@@ -63,7 +63,9 @@ function makeValidLithophaneInput(overrides = {}) {
 describe('Lithophane Photo Lamp Customizer Core Suite', () => {
   it('buildPublicOptions returns all 9 archetypes, pricing, lighting, and base options', () => {
     const opts = buildPublicOptions()
-    assert.equal(opts.templates.length, 9)
+    // The nine original archetypes are unchanged; the ten Lithophane Lamp Creator shapes were added after them.
+    assert.equal(opts.templates.filter((t) => t.family !== 'lamp-creator').length, 9)
+    assert.equal(opts.templates.filter((t) => t.family === 'lamp-creator').length, 10)
     assert.ok(opts.templates.some((t) => t.id === 'cylinder' && t.basePriceCents === 79900))
     assert.ok(opts.templates.some((t) => t.id === 'rectangle' && t.basePriceCents === 69900))
     assert.ok(opts.templates.some((t) => t.id === 'prism_4' && t.basePriceCents === 99900 && t.photoCount === 4))

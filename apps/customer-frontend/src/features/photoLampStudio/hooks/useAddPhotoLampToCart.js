@@ -7,7 +7,28 @@ import {
   uploadPhotoLampPreview,
   addPhotoLampToCart as apiAddPhotoLampToCart,
 } from '../api/photoLampDesignApi.js'
+import api from '../../../services/api'
 import { exportGeometryToBinarySTL } from '../geometry/stlExporter'
+import {
+  BACKEND_MAX_PHOTO_BYTES,
+  CLIENT_MAX_BASE_STL_BYTES,
+  CLIENT_MAX_PANEL_STL_BYTES,
+  PHOTO_MAX_DIMENSION,
+  checkStlSize,
+  mapUploadError,
+} from '../photoLampRules.js'
+import { uploadPreviewNonFatal } from '../photoLampPreview.js'
+import {
+  buildCreateDesignInput,
+  buildDesignConfig,
+  buildMeshValidationPayload,
+  buildSanitizedPhoto,
+  meshOrderPolicy,
+  modelledPhotoCount,
+  sanitizePrintSettingsForServer,
+  selectModelledPhoto,
+  signedVolumeCm3,
+} from '../photoLampOrder.js'
 
 export const PHASE_LABELS = {
   idle: 'Add Photo Lamp to Cart',
@@ -16,9 +37,28 @@ export const PHASE_LABELS = {
   'creating-design': 'Creating design...',
   'uploading-stl': 'Uploading lamp STL...',
   'uploading-base-stl': 'Uploading base STL...',
+  'uploading-cap-stl': 'Uploading lamp cap...',
   'uploading-preview': 'Uploading preview...',
   'adding-to-cart': 'Adding to cart...',
   done: 'Added to Cart',
+}
+
+// Backend rejects a measured volume outside this range (lithophaneDesignService.js storeStl).
+const MIN_SOLID_VOLUME_CM3 = 1
+const MAX_SOLID_VOLUME_CM3 = 5000
+
+async function uploadCapStl(designId, buffer, sha256) {
+  const headers = { 'Content-Type': 'application/octet-stream' }
+  if (sha256) {
+    headers['X-STL-SHA256'] = sha256
+    headers['X-Content-SHA256'] = sha256
+  }
+  const res = await api.put(`/photo-lamp-designs/${designId}/cap-stl`, buffer, {
+    headers,
+    transformRequest: [(body) => body],
+    maxBodyLength: Infinity,
+  })
+  return res.data?.design
 }
 
 async function sha256Hex(arrayBuffer) {
@@ -37,8 +77,7 @@ function dataUrlToBlob(dataUrl) {
   return new Blob([u8arr], { type: mime })
 }
 
-async function compressImageBlobIfNeeded(blob, maxBytes = 2 * 1024 * 1024, maxDimension = 1200) {
-  if (!blob || blob.size <= maxBytes) return blob
+function reencodeJpeg(blob, maxDimension) {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(blob)
     const img = new Image()
@@ -46,28 +85,21 @@ async function compressImageBlobIfNeeded(blob, maxBytes = 2 * 1024 * 1024, maxDi
     img.onload = () => {
       URL.revokeObjectURL(url)
       let { width, height } = img
-      if (width > maxDimension || height > maxDimension) {
-        if (width > height) {
-          height = Math.round((height * maxDimension) / width)
-          width = maxDimension
-        } else {
-          width = Math.round((width * maxDimension) / height)
-          height = maxDimension
-        }
+      const longest = Math.max(width, height)
+      if (longest > maxDimension) {
+        const k = maxDimension / longest
+        width = Math.round(width * k)
+        height = Math.round(height * k)
       }
       const canvas = document.createElement('canvas')
       canvas.width = width
       canvas.height = height
       const ctx = canvas.getContext('2d')
       if (!ctx) return resolve(blob)
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, width, height)
       ctx.drawImage(img, 0, 0, width, height)
-      canvas.toBlob(
-        (compressedBlob) => {
-          resolve(compressedBlob || blob)
-        },
-        'image/jpeg',
-        0.85
-      )
+      canvas.toBlob((out) => resolve(out || blob), 'image/jpeg', 0.9)
     }
     img.onerror = () => {
       URL.revokeObjectURL(url)
@@ -75,6 +107,17 @@ async function compressImageBlobIfNeeded(blob, maxBytes = 2 * 1024 * 1024, maxDi
     }
     img.src = url
   })
+}
+
+// The server accepts up to 15 MB and 8000 px; only shrink photos that would be refused.
+async function compressImageBlobIfNeeded(blob, maxBytes = BACKEND_MAX_PHOTO_BYTES * 0.8) {
+  if (!blob || blob.size <= maxBytes) return blob
+  let out = blob
+  for (const dim of [PHOTO_MAX_DIMENSION, 2500, 1600]) {
+    out = await reencodeJpeg(blob, dim)
+    if (out.size <= maxBytes) return out
+  }
+  return out
 }
 
 export function useAddPhotoLampToCart() {
@@ -102,54 +145,57 @@ export function useAddPhotoLampToCart() {
         lightingSettings,
         personalization,
         photos = [],
+        activePhotoIndex = 0,
+        meshReport,
+        meshAcknowledged = false,
         lithophaneGeometry,
         baseGeometry,
+        frameGeometry,
         capturePreview,
         quantity = 1,
         shippingMethod,
         note,
       } = payload
 
-      if (!photos || photos.length === 0 || !photos[0]) {
+      // Only the photo the 3D model is built from is stored, so what is manufactured,
+      // charged and recorded always agree.
+      const modelled = selectModelledPhoto(photos, activePhotoIndex)
+      if (!modelled) {
         throw new Error('Please select at least one photo before adding to cart.')
       }
 
-      setPhase('uploading-photos')
-      // Ensure all photos have a server photoKey
-      const sanitizedPhotos = []
-      for (let i = 0; i < photos.length; i++) {
-        const p = photos[i]
-        if (!p) continue
-
-        let photoKey = p.photoKey
-        let sha256 = p.sha256
-        if (!photoKey && (p.dataUrl || p.file || p.blob)) {
-          let blob = p.blob || p.file
-          if (!blob && p.dataUrl) {
-            blob = dataUrlToBlob(p.dataUrl)
-          }
-          if (blob) {
-            blob = await compressImageBlobIfNeeded(blob)
-            const uploadRes = await uploadPhotoLampImage(blob, blob.type || 'image/jpeg')
-            const photoData = uploadRes?.photo || uploadRes
-            photoKey = photoData?.photoKey || uploadRes?.photoKey
-            sha256 = photoData?.sha256 || uploadRes?.sha256
-          }
-        }
-
-        sanitizedPhotos.push({
-          slotIndex: p.slotIndex ?? i,
-          photoKey: photoKey || undefined,
-          sha256: sha256 || undefined,
-          crop: p.crop || undefined,
-          filter: p.filter || undefined,
-          aspectRatio: p.aspectRatio,
-        })
+      const meshPolicy = meshOrderPolicy(meshReport)
+      if (meshPolicy.blocked) throw new Error(meshPolicy.notice)
+      if (meshPolicy.requiresAcknowledgement && !meshAcknowledged) {
+        throw new Error('Please confirm the manual engineering review notice before ordering this lamp.')
       }
+
+      setPhase('uploading-photos')
+      const { photo: p } = modelled
+      let photoKey = p.photoKey
+      let sha256 = p.sha256
+      if (!photoKey && (p.dataUrl || p.file || p.blob)) {
+        let blob = p.blob || p.file
+        if (!blob && p.dataUrl) blob = dataUrlToBlob(p.dataUrl)
+        if (blob) {
+          blob = await compressImageBlobIfNeeded(blob)
+          const uploadRes = await uploadPhotoLampImage(blob, blob.type || 'image/jpeg')
+          const photoData = uploadRes?.photo || uploadRes
+          photoKey = photoData?.photoKey || uploadRes?.photoKey
+          sha256 = photoData?.sha256 || uploadRes?.sha256
+        }
+      }
+      // The single modelled photo always occupies slot 0 (every template has a slot 0).
+      const sanitizedPhotos = [buildSanitizedPhoto(p, 0, { photoKey, sha256 })]
 
       setPhase('compiling-stl')
       if (!lithophaneGeometry) {
         throw new Error('3D geometry is not generated yet. Please wait for the viewer to render.')
+      }
+
+      const volumeCm3 = signedVolumeCm3(lithophaneGeometry)
+      if (!(volumeCm3 >= MIN_SOLID_VOLUME_CM3) || volumeCm3 > MAX_SOLID_VOLUME_CM3) {
+        throw new Error('The 3D model size could not be measured reliably. Please change a setting so the model regenerates, then try again.')
       }
 
       const panelStlBytes = exportGeometryToBinarySTL(
@@ -159,9 +205,11 @@ export function useAddPhotoLampToCart() {
       if (!panelStlBytes || panelStlBytes.byteLength < 84) {
         throw new Error('Could not generate binary STL for lithophane panel.')
       }
-      if (panelStlBytes.byteLength > 2.95 * 1024 * 1024) {
-        throw new Error('3D model mesh is too large for upload. Please set Print Settings resolution to Medium or Low.')
-      }
+      const panelProblem = checkStlSize(panelStlBytes.byteLength, {
+        label: 'lamp',
+        maxBytes: CLIENT_MAX_PANEL_STL_BYTES,
+      })
+      if (panelProblem) throw new Error(panelProblem)
       const panelSha256 = await sha256Hex(panelStlBytes)
       const panelBlob = new Blob([panelStlBytes], { type: 'application/octet-stream' })
 
@@ -173,45 +221,35 @@ export function useAddPhotoLampToCart() {
           `Giftora Lamp Base - ${templateId}`
         )
         if (baseStlBytes && baseStlBytes.byteLength >= 84) {
+          const baseProblem = checkStlSize(baseStlBytes.byteLength, {
+            label: 'base',
+            maxBytes: CLIENT_MAX_BASE_STL_BYTES,
+          })
+          if (baseProblem) throw new Error(baseProblem)
           baseSha256 = await sha256Hex(baseStlBytes)
           baseBlob = new Blob([baseStlBytes], { type: 'application/octet-stream' })
         }
       }
 
       setPhase('creating-design')
-      const designConfig = {
-        dimensions: {
-          heightMm: printSettings?.modelHeightMm || 120,
-          diameterMm: printSettings?.modelDiameterMm || 90,
-          widthMm: printSettings?.modelWidthMm || 90,
-          minThicknessMm: printSettings?.minThicknessMm || 0.8,
-          maxThicknessMm: printSettings?.maxThicknessMm || 3.2,
-        },
-        base: {
-          type: baseSettings?.enabled ? 'printed' : 'none',
-          profile: baseSettings?.shape || 'circular',
-        },
-        lighting: {
-          puckType: lightingSettings?.isOn ? (lightingSettings.colorPreset === 'cool' ? 'cool_white' : 'warm_white') : 'none',
-        },
-        personalization: {
-          engravedText: personalization?.titleText || baseSettings?.engravedText || '',
-          font: personalization?.fontFamily || 'Cinzel',
-        },
-      }
+      const designConfig = buildDesignConfig({ printSettings, baseSettings, lightingSettings, personalization })
 
-      const createRes = await createPhotoLampDesign({
-        title,
-        templateId,
-        shape,
-        photoKeys: sanitizedPhotos,
-        photos: sanitizedPhotos,
-        designConfig,
-        printSettings,
-        baseSettings,
-        lightingSettings,
-        personalization,
-      })
+      const createRes = await createPhotoLampDesign(
+        buildCreateDesignInput({
+          title,
+          templateId,
+          shape,
+          photos: sanitizedPhotos,
+          designConfig,
+          printSettings: sanitizePrintSettingsForServer(printSettings),
+          baseSettings,
+          lightingSettings,
+          personalization,
+          meshValidation: buildMeshValidationPayload(meshReport),
+          photoCount: modelledPhotoCount({ photos, activePhotoIndex }),
+          uploadedPhotoCount: photos.length,
+        })
+      )
 
       const designId = createRes?.id
       if (!designId) {
@@ -226,20 +264,32 @@ export function useAddPhotoLampToCart() {
         await uploadPhotoLampBaseStl(designId, baseBlob, baseSha256)
       }
 
-      setPhase('uploading-preview')
-      try {
-        if (typeof capturePreview === 'function') {
-          const previewDataUrl = await capturePreview()
-          if (previewDataUrl) {
-            const previewBlob = dataUrlToBlob(previewDataUrl)
-            if (previewBlob) {
-              await uploadPhotoLampPreview(designId, previewBlob)
-            }
+      // The top cap is part of the lamp but optional for the order: a failure here is reported
+      // in the result and must not stop the customer's order.
+      let capUploaded = false
+      if (frameGeometry) {
+        try {
+          const capStlBytes = exportGeometryToBinarySTL(frameGeometry, `Giftora Lamp Cap - ${templateId}`)
+          if (capStlBytes && capStlBytes.byteLength >= 84 && !checkStlSize(capStlBytes.byteLength, { label: 'cap', maxBytes: CLIENT_MAX_BASE_STL_BYTES })) {
+            setPhase('uploading-cap-stl')
+            await uploadCapStl(designId, new Blob([capStlBytes], { type: 'application/octet-stream' }), await sha256Hex(capStlBytes))
+            capUploaded = true
           }
+        } catch (capErr) {
+          console.warn('Lamp cap STL upload skipped:', capErr)
         }
-      } catch (previewErr) {
-        console.warn('Lithophane preview snapshot skipped:', previewErr)
       }
+
+      setPhase('uploading-preview')
+      // designId is the id the server returned for this design (the existing record when an identical
+      // design was ordered before), so the preview always attaches to the right design.
+      await uploadPreviewNonFatal({
+        designId,
+        capturePreview,
+        toBlob: dataUrlToBlob,
+        upload: uploadPhotoLampPreview,
+        onWarn: (message) => console.warn('Lithophane preview:', message),
+      })
 
       setPhase('adding-to-cart')
       const cartRes = await apiAddPhotoLampToCart({
@@ -255,14 +305,9 @@ export function useAddPhotoLampToCart() {
 
       setPhase('done')
       setAdded(true)
-      return { designId, cart: cartRes.cart }
+      return { designId, cart: cartRes.cart, capUploaded }
     } catch (err) {
-      const message =
-        err?.response?.data?.error ||
-        err?.response?.data?.message ||
-        err?.message ||
-        'Something went wrong adding Photo Lamp to cart.'
-      setError(message)
+      setError(mapUploadError(err))
       setPhase('idle')
       throw err
     }

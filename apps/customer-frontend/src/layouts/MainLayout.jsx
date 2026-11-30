@@ -6,12 +6,12 @@ import Footer from '../components/layout/Footer'
 export default function MainLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
-      <AnnouncementBar />
-      <Header />
+      <div className="site-chrome contents"><AnnouncementBar /></div>
+      <div className="site-chrome contents"><Header /></div>
       <main className="flex-1">
         <Outlet />
       </main>
-      <Footer />
+      <div className="site-chrome contents"><Footer /></div>
     </div>
   )
 }

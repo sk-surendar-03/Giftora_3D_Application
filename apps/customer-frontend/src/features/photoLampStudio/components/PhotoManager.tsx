@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { PhotoSlot, LampShapeType } from '../types/lithophane';
 import {
   Upload,
@@ -9,6 +9,13 @@ import {
 } from 'lucide-react';
 import { SAMPLE_PRESETS } from '../services/sampleImages';
 import { getDefaultAdjustments, loadImageElement } from '../geometry/imageProcessor';
+import {
+  PHOTO_MAX_DIMENSION,
+  fitWithin,
+  validatePhotoDimensions,
+  validatePhotoFileMeta,
+} from '../photoLampRules.js';
+import { isMultiPhotoShape } from '../photoLampOrder.js';
 
 interface PhotoManagerProps {
   photos: PhotoSlot[];
@@ -23,35 +30,77 @@ interface PhotoManagerProps {
 export const PhotoManager: React.FC<PhotoManagerProps> = ({
   photos,
   activePhotoIndex,
-  shape: _shape,
+  shape,
   onSelectActiveIndex,
   onUpdatePhoto,
   onOpenEditorForIndex,
   onLoadPreset,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const activePhoto = photos[activePhotoIndex] || photos[0];
 
   const handleFileUpload = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const file = files[0];
+    if (fileInputRef.current) fileInputRef.current.value = '';
+
+    const fileProblem = validatePhotoFileMeta(file);
+    if (fileProblem) {
+      setUploadError(fileProblem);
+      return;
+    }
 
     try {
       const img = await loadImageElement(file);
+      const naturalW = img.naturalWidth;
+      const naturalH = img.naturalHeight;
+      const sizeProblem = validatePhotoDimensions(naturalW, naturalH);
+      if (sizeProblem) {
+        setUploadError(sizeProblem);
+        return;
+      }
+
+      // Keep the stored photo at a size the page, drafts and server can all handle.
+      const fit = fitWithin(naturalW, naturalH, PHOTO_MAX_DIMENSION);
+      let dataUrl = img.src;
+      if (fit.scaled) {
+        const canvas = document.createElement('canvas');
+        canvas.width = fit.width;
+        canvas.height = fit.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('canvas unavailable');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, fit.width, fit.height);
+        ctx.drawImage(img, 0, 0, fit.width, fit.height);
+        dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      }
+
+      setUploadError(null);
       onUpdatePhoto(activePhotoIndex, {
         originalName: file.name,
-        dataUrl: img.src,
-        width: img.naturalWidth,
-        height: img.naturalHeight,
-        aspectRatio: img.naturalWidth / img.naturalHeight,
-        isLowRes: img.naturalWidth < 400 || img.naturalHeight < 400,
+        dataUrl,
+        width: fit.width,
+        height: fit.height,
+        aspectRatio: fit.width / fit.height,
+        isLowRes: fit.width < 400 || fit.height < 400,
         adjustments: getDefaultAdjustments(),
+        photoKey: undefined,
+        sha256: undefined,
       });
     } catch (err) {
       console.error('Error reading image', err);
+      setUploadError('We could not read that photo. Please try another JPG, PNG or WebP.');
     }
   };
+
+  const photoNotice =
+    photos.length > 1
+      ? 'Only the selected photo is used in the 3D model for now.'
+      : isMultiPhotoShape(shape)
+        ? 'One photo is used for the whole lamp for now.'
+        : null;
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -65,13 +114,12 @@ export const PhotoManager: React.FC<PhotoManagerProps> = ({
         <div>
           <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
             <Upload className="w-4 h-4 text-amber-400" />
-            2. Photo Upload & Editing
+            Your photo
           </h3>
-          <p className="text-xs text-stone-400">
-            High contrast photos with well-lit subjects yield breathtaking glowing 3D lithophanes.
-          </p>
         </div>
       </div>
+
+      {photoNotice && <p className="text-[11px] text-stone-400">{photoNotice}</p>}
 
       {/* Multi-Panel Tabs if Template has > 1 Photo */}
       {photos.length > 1 && (
@@ -120,7 +168,7 @@ export const PhotoManager: React.FC<PhotoManagerProps> = ({
             Click to upload or drag & drop photo
           </p>
           <p className="text-xs text-stone-400 max-w-sm mb-2">
-            Supports JPG, PNG, WebP. High-res portraits produce the sharpest illuminated detail.
+            JPG, PNG or WebP
           </p>
           <span className="text-[10px] font-mono uppercase text-amber-400/90 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
             Targeting: {activePhoto?.label || 'Front Panel'}
@@ -173,6 +221,12 @@ export const PhotoManager: React.FC<PhotoManagerProps> = ({
           </button>
         </div>
       </div>
+
+      {uploadError && (
+        <p role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-400">
+          {uploadError}
+        </p>
+      )}
 
       {/* Instant 1-Click Sample Preset Gallery */}
       <div className="pt-2">

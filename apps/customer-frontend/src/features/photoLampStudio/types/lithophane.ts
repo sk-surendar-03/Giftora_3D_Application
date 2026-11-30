@@ -152,6 +152,15 @@ export interface LithophaneProject {
   };
 }
 
+export type MeshStatus = 'VALID' | 'WARNING' | 'NEEDS_REVIEW' | 'INVALID';
+
+export interface MeshIssue {
+  code: string;
+  /** warning -> WARNING, review -> NEEDS_REVIEW, error -> INVALID */
+  severity: 'warning' | 'review' | 'error';
+  message: string;
+}
+
 export interface MeshValidationReport {
   triangleCount: number;
   vertexCount: number;
@@ -162,4 +171,15 @@ export interface MeshValidationReport {
   estimatedPrintTimeHours: number;
   isWatertight: boolean;
   warnings: string[];
+  /** true only when status is VALID or WARNING */
+  isValid?: boolean;
+  openEdgeCount?: number;
+  openEdgeLengthMm?: number;
+  nonManifoldEdgeCount?: number;
+  degenerateTriangleCount?: number;
+  inconsistentWindingEdgeCount?: number;
+  componentCount?: number;
+  signedVolumeMm3?: number;
+  status?: MeshStatus;
+  issues?: MeshIssue[];
 }

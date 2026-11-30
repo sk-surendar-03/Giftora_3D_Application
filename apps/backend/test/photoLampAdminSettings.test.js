@@ -13,7 +13,9 @@ import {
 } from '../src/modules/lithophaneDesigner/lithophaneDesignOptions.js'
 
 test('DEFAULT_LITHOPHANE_TEMPLATE_BASE_PRICES defines valid base prices for all 9 archetypes', () => {
-  assert.equal(LITHOPHANE_TEMPLATES.length, 9)
+  // The nine original archetypes are unchanged; the ten Lithophane Lamp Creator shapes were added after them.
+  assert.equal(LITHOPHANE_TEMPLATES.filter((t) => t.family !== 'lamp-creator').length, 9)
+  assert.equal(LITHOPHANE_TEMPLATES.filter((t) => t.family === 'lamp-creator').length, 10)
   for (const template of LITHOPHANE_TEMPLATES) {
     const basePrice = DEFAULT_LITHOPHANE_TEMPLATE_BASE_PRICES[template.id]
     assert.ok(

@@ -5,6 +5,8 @@ import StandDetails from '../design/StandDetails.jsx'
 import StandPreviewImage from '../design/StandPreviewImage.jsx'
 import NameplateDetails from '../design/NameplateDetails.jsx'
 import NameplatePreviewImage from '../design/NameplatePreviewImage.jsx'
+import LithophaneDetails from '../design/LithophaneDetails.jsx'
+import LithophanePreviewImage from '../design/LithophanePreviewImage.jsx'
 import { resolveImageUrl } from '../../utils/imageUrl.js'
 
 function formatPrice(cents) {
@@ -21,6 +23,8 @@ export default function OrderItemsList({ items }) {
         const isStand = item.itemType === 'STAND_DESIGN' && stand
         const nameplate = item.nameplate || item.nameplateDesign
         const isNameplate = item.itemType === 'NAMEPLATE_DESIGN' && nameplate
+        const lithophane = item.lithophane || item.lithophaneDesign
+        const isLithophane = item.itemType === 'LITHOPHANE_DESIGN' && lithophane
         return (
           <div key={item.id} className="flex gap-4 p-5">
             <div className="h-16 w-16 shrink-0 overflow-hidden rounded-control bg-soft border border-line flex items-center justify-center">
@@ -30,6 +34,8 @@ export default function OrderItemsList({ items }) {
                 <StandPreviewImage designId={stand.id} hasPreview={stand.hasPreview} alt={item.productName} />
               ) : isNameplate ? (
                 <NameplatePreviewImage designId={nameplate.id} hasPreview={nameplate.hasPreview} alt={item.productName} />
+              ) : isLithophane ? (
+                <LithophanePreviewImage designId={lithophane.id} hasPreview={lithophane.hasPreview} alt={item.productName} />
               ) : item.productImage ? (
                 <img src={resolveImageUrl(item.productImage)} alt={item.productName} className="h-full w-full object-cover" />
               ) : (
@@ -44,6 +50,7 @@ export default function OrderItemsList({ items }) {
                     {isCustom && <span className="ml-2 align-middle rounded-full bg-soft px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-accent">Custom design</span>}
                     {isStand && <span className="ml-2 align-middle rounded-full bg-soft px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-accent">Stand design</span>}
                     {isNameplate && <span className="ml-2 align-middle rounded-full bg-soft px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-accent">Nameplate</span>}
+                    {isLithophane && <span className="ml-2 align-middle rounded-full bg-soft px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-accent">Lithophane lamp</span>}
                   </p>
                   <div className="mt-1 text-[13px] text-muted">
                     {isCustom ? (
@@ -52,6 +59,8 @@ export default function OrderItemsList({ items }) {
                       <StandDetails config={stand.designConfig} category={stand.category} />
                     ) : isNameplate ? (
                       <NameplateDetails config={nameplate.designConfig} nameplateType={nameplate.nameplateType} />
+                    ) : isLithophane ? (
+                      <LithophaneDetails config={lithophane.designConfig} templateId={lithophane.templateId} />
                     ) : (
                       <CustomizationDetails customization={item.customization} />
                     )}

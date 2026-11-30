@@ -6,6 +6,7 @@ import {
   readPhoto,
   readPreview,
   storeBaseStl,
+  storeCapStl,
   storePhoto,
   storePreview,
   storeStl,
@@ -72,6 +73,15 @@ export async function uploadBaseStl(req, res) {
   }
   const claimedSha256 = req.get('x-stl-sha256') || req.get('x-content-sha256')
   const design = await storeBaseStl(req.user.id, req.params.id, req.body, claimedSha256)
+  res.json({ design: toPublicLithophaneDesign(design) })
+}
+
+export async function uploadCapStl(req, res) {
+  if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+    throw new HttpError(400, 'A binary STL file body for the lamp cap is required.')
+  }
+  const claimedSha256 = req.get('x-stl-sha256') || req.get('x-content-sha256')
+  const design = await storeCapStl(req.user.id, req.params.id, req.body, claimedSha256)
   res.json({ design: toPublicLithophaneDesign(design) })
 }
 

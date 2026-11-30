@@ -37,11 +37,8 @@ export const LightingPanel: React.FC<LightingPanelProps> = ({
         <div>
           <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
             <Lightbulb className="w-4 h-4 text-amber-400" />
-            LED Illumination & Studio Environment
+            Light
           </h3>
-          <p className="text-xs text-stone-400">
-            Simulate realistic internal LED lighting passing through varying plastic thicknesses.
-          </p>
         </div>
 
         {/* Master LED Power Toggle */}

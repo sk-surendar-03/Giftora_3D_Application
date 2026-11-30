@@ -12,6 +12,18 @@ export const DEFAULT_LITHOPHANE_TEMPLATE_BASE_PRICES = {
   lantern_6: 129900, // ₹1,299
   medallion: 59900, // ₹599
   carousel_3: 139900, // ₹1,399
+  // Lithophane Lamp Creator shapes. PLACEHOLDER PRICES FOR OWNER REVIEW: each equals the nearest
+  // existing Photo Lamp template. Admin-editable through the same photo-lamp pricing setting.
+  lamp_flat: 69900, // = rectangle
+  lamp_frame: 69900, // = rectangle
+  lamp_cylinder: 79900, // = cylinder
+  lamp_box: 99900, // = prism_4
+  lamp_arc: 74900, // = curved
+  lamp_polygon: 129900, // = lantern_6
+  lamp_lampshade: 79900, // = cylinder
+  lamp_ball: 109900, // = moon
+  lamp_ornament: 59900, // = medallion
+  lamp_heart: 84900, // = heart
 }
 
 export const DEFAULT_LITHOPHANE_ADDON_PRICES = {
@@ -21,6 +33,7 @@ export const DEFAULT_LITHOPHANE_ADDON_PRICES = {
   woodenBaseSurchargeCents: 25000, // ₹250 for Solid Wood / Weighted base
   baseEngravingSurchargeCents: 10000, // ₹100 for custom plinth text engraving
   premiumGiftBoxCents: 7500, // ₹75 for premium presentation box & card
+  extraPhotoCents: 2500, // ₹25 per photo incorporated into the model beyond the first
 }
 
 export const LITHOPHANE_TEMPLATES = [
@@ -96,9 +109,27 @@ export const LITHOPHANE_TEMPLATES = [
     defaultDimensions: { diameterMm: 90, heightMm: 120 },
     hasBase: true,
   },
+  // ─── Lithophane Lamp Creator (browser-generated; no original photo is stored) ───
+  // 'family' marks these so the validator accepts designs without uploaded photos and
+  // requires a lamp block (shape id, parameters, tone settings, image digest) instead.
+  { id: 'lamp_flat', name: 'Flat Lithophane', category: 'Lamp Creator', family: 'lamp-creator', shapeId: 'flat', photoCount: 1, defaultDimensions: { widthMm: 100, heightMm: 130 }, hasBase: true },
+  { id: 'lamp_frame', name: 'Photo Frame Lamp', category: 'Lamp Creator', family: 'lamp-creator', shapeId: 'frame', photoCount: 1, defaultDimensions: { widthMm: 100, heightMm: 130 }, hasBase: true },
+  { id: 'lamp_cylinder', name: 'Cylinder Lamp', category: 'Lamp Creator', family: 'lamp-creator', shapeId: 'cylinder', photoCount: 1, defaultDimensions: { diameterMm: 90, heightMm: 120 }, hasBase: true },
+  { id: 'lamp_box', name: 'Box Lamp', category: 'Lamp Creator', family: 'lamp-creator', shapeId: 'box', photoCount: 1, defaultDimensions: { widthMm: 90, heightMm: 120 }, hasBase: true },
+  { id: 'lamp_arc', name: 'Arc Lamp', category: 'Lamp Creator', family: 'lamp-creator', shapeId: 'arc', photoCount: 1, defaultDimensions: { widthMm: 100, heightMm: 130 }, hasBase: true },
+  { id: 'lamp_polygon', name: 'Polygon Lamp', category: 'Lamp Creator', family: 'lamp-creator', shapeId: 'polygon', photoCount: 1, defaultDimensions: { diameterMm: 100, heightMm: 120 }, hasBase: true },
+  { id: 'lamp_lampshade', name: 'Lampshade', category: 'Lamp Creator', family: 'lamp-creator', shapeId: 'lampshade', photoCount: 1, defaultDimensions: { diameterMm: 120, heightMm: 110 }, hasBase: true },
+  { id: 'lamp_ball', name: 'Ball Lamp', category: 'Lamp Creator', family: 'lamp-creator', shapeId: 'ball', photoCount: 1, defaultDimensions: { diameterMm: 100 }, hasBase: true },
+  { id: 'lamp_ornament', name: 'Ornament', category: 'Lamp Creator', family: 'lamp-creator', shapeId: 'ornament', photoCount: 1, defaultDimensions: { diameterMm: 80 }, hasBase: false },
+  { id: 'lamp_heart', name: 'Heart Lamp', category: 'Lamp Creator', family: 'lamp-creator', shapeId: 'heart', photoCount: 1, defaultDimensions: { widthMm: 100, heightMm: 100 }, hasBase: true },
 ]
 
 export const VALID_TEMPLATE_IDS = new Set(LITHOPHANE_TEMPLATES.map((t) => t.id))
+
+/** True for the Lithophane Lamp Creator templates ('lamp_*'). */
+export function isLampCreatorTemplate(templateId) {
+  return LITHOPHANE_TEMPLATES.some((t) => t.id === templateId && t.family === 'lamp-creator')
+}
 export const VALID_PUCK_TYPES = new Set(['warm_white', 'cool_white', 'rgb_remote', 'none'])
 export const VALID_BASE_TYPES = new Set(['printed', 'wooden', 'none'])
 
@@ -152,6 +183,17 @@ export function priceForLithophane(templateId, solidVolumeCm3, designConfig, pri
     addOnsCents += addOns.premiumGiftBoxCents ?? DEFAULT_LITHOPHANE_ADDON_PRICES.premiumGiftBoxCents
   }
 
+  // Extra-photo fee: charged only for photos actually incorporated into the
+  // generated model (designConfig.modelledPhotoCount, verified by the design
+  // validator). Photos that were uploaded but are not in the model are never
+  // billed. Designs stored before this field existed count as one photo.
+  const modelledPhotos = Number.isInteger(designConfig?.modelledPhotoCount)
+    ? Math.min(Math.max(designConfig.modelledPhotoCount, 1), 8)
+    : 1
+  if (modelledPhotos > 1) {
+    addOnsCents += (modelledPhotos - 1) * (addOns.extraPhotoCents ?? DEFAULT_LITHOPHANE_ADDON_PRICES.extraPhotoCents)
+  }
+
   return basePriceCents + volumeCents + addOnsCents
 }
 
@@ -189,6 +231,9 @@ export function buildPublicOptions(pricingConfig) {
     pricing: {
       pricePerCm3Cents: ratePerCm3,
       addOns,
+      // Fee per photo incorporated into the model beyond the first; the browser
+      // estimate must use this value and the modelled (not uploaded) count.
+      extraPhotoCents: addOns.extraPhotoCents ?? DEFAULT_LITHOPHANE_ADDON_PRICES.extraPhotoCents,
     },
     constraints: {
       minThicknessMm: 0.8,

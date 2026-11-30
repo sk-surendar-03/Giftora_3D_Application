@@ -1,4 +1,6 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
+import { FEATURES } from '../config/features'
 import ScrollToTop from '../components/common/ScrollToTop.jsx'
 import MainLayout from '../layouts/MainLayout'
 import Home from '../pages/Home'
@@ -24,6 +26,8 @@ import Contact from '../pages/Contact'
 import PolicyPage from '../pages/policies/PolicyPage'
 import NotFound from '../pages/NotFound'
 
+const LithophaneLampCreator = lazy(() => import('../pages/LithophaneLampCreator'))
+
 export default function AppRoutes() {
   return (
     <>
@@ -44,6 +48,16 @@ export default function AppRoutes() {
           <Route path="/customise/photo-lamp" element={<PhotoLampCustomiser />} />
           <Route path="/customise/lithophane" element={<PhotoLampCustomiser />} />
           <Route path="/customise/photo-lamp-studio" element={<PhotoLampCustomiser />} />
+          {FEATURES.lithophaneLamp && (
+            <Route
+              path="/lithophane-lamp"
+              element={
+                <Suspense fallback={<div className="px-4 py-24 text-center text-sm text-muted">Loading…</div>}>
+                  <LithophaneLampCreator />
+                </Suspense>
+              }
+            />
+          )}
           <Route path="/customise/:productId" element={<Navigate to="/customise" replace />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/wishlist" element={<Wishlist />} />

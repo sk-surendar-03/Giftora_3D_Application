@@ -1,6 +1,7 @@
 export * from './types/lithophane';
 export * from './geometry/imageProcessor';
 export * from './geometry/lithophaneGeometry';
+export * from './geometry/meshValidator';
 export * from './geometry/stlExporter';
 export * from './services/sampleImages';
 export * from './services/costEstimator';

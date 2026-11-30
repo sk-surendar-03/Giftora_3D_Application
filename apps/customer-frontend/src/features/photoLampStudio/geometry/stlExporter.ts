@@ -112,6 +112,11 @@ function extractIndexedMeshData(geometry: THREE.BufferGeometry) {
   };
 }
 
+/** Status notes go into file headers/comments, which must stay single-line ASCII. */
+function asciiNote(note: string): string {
+  return note.replace(/[^\x20-\x7e]/g, '-').replace(/\s+/g, ' ').trim();
+}
+
 /**
  * 1. Binary STL (.stl)
  */
@@ -240,7 +245,8 @@ export function exportGeometryToAsciiSTL(
  */
 export function exportGeometryToOBJ(
   geometry: THREE.BufferGeometry,
-  objectName: string = 'StarkPrint_Lithophane'
+  objectName: string = 'StarkPrint_Lithophane',
+  statusNote?: string
 ): string {
   const { posAttr, normAttr, uvAttr, vertexCount, triangleIndices, triangleCount, dispose } =
     extractIndexedMeshData(geometry);
@@ -248,6 +254,7 @@ export function exportGeometryToOBJ(
   const lines: string[] = [
     '# Stark Print Photo 3D Studio - Wavefront OBJ Export',
     '# Units: millimeters (mm)',
+    ...(statusNote ? [`# STATUS: ${asciiNote(statusNote)}`] : []),
     `o ${objectName.replace(/\s+/g, '_')}`,
   ];
 
@@ -359,7 +366,8 @@ export function exportGeometryToPLY(
  */
 export async function exportGeometryTo3MF(
   parts: { name: string; geometry: THREE.BufferGeometry }[],
-  title: string = 'Stark Print Lithophane Lamp'
+  title: string = 'Stark Print Lithophane Lamp',
+  statusNote?: string
 ): Promise<Blob> {
   const zip = new JSZip();
 
@@ -417,7 +425,11 @@ ${trianglesLines.join('\n')}
   const modelXml = `<?xml version="1.0" encoding="UTF-8"?>
 <model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
   <metadata name="Title">${safeTitle}</metadata>
-  <metadata name="Application">Stark Print Photo 3D Studio</metadata>
+  <metadata name="Application">Stark Print Photo 3D Studio</metadata>${
+    statusNote
+      ? `\n  <metadata name="Description">${asciiNote(statusNote).replace(/[<>&"']/g, '')}</metadata>`
+      : ''
+  }
   <metadata name="CreationDate">${new Date().toISOString()}</metadata>
   <resources>
 ${objectsXml.join('\n')}
@@ -442,7 +454,8 @@ ${buildItemsXml.join('\n')}
  * Self-contained binary glTF 2.0 builder that works identically in browser & Node.js.
  */
 export function exportGeometryToGLB(
-  parts: { name: string; geometry: THREE.BufferGeometry; colorHex?: string }[]
+  parts: { name: string; geometry: THREE.BufferGeometry; colorHex?: string }[],
+  statusNote?: string
 ): ArrayBuffer {
   const bufferViews: any[] = [];
   const accessors: any[] = [];
@@ -600,6 +613,7 @@ export function exportGeometryToGLB(
     asset: {
       version: '2.0',
       generator: 'Stark Print Photo 3D Studio',
+      ...(statusNote ? { extras: { validationStatus: asciiNote(statusNote) } } : {}),
     },
     scene: 0,
     scenes: [
@@ -686,13 +700,15 @@ export async function downloadGeometryInFormat(
   geometry: THREE.BufferGeometry,
   baseFilename: string,
   format: ExportFormatId,
-  partColorHex?: string
+  partColorHex?: string,
+  statusNote?: string
 ): Promise<string> {
   const cleanBase = baseFilename.replace(/\.(stl|obj|3mf|ply|glb)$/i, '');
+  const headerNote = statusNote ? `${asciiNote(statusNote)} | ` : '';
 
   switch (format) {
     case 'stl_binary': {
-      const buf = exportGeometryToBinarySTL(geometry, `StarkPrint - ${cleanBase}`);
+      const buf = exportGeometryToBinarySTL(geometry, `${headerNote}StarkPrint - ${cleanBase}`);
       const filename = `${cleanBase}.stl`;
       triggerFileDownload(buf, filename, 'application/sla');
       return filename;
@@ -704,19 +720,19 @@ export async function downloadGeometryInFormat(
       return filename;
     }
     case 'obj': {
-      const obj = exportGeometryToOBJ(geometry, cleanBase);
+      const obj = exportGeometryToOBJ(geometry, cleanBase, statusNote);
       const filename = `${cleanBase}.obj`;
       triggerFileDownload(obj, filename, 'text/plain');
       return filename;
     }
     case 'ply': {
-      const ply = exportGeometryToPLY(geometry, `StarkPrint - ${cleanBase}`);
+      const ply = exportGeometryToPLY(geometry, `${headerNote}StarkPrint - ${cleanBase}`);
       const filename = `${cleanBase}.ply`;
       triggerFileDownload(ply, filename, 'text/plain');
       return filename;
     }
     case '3mf': {
-      const blob = await exportGeometryTo3MF([{ name: cleanBase, geometry }], cleanBase);
+      const blob = await exportGeometryTo3MF([{ name: cleanBase, geometry }], cleanBase, statusNote);
       const filename = `${cleanBase}.3mf`;
       triggerFileDownload(
         blob,
@@ -726,7 +742,7 @@ export async function downloadGeometryInFormat(
       return filename;
     }
     case 'glb': {
-      const glb = exportGeometryToGLB([{ name: cleanBase, geometry, colorHex: partColorHex }]);
+      const glb = exportGeometryToGLB([{ name: cleanBase, geometry, colorHex: partColorHex }], statusNote);
       const filename = `${cleanBase}.glb`;
       triggerFileDownload(glb, filename, 'model/gltf-binary');
       return filename;

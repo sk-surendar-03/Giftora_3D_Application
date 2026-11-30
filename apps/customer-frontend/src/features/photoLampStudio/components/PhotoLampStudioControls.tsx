@@ -50,10 +50,10 @@ export const PhotoLampStudioControls: React.FC<PhotoLampStudioControlsProps> = (
       <section className="py-5 first:pt-5">
         <div className="mb-3 flex items-center justify-between">
           <span className="font-sans text-[12px] font-bold tracking-[0.14em] text-accent uppercase">
-            1. Lamp Shape & Archetype
+            1. Lamp shape
           </span>
           <span className="text-[11px] font-medium text-muted">
-            9 3D printable designs
+            9 shapes
           </span>
         </div>
         <TemplateSelector
@@ -66,7 +66,7 @@ export const PhotoLampStudioControls: React.FC<PhotoLampStudioControlsProps> = (
       <section className="py-5">
         <div className="mb-3 flex items-center justify-between">
           <span className="font-sans text-[12px] font-bold tracking-[0.14em] text-accent uppercase">
-            2. Photos & Adjustments
+            2. Your photo
           </span>
           <span className="text-[11px] font-medium text-muted">
             {project.photos.length} photo slot{project.photos.length === 1 ? '' : 's'}
@@ -89,10 +89,10 @@ export const PhotoLampStudioControls: React.FC<PhotoLampStudioControlsProps> = (
       <section className="py-5">
         <div className="mb-3 flex items-center justify-between">
           <span className="font-sans text-[12px] font-bold tracking-[0.14em] text-accent uppercase">
-            3. LED Lighting & Glow
+            3. Light
           </span>
           <span className="text-[11px] font-medium text-muted">
-            {project.lighting.isOn ? 'Backlight Active' : 'Off'}
+            {project.lighting.isOn ? 'On' : 'Off'}
           </span>
         </div>
         <LightingPanel
@@ -109,10 +109,10 @@ export const PhotoLampStudioControls: React.FC<PhotoLampStudioControlsProps> = (
       <section className="py-5">
         <div className="mb-3 flex items-center justify-between">
           <span className="font-sans text-[12px] font-bold tracking-[0.14em] text-accent uppercase">
-            4. Pedestal & Base
+            4. Base
           </span>
           <span className="text-[11px] font-medium text-muted">
-            {project.baseSettings.enabled ? 'USB Puck Cavity' : 'None'}
+            {project.baseSettings.enabled ? 'On' : 'Off'}
           </span>
         </div>
         <BaseCustomizer
@@ -129,7 +129,7 @@ export const PhotoLampStudioControls: React.FC<PhotoLampStudioControlsProps> = (
       <section className="py-5">
         <div className="mb-3 flex items-center justify-between">
           <span className="font-sans text-[12px] font-bold tracking-[0.14em] text-accent uppercase">
-            5. Dimensions & Thickness
+            5. Size
           </span>
           <span className="text-[11px] font-medium text-muted font-mono">
             {project.printSettings.modelHeightMm}mm (H)
@@ -150,10 +150,10 @@ export const PhotoLampStudioControls: React.FC<PhotoLampStudioControlsProps> = (
       <section className="py-5 last:pb-5">
         <div className="mb-3 flex items-center justify-between">
           <span className="font-sans text-[12px] font-bold tracking-[0.14em] text-accent uppercase">
-            6. Personalization & Engraving
+            6. Name or message
           </span>
           <span className="text-[11px] font-medium text-muted">
-            Laser / embossed base text
+            Optional
           </span>
         </div>
         <PersonalizationPanel

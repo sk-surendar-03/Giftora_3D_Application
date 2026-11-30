@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { FEATURES } from '../../config/features'
 
 const columns = [
   {
@@ -9,6 +10,7 @@ const columns = [
       { to: '/customise', label: 'Name Keychain' },
       // { to: '/customise/stand', label: 'Phone & Pen Stand' },
       { to: '/customise/nameplate', label: 'Custom Nameplate' },
+      ...(FEATURES.lithophaneLamp ? [{ to: '/lithophane-lamp', label: 'Lithophane Lamp Creator' }] : []),
       { to: '/track-order', label: 'Track Order' },
     ],
   },

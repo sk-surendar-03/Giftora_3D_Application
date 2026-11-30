@@ -9,6 +9,7 @@ import { getStlForQrStandOrderItem, getPreviewForQrStandOrderItem, getThreeMfFor
 import {
   getStlForLithophaneOrderItem,
   getBaseStlForLithophaneOrderItem,
+  getCapStlForLithophaneOrderItem,
   getPreviewForLithophaneOrderItem,
   getThreeMfForLithophaneOrderItem,
   getPhotoForLithophaneOrderItem,
@@ -146,6 +147,39 @@ export async function downloadItemBaseStl(req, res) {
     })
     .send(buffer)
 }
+
+// Dependencies are injectable so the handler can be tested without a database.
+export function makeDownloadItemCapStl(deps = {}) {
+  const db = deps.prisma ?? prisma
+  const getCap = deps.getCapStl ?? getCapStlForLithophaneOrderItem
+
+  return async function downloadItemCapStl(req, res) {
+    const item = await db.orderItem.findFirst({
+      where: { id: req.params.itemId, orderId: req.params.orderId },
+      select: { itemType: true, lithophaneDesign: { select: { designConfig: true } } },
+    })
+    if (!item) throw new HttpError(404, 'Order item not found.')
+    if (item.itemType !== 'LITHOPHANE_DESIGN') {
+      throw new HttpError(400, 'This item type does not have a downloadable cap STL.')
+    }
+    // The cap is optional (older orders and failed cap uploads have none).
+    if (!item.lithophaneDesign?.designConfig?.capStl?.sha256) {
+      throw new HttpError(404, 'No top cap STL was uploaded for this order item.')
+    }
+
+    const { buffer, filename } = await getCap(req.params.orderId, req.params.itemId)
+    res
+      .set({
+        'Content-Type': 'model/stl',
+        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
+      })
+      .send(buffer)
+  }
+}
+
+export const downloadItemCapStl = makeDownloadItemCapStl()
 
 export async function downloadItem3mf(req, res) {
   const item = await prisma.orderItem.findFirst({

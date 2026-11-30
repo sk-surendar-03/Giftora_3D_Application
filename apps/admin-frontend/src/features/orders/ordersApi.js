@@ -32,6 +32,14 @@ export async function fetchOrderItemBaseStlBlob(orderId, itemId, signal) {
   return data
 }
 
+export async function fetchOrderItemCapStlBlob(orderId, itemId, signal) {
+  const { data } = await api.get(`/admin/orders/${orderId}/items/${itemId}/cap-stl`, {
+    responseType: 'blob',
+    signal,
+  })
+  return data
+}
+
 export async function fetchOrderItem3mfBlob(orderId, itemId, signal) {
   const { data } = await api.get(`/admin/orders/${orderId}/items/${itemId}/3mf`, {
     responseType: 'blob',

@@ -38,9 +38,16 @@ export default function PhotoLampCustomizationSummary({
   onNoteChange,
   onAddToCart,
   onOpenEstimator,
+  meshPolicy,
+  meshAcknowledged = false,
+  onMeshAcknowledgedChange,
+  modelledPhotos,
+  uploadedPhotos,
 }) {
   const shapeName = SHAPE_NAMES[project?.shape] || 'Custom Photo Lamp'
-  const photosCount = project?.photos?.length || 0
+  const usedPhotos = modelledPhotos ?? Math.min(1, project?.photos?.length || 0)
+  const totalPhotos = uploadedPhotos ?? (project?.photos?.length || 0)
+  const photosLabel = totalPhotos > usedPhotos ? `${usedPhotos} of ${totalPhotos} used in the 3D model` : String(usedPhotos)
   const heightMm = project?.printSettings?.modelHeightMm || 120
   const widthOrDiaMm = project?.printSettings?.modelDiameterMm || project?.printSettings?.modelWidthMm || 90
   const baseEnabled = project?.baseSettings?.enabled !== false
@@ -59,13 +66,8 @@ export default function PhotoLampCustomizationSummary({
       <div className="flex items-center justify-between pb-3.5 border-b border-line">
         <div>
           <h3 className="font-sans text-[12px] font-bold uppercase tracking-[0.16em] text-accent m-0">
-            Your Photo Lamp Summary
+            Your order
           </h3>
-          {unitPriceRupees != null && !Number.isNaN(unitPriceRupees) && (
-            <p className="text-[11px] text-muted mt-0.5">
-              Unit: ₹{Math.round(unitPriceRupees).toLocaleString('en-IN')} &bull; Volume: {volumeCm3} cm³
-            </p>
-          )}
         </div>
         {calculatedTotal ? (
           <span className="font-sans text-[22px] font-bold text-ink">
@@ -81,33 +83,25 @@ export default function PhotoLampCustomizationSummary({
       {/* Specifications Breakdown */}
       <dl className="mt-4 space-y-2">
         <div className="flex justify-between gap-4 text-[13.5px]">
-          <dt className="text-muted">Lamp Shape</dt>
+          <dt className="text-muted">Shape</dt>
           <dd className="font-medium text-ink">{shapeName}</dd>
         </div>
 
         <div className="flex justify-between gap-4 text-[13.5px]">
-          <dt className="text-muted">Dimensions</dt>
-          <dd className="font-medium text-ink font-mono">
-            {heightMm} mm (H) &times; {widthOrDiaMm} mm
+          <dt className="text-muted">Size</dt>
+          <dd className="font-medium text-ink">
+            {heightMm} &times; {widthOrDiaMm} mm
           </dd>
         </div>
 
         <div className="flex justify-between gap-4 text-[13.5px]">
-          <dt className="text-muted">Photos Configured</dt>
-          <dd className="font-medium text-ink">
-            {photosCount} photo{photosCount === 1 ? '' : 's'}
-          </dd>
+          <dt className="text-muted">Photos</dt>
+          <dd className="font-medium text-ink text-right">{photosLabel}</dd>
         </div>
 
         <div className="flex justify-between gap-4 text-[13.5px]">
-          <dt className="text-muted">LED Pedestal Base</dt>
-          <dd className="font-medium text-ink">
-            {baseEnabled ? (
-              <span className="text-emerald-600 font-semibold">Included (USB Puck Cavity)</span>
-            ) : (
-              'None (Shade Only)'
-            )}
-          </dd>
+          <dt className="text-muted">Base</dt>
+          <dd className="font-medium text-ink">{baseEnabled ? 'Included' : 'None'}</dd>
         </div>
 
         {hasEngraving && (
@@ -120,9 +114,9 @@ export default function PhotoLampCustomizationSummary({
         )}
 
         <div className="flex justify-between gap-4 text-[13.5px]">
-          <dt className="text-muted">LED Backlight</dt>
+          <dt className="text-muted">Light</dt>
           <dd className="font-medium text-ink capitalize">
-            {lightEnabled ? `${lightPreset} (Included)` : 'Off'}
+            {lightEnabled ? lightPreset : 'Off'}
           </dd>
         </div>
 
@@ -173,7 +167,7 @@ export default function PhotoLampCustomizationSummary({
           htmlFor="photolamp-note-input"
           className="block font-sans text-[12px] font-bold tracking-[0.06em] uppercase text-accent mb-1.5"
         >
-          Special Instructions / Gift Message <span className="text-muted font-normal lowercase tracking-normal">(optional)</span>
+          Gift note <span className="text-muted font-normal lowercase tracking-normal">(optional)</span>
         </label>
         <textarea
           id="photolamp-note-input"
@@ -181,7 +175,7 @@ export default function PhotoLampCustomizationSummary({
           maxLength={500}
           value={note}
           onChange={(e) => onNoteChange && onNoteChange(e.target.value)}
-          placeholder="e.g. Gift wrap message, specific lighting temperature preference, or delivery note…"
+          placeholder="Add a message or delivery note"
           className="w-full rounded-control border border-line bg-alt px-3 py-2 text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none resize-none"
         />
         <div className="flex justify-between items-center text-[10.5px] text-muted mt-1">
@@ -199,6 +193,24 @@ export default function PhotoLampCustomizationSummary({
           <span>{note.length}/500</span>
         </div>
       </div>
+
+      {meshPolicy?.notice && (
+        <div className="mt-4 rounded-control border border-[#f0d47a] bg-[#fdf8e1] px-3.5 py-2.5 text-[12.5px] text-[#7a5c00]">
+          <p className="m-0 font-semibold">{meshPolicy.blocked ? 'Cannot be ordered yet' : 'Manual review needed'}</p>
+          <p className="m-0 mt-0.5">{meshPolicy.notice}</p>
+          {meshPolicy.requiresAcknowledgement && (
+            <label className="mt-2 flex cursor-pointer items-start gap-2 font-medium">
+              <input
+                type="checkbox"
+                checked={meshAcknowledged}
+                onChange={(e) => onMeshAcknowledgedChange && onMeshAcknowledgedChange(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
+              />
+              <span>I understand my order will be reviewed by an engineer before production.</span>
+            </label>
+          )}
+        </div>
+      )}
 
       {/* Added to Cart Success Banner */}
       {added && (
@@ -220,7 +232,11 @@ export default function PhotoLampCustomizationSummary({
       {/* Validation Prompt when not ready */}
       {!canAdd && !busy && (
         <p className="mt-4 text-[12.5px] text-muted">
-          Please upload your photo and verify 3D preview generation before adding to cart.
+          {meshPolicy?.blocked
+            ? 'This lamp cannot be ordered until its 3D file passes our checks.'
+            : meshPolicy?.requiresAcknowledgement && !meshAcknowledged
+              ? 'Please confirm the review notice above to continue.'
+              : 'Upload a photo to continue.'}
         </p>
       )}
 

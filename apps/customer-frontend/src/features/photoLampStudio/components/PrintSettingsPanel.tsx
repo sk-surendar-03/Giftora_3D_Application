@@ -23,11 +23,8 @@ export const PrintSettingsPanel: React.FC<PrintSettingsPanelProps> = ({
       <div>
         <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
           <Ruler className="w-4 h-4 text-amber-400" />
-          3D Printing & Lithophane Geometry Controls
+          Size & thickness
         </h3>
-        <p className="text-xs text-stone-400">
-          Fine-tune physical dimensions, wall thickness limits, and mesh sampling resolution.
-        </p>
       </div>
 
       <div className="bg-stone-900/40 border border-stone-800 rounded-2xl p-4 space-y-4">

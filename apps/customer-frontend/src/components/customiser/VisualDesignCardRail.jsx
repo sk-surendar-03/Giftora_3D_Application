@@ -26,7 +26,7 @@ export default function VisualDesignCardRail({
         className={
           isGrid
             ? 'grid grid-cols-2 gap-2.5 pt-0.5'
-            : 'flex gap-2.5 overflow-x-auto pb-2 pt-0.5'
+            : 'flex gap-2.5 overflow-x-auto pb-2 pt-0.5 -mx-5 px-5'
         }
       >
         {items.map((item) => {
@@ -103,7 +103,7 @@ function CardItem({ item, isSelected, isGrid, cardWidth, onClick }) {
             {item.name}
           </span>
           {item.description && (
-            <span className="mt-1 block line-clamp-2 text-[10.5px] leading-snug text-muted">
+            <span className="mt-1 block text-[10.5px] leading-snug text-muted" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
               {item.description}
             </span>
           )}

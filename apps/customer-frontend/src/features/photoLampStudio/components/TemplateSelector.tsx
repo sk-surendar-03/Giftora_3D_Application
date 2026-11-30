@@ -123,15 +123,12 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
         <div>
           <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-amber-400" />
-            1. Select Lamp Template
+            Pick a shape
           </h3>
-          <p className="text-xs text-stone-400">
-            Choose your lamp geometry. Every template generates watertight, 3D-printable files.
-          </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div className="-mx-5 flex gap-2.5 overflow-x-auto px-5 pb-2 no-scrollbar">
         {TEMPLATES.map((tmpl) => {
           const isSelected = selectedShape === tmpl.id;
           const Icon = tmpl.icon;
@@ -139,54 +136,39 @@ export const TemplateSelector: React.FC<TemplateSelectorProps> = ({
             <div
               key={tmpl.id}
               onClick={() => onSelectShape(tmpl.id)}
-              className={`relative p-3.5 rounded-xl border cursor-pointer transition-all ${
+              className={`relative w-44 shrink-0 p-3 rounded-xl border cursor-pointer transition-all ${
                 isSelected
                   ? 'bg-amber-500/10 border-amber-500 ring-2 ring-amber-500/30 shadow-lg shadow-amber-500/10'
                   : 'bg-stone-900/60 border-stone-800 hover:border-stone-700 hover:bg-stone-900'
               }`}
             >
-              {/* Badge */}
-              <div className="flex items-start justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <div
-                    className={`p-2 rounded-lg ${
-                      isSelected
-                        ? 'bg-amber-500 text-stone-950'
-                        : 'bg-stone-800 text-stone-300'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-white leading-tight">
-                      {tmpl.title}
-                    </h4>
-                    <span className="text-[10px] text-stone-400">
-                      {tmpl.photosRequired === 1
-                        ? '1 Photo Panel'
-                        : `${tmpl.photosRequired} Photo Panels`}
-                    </span>
-                  </div>
+              <div className="flex items-start justify-between gap-2">
+                <div
+                  className={`shrink-0 p-2 rounded-lg ${
+                    isSelected
+                      ? 'bg-amber-500 text-stone-950'
+                      : 'bg-stone-800 text-stone-300'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
                 </div>
-
-                {isSelected ? (
-                  <CheckCircle2 className="w-5 h-5 text-amber-400" />
-                ) : tmpl.badge ? (
-                  <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-stone-800 text-amber-300 border border-stone-700">
-                    {tmpl.badge}
-                  </span>
-                ) : null}
+                {isSelected && <CheckCircle2 className="w-5 h-5 shrink-0 text-amber-400" />}
               </div>
 
-              <p className="text-xs text-stone-400 line-clamp-2 mb-2">
-                {tmpl.description}
-              </p>
-
-              <div className="pt-2 border-t border-stone-800/80 flex items-center justify-between text-[11px]">
-                <span className="text-stone-500">Best for:</span>
-                <span className="text-amber-200/90 font-medium truncate max-w-[170px]">
-                  {tmpl.recommendedFor}
+              <div className="mt-2 min-w-0">
+                <h4 className="text-sm font-bold text-white leading-tight break-words">
+                  {tmpl.title}
+                </h4>
+                <span className="mt-0.5 block text-[10px] text-stone-400">
+                  {tmpl.photosRequired === 1
+                    ? '1 photo'
+                    : `${tmpl.photosRequired} photos`}
                 </span>
+                {tmpl.badge && (
+                  <span className="mt-1.5 inline-block max-w-full truncate text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-stone-800 text-amber-300 border border-stone-700">
+                    {tmpl.badge}
+                  </span>
+                )}
               </div>
             </div>
           );

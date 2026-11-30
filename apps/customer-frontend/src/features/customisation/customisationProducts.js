@@ -1,8 +1,10 @@
+import { FEATURES } from '../../config/features'
+
 /**
  * Registry of 3D Customisable Products for the Customer Hub.
  * Strict Scope: Name Keychain and Phone & Pen Stand.
  */
-export const CUSTOMISATION_PRODUCTS = [
+const BASE_PRODUCTS = [
   {
     id: 'name-keychain',
     name: 'Name Keychain',
@@ -105,4 +107,30 @@ export const CUSTOMISATION_PRODUCTS = [
     ],
     ctaText: 'Customise Now',
   },
+]
+
+const LITHOPHANE_LAMP_CREATOR = {
+  id: 'lithophane-lamp-creator',
+  name: 'Lithophane Lamp Creator',
+  subtitle: 'Photo Lamps in Ten Shapes',
+  description: 'Upload a photo, pick a lamp shape and watch it build in 3D.',
+  longDescription: 'Crop and tone your photo, choose a lamp shape, set its size and thickness, and preview it live. This studio is being built shape by shape.',
+  priceHint: 'Coming soon',
+  badge: 'Preview',
+  badgeTone: 'emerald',
+  status: 'active',
+  route: '/lithophane-lamp',
+  image: '/customisation/lamp.png',
+  features: [
+    'Photo upload with crop, zoom and rotate',
+    'Exposure, brightness and contrast controls',
+    'Ten lamp shapes, added one at a time',
+    'Live 3D preview in your browser',
+  ],
+  ctaText: 'Open Creator',
+}
+
+export const CUSTOMISATION_PRODUCTS = [
+  ...BASE_PRODUCTS,
+  ...(FEATURES.lithophaneLamp ? [LITHOPHANE_LAMP_CREATOR] : []),
 ]

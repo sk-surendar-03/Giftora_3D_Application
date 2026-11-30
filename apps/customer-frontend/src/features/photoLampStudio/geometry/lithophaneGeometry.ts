@@ -6,6 +6,7 @@ import {
   PersonalizationSettings,
   PrintSettings,
 } from '../types/lithophane';
+import { analyzeMesh } from './meshValidator';
 
 export interface GeneratedMeshBundle {
   lithophaneGeometry: THREE.BufferGeometry;
@@ -923,7 +924,10 @@ export function validateMeshGeometry(
   const index = geometry.getIndex();
   const triangleCount = index ? index.count / 3 : vertexCount / 3;
 
-  // Accurate wall volume estimation for lithophane shell:
+  // Genuine analysis of the real triangle mesh (open edges, non-manifold edges, winding, volume).
+  const analysis = analyzeMesh(geometry);
+
+  // Formula-based estimate for lithophane shell (kept as-is: cost estimates depend on it):
   const surfaceAreaMm2 = Math.PI * settings.modelDiameterMm * settings.modelHeightMm;
   const avgThicknessMm = (settings.minThicknessMm + settings.maxThicknessMm) / 2;
   const shellVolumeMm3 = Math.max(5000, surfaceAreaMm2 * avgThicknessMm * 1.15);
@@ -954,10 +958,21 @@ export function validateMeshGeometry(
       z: Math.round(size.z * 10) / 10,
     },
     estimatedVolumeMm3: Math.round(shellVolumeMm3),
+    estimatedVolumeCm3: Math.round(shellVolumeMm3 / 100) / 10,
     estimatedWeightGrams,
     estimatedPrintTimeHours,
-    isWatertight: true,
+    isWatertight: analysis.isWatertight,
+    isValid: analysis.isValid,
     warnings,
+    openEdgeCount: analysis.openEdgeCount,
+    openEdgeLengthMm: analysis.openEdgeLengthMm,
+    nonManifoldEdgeCount: analysis.nonManifoldEdgeCount,
+    degenerateTriangleCount: analysis.degenerateTriangleCount,
+    inconsistentWindingEdgeCount: analysis.inconsistentWindingEdgeCount,
+    componentCount: analysis.componentCount,
+    signedVolumeMm3: analysis.signedVolumeMm3,
+    status: analysis.status,
+    issues: analysis.issues,
   };
 }
 

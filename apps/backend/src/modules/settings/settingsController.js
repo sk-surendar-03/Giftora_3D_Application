@@ -208,6 +208,7 @@ export async function updatePhotoLampPricing(req, res) {
       'woodenBaseSurchargeCents',
       'baseEngravingSurchargeCents',
       'premiumGiftBoxCents',
+      'extraPhotoCents',
     ]) {
       if (addOns[key] !== undefined && (!Number.isInteger(addOns[key]) || addOns[key] < 0)) {
         throw new HttpError(400, `${key} must be a non-negative whole number.`)

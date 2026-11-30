@@ -10,6 +10,8 @@ import NameplateDetails from '../components/design/NameplateDetails.jsx'
 import NameplatePreviewImage from '../components/design/NameplatePreviewImage.jsx'
 import QrStandDetails from '../components/design/QrStandDetails.jsx'
 import QrStandPreviewImage from '../components/design/QrStandPreviewImage.jsx'
+import LithophaneDetails from '../components/design/LithophaneDetails.jsx'
+import LithophanePreviewImage from '../components/design/LithophanePreviewImage.jsx'
 import Button from '../components/ui/Button'
 import { resolveImageUrl } from '../utils/imageUrl.js'
 
@@ -114,6 +116,8 @@ export default function Cart() {
               const isStand = item.itemType === 'STAND_DESIGN'
               const isNameplate = item.itemType === 'NAMEPLATE_DESIGN'
               const isQrStand = item.itemType === 'QR_STAND_DESIGN'
+              const isLithophane = item.itemType === 'LITHOPHANE_DESIGN'
+              const lithophane = item.lithophane || item.lithophaneDesign
               const stand = item.stand || item.standDesign
               const nameplate = item.nameplate || item.nameplateDesign
               const qrStand = item.qrStand || item.qrStandDesign
@@ -128,6 +132,8 @@ export default function Cart() {
                     <NameplatePreviewImage designId={nameplate?.id} hasPreview={nameplate?.hasPreview} alt={nameplate?.title || 'Nameplate design'} />
                   ) : isQrStand ? (
                     <QrStandPreviewImage designId={qrStand?.id} hasPreview={qrStand?.hasPreview} alt={qrStand?.title || 'QR Stand design'} />
+                  ) : isLithophane ? (
+                    <LithophanePreviewImage designId={lithophane?.id} hasPreview={lithophane?.hasPreview} alt={lithophane?.title || 'Lithophane lamp'} />
                   ) : item.product?.images?.[0] ? (
                     <img src={resolveImageUrl(item.product.images[0])} alt={item.product.name} className="h-full w-full object-cover" />
                   ) : (
@@ -236,6 +242,38 @@ export default function Cart() {
                         <span className="ml-2 align-middle rounded-full bg-soft px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-emerald-600">QR Stand</span>
                         <div className="mt-1 text-[13px] text-muted">
                           <QrStandDetails config={qrStand?.designConfig} templateId={qrStand?.templateId} qrType={qrStand?.qrType} />
+                        </div>
+                        {item.customization?.note && (
+                          <div className="mt-1 text-[12px] text-amber-500 font-medium">
+                            <span className="text-muted">Note:</span> "{item.customization.note}"
+                          </div>
+                        )}
+                        <div className="mt-2 text-xs">
+                          {(() => {
+                            const sm = item.customization?.shippingMethod
+                            const shipCents = sm?.priceCents ?? 0
+                            if (shipCents > 0) {
+                              return (
+                                <span className="font-medium text-muted bg-soft px-2 py-0.5 rounded-full border border-line">
+                                  {sm.name}: <span className="font-semibold text-ink">₹{(shipCents / 100).toFixed(2).replace(/\.00$/, '')}</span>
+                                  {sm.estimatedDays && <span className="ml-1 text-muted">{sm.estimatedDays}</span>}
+                                </span>
+                              )
+                            }
+                            return (
+                              <span className="font-semibold text-[#17683f] bg-[#e3f4ea] px-2 py-0.5 rounded-full">
+                                Free Shipping
+                              </span>
+                            )
+                          })()}
+                        </div>
+                      </>
+                    ) : isLithophane ? (
+                      <>
+                        <span className="font-sans text-[16px] font-semibold text-ink">{lithophane?.title || 'Lithophane Lamp'}</span>
+                        <span className="ml-2 align-middle rounded-full bg-soft px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-accent">Lithophane lamp</span>
+                        <div className="mt-1 text-[13px] text-muted">
+                          <LithophaneDetails config={lithophane?.designConfig} templateId={lithophane?.templateId} />
                         </div>
                         {item.customization?.note && (
                           <div className="mt-1 text-[12px] text-amber-500 font-medium">

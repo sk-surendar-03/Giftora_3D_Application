@@ -9,6 +9,7 @@ import DesignPreviewImage from '../components/design/DesignPreviewImage.jsx'
 import StandPreviewImage from '../components/design/StandPreviewImage.jsx'
 import NameplatePreviewImage from '../components/design/NameplatePreviewImage.jsx'
 import QrStandPreviewImage from '../components/design/QrStandPreviewImage.jsx'
+import LithophanePreviewImage from '../components/design/LithophanePreviewImage.jsx'
 import Button from '../components/ui/Button'
 import { resolveImageUrl } from '../utils/imageUrl.js'
 
@@ -295,6 +296,8 @@ export default function Checkout() {
                             <NameplatePreviewImage designId={item.nameplate?.id || item.nameplateDesign?.id} hasPreview={item.nameplate?.hasPreview || item.nameplateDesign?.hasPreview} alt={item.title} />
                           ) : item.itemType === 'QR_STAND_DESIGN' ? (
                             <QrStandPreviewImage designId={item.qrStand?.id || item.qrStandDesign?.id} hasPreview={item.qrStand?.hasPreview || item.qrStandDesign?.hasPreview} alt={item.title} />
+                          ) : item.itemType === 'LITHOPHANE_DESIGN' ? (
+                            <LithophanePreviewImage designId={item.lithophane?.id || item.lithophaneDesign?.id} hasPreview={item.lithophane?.hasPreview || item.lithophaneDesign?.hasPreview} alt={item.title} />
                           ) : item.product?.images?.[0] ? (
                             <img src={resolveImageUrl(item.product.images[0])} alt={item.product?.name} className="h-full w-full object-cover" />
                           ) : (
