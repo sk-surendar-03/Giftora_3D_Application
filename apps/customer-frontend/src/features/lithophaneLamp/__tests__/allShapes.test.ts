@@ -64,9 +64,7 @@ for (const id of LAMP_SHAPE_IDS) {
     for (const p of r.parts) {
       const a = analyzePart(p)
       statuses.push(`${p.name}:${a.status}`)
-      // Lithobox's own hood, body and top pictures can carry a few zero-area triangles: closed and manifold, flagged WARNING by the 3D check, not blocked
-      const flagged = LITHOBOX_SHAPES.includes(id) && a.status === 'WARNING' && a.issues.every((i) => i.code === 'degenerate_triangles')
-      if (!flagged) assert.equal(a.status, 'VALID', `${id}/${p.name}: ${a.status} ${JSON.stringify(a.issues.map((i) => i.code))}`)
+      assert.equal(a.status, 'VALID', `${id}/${p.name}: ${a.status} ${JSON.stringify(a.issues.map((i) => i.code))}`)
       assert.ok(a.signedVolumeMm3 > 0, `${id}/${p.name}: outward orientation`)
     }
     assert.equal(r.triangleCount, r.parts.reduce((s, p) => s + p.indices.length / 3, 0))
@@ -141,7 +139,7 @@ for (const id of LAMP_SHAPE_IDS) {
     // Every part of both builds is a clean solid.
     for (const p of [...preview.parts, ...exported.parts]) {
       const st = analyzePart(p)
-      if (!(LITHOBOX_SHAPES.includes(id) && st.status === 'WARNING' && st.issues.every((i) => i.code === 'degenerate_triangles'))) assert.equal(st.status, 'VALID', `${id}/${p.name}`)
+      assert.equal(st.status, 'VALID', `${id}/${p.name}`)
     }
   })
 }

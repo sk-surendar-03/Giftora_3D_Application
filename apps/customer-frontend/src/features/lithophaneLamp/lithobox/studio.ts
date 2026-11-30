@@ -18,7 +18,7 @@ import { ParamPanel } from './ui/panel';
 import { printLayout } from './ui/printlayout';
 import { NoViewer, Viewer, type LampMap, type ModelViewer } from './ui/viewer';
 import { browserFamily } from './ui/browser';
-import { fromLithobox, toLithobox, UNSUPPORTED_GROUPS } from './paramMap';
+import { fromLithobox, toLithobox, UNSUPPORTED_GROUPS, HIDDEN_LITHOBOX_GROUPS } from './paramMap';
 import { pictureGrids } from './pictures';
 import css from './style.css?inline';
 
@@ -68,7 +68,7 @@ const MARKUP = `
           <button type="button" class="step" id="tab-pictures" role="tab" data-step="pictures"><span class="num">2</span><span data-i18n="step.pictures"></span></button>
         </nav>
         <div class="side-head">
-          <label class="switch"><input type="checkbox" id="advanced" /> <span data-i18n="ui.advanced"></span></label>
+          <label class="switch" hidden><input type="checkbox" id="advanced" /> <span data-i18n="ui.advanced"></span></label>
           <button id="reset" class="link" data-i18n="ui.reset"></button>
         </div>
         <section id="step-design" class="step-body">
@@ -117,10 +117,10 @@ const MARKUP = `
     </main>
     <header class="top">
       <div class="top-actions">
-        <button type="button" id="saveProject" class="btn small"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg><span class="btn-text" data-i18n="project.save"></span></button>
-        <label class="btn small" id="projectOpen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><span class="btn-text" data-i18n="project.open"></span><input type="file" id="projectFile" accept=".json,application/json" hidden data-testid="lamp-open-project" /></label>
+        <button type="button" id="saveProject" class="btn small" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg><span class="btn-text" data-i18n="project.save"></span></button>
+        <label class="btn small" id="projectOpen" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><span class="btn-text" data-i18n="project.open"></span><input type="file" id="projectFile" accept=".json,application/json" hidden data-testid="lamp-open-project" /></label>
       </div>
-      <p class="source" data-testid="lamp-agpl-bar">Source &amp; licence (AGPL-3.0): <a href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener noreferrer">Lithobox Creator</a> &middot; <a href="https://github.com/sk-surendar-03/Giftora_3D_Application" target="_blank" rel="noopener noreferrer">Giftora source</a></p>
+      <p class="source" data-testid="lamp-agpl-bar" hidden>Source &amp; licence (AGPL-3.0): <a href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener noreferrer">Lithobox Creator</a> &middot; <a href="https://github.com/sk-surendar-03/Giftora_3D_Application" target="_blank" rel="noopener noreferrer">Giftora source</a></p>
       <select id="lang" aria-label="Language" hidden></select>
     </header>`;
 
@@ -129,7 +129,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
   style.dataset.lithobox = '';
   // Giftora: the stylesheet is scoped to the host (@scope), nothing global; the shop's header and footer stay.
   // Checkboxes get the browser's own margins back (the shop's stylesheet resets them; Lithobox's page does not)
-  style.textContent = '@scope (.lbs-root) {' + css + 'input[type=checkbox],input[type=radio]{margin:3px 3px 3px 4px}.outbar:not(.open) #orderLink,.outbar:not(.open) #downloadNote:empty{display:none}#orderLink{text-decoration:none}@media (max-width:760px){#orderLink{flex:1 1 40%;text-align:center}}}';
+  style.textContent = '@scope (.lbs-root) {' + css + 'input[type=checkbox],input[type=radio]{margin:3px 3px 3px 4px}.outbar:not(.open) #orderLink,.outbar:not(.open) #downloadNote:empty{display:none}#orderLink{text-decoration:none}#info{display:none}@media (max-width:760px){#orderLink{flex:1 1 40%;text-align:center}}}';
   document.head.append(style);
   host.classList.add('lbs-root');
   host.innerHTML = MARKUP;
@@ -234,7 +234,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
     hooks.onParams(fromLithobox(values));
   };
   // Giftora: the groups of Lithobox's panel that Giftora's export cannot carry (text parts, battery tray) are left out
-  const design = (g: { id: string; step?: string }) => (g.step ?? 'design') === 'design' && !UNSUPPORTED_GROUPS.includes(g.id);
+  const design = (g: { id: string; step?: string }) => (g.step ?? 'design') === 'design' && !UNSUPPORTED_GROUPS.includes(g.id) && !HIDDEN_LITHOBOX_GROUPS.has(g.id);
   // step 1 shows the shape's design groups, step 2 the groups about pictures
   const panels = [
     new ParamPanel($('params'), shape, values, onParam, design),

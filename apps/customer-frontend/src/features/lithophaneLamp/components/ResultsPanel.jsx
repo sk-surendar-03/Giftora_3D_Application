@@ -10,13 +10,14 @@ const Row = ({ label, value }) => (
   </div>
 )
 
-// Plain words for the real 3D check of each file. Nothing here says a lamp is ready to print.
 const STATUS_TEXT = {
   VALID: { text: 'No problems found', className: 'text-[#17683f]' },
   WARNING: { text: 'Small issues', className: 'text-amber-700' },
   NEEDS_REVIEW: { text: 'Needs review', className: 'text-amber-700' },
   INVALID: { text: 'Defect found', className: 'text-danger' },
 }
+const STATUS_RANK = ['VALID', 'WARNING', 'NEEDS_REVIEW', 'INVALID']
+const worstStatus = (parts) => parts.reduce((w, p) => STATUS_RANK.indexOf(p.status) > STATUS_RANK.indexOf(w) ? p.status : w, 'VALID')
 
 const baseButton = 'h-10 rounded-control border text-[13px] font-semibold transition-colors'
 
@@ -33,11 +34,6 @@ export default function ResultsPanel({ shape, status, progress, result, error, p
       <dl className="space-y-2">
         <Row label="Shape" value={shape.label} />
         <Row label="Photo" value={photo ? photo.name : 'Not added yet'} />
-        <Row
-          label="Size"
-          value={dims ? `${dims.widthMm.toFixed(0)} × ${dims.depthMm.toFixed(0)} × ${dims.heightMm.toFixed(0)} mm` : 'Shown once the lamp is built'}
-        />
-        <Row label="Triangles" value={result ? result.triangleCount.toLocaleString('en-IN') : '—'} />
         {order.unitPriceLabel ? <Row label="Price per lamp" value={order.unitPriceLabel} /> : null}
       </dl>
 
@@ -60,27 +56,13 @@ export default function ResultsPanel({ shape, status, progress, result, error, p
       ) : null}
 
       <div className="mt-4 border-t border-line pt-4">
-        <SectionTitle right={check?.source === 'file' ? 'Full detail' : check?.source === 'preview' ? 'Preview' : null}>3D check</SectionTitle>
+        <SectionTitle>3D check</SectionTitle>
         {parts.length === 0 ? (
           <p className="text-[12.5px] text-muted">The 3D check runs once your lamp is built.</p>
-        ) : (
-          <ul className="m-0 grid list-none gap-1.5 p-0" aria-label="3D check of each file">
-            {parts.map((p) => {
-              const s = STATUS_TEXT[p.status] ?? { text: String(p.status), className: 'text-muted' }
-              return (
-                <li key={p.key} className="flex justify-between gap-3 text-[13px]">
-                  <span className="text-muted">{p.label}</span>
-                  <span className={`font-semibold ${s.className}`}>{s.text}</span>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-        {check?.source === 'preview' ? (
-          <p className="mt-2 text-[11.5px] text-muted">
-            This is the check of the light preview. Downloads and orders are built again at full detail and checked again.
-          </p>
-        ) : null}
+        ) : (() => {
+          const s = STATUS_TEXT[worstStatus(parts)] ?? { text: 'Unknown', className: 'text-muted' }
+          return <p className={`text-[13px] font-semibold ${s.className}`}>{s.text}</p>
+        })()}
       </div>
 
       <div className="mt-4 border-t border-line pt-4">
@@ -90,7 +72,7 @@ export default function ResultsPanel({ shape, status, progress, result, error, p
             type="button"
             onClick={download.onStl}
             disabled={!downloadActive}
-            title={download.enabled ? 'One file per part (zipped when there is more than one)' : download.reason}
+            title={download.enabled ? undefined : download.reason}
             className={`${baseButton} ${downloadActive ? 'border-accent bg-surface text-accent hover:bg-accent/10' : 'cursor-not-allowed border-line bg-alt text-muted opacity-70'}`}
           >
             {download.busy === 'stl' ? 'Building…' : 'Download STL'}
@@ -99,7 +81,7 @@ export default function ResultsPanel({ shape, status, progress, result, error, p
             type="button"
             onClick={download.on3mf}
             disabled={!downloadActive}
-            title={download.enabled ? 'All parts laid out on one print plate' : download.reason}
+            title={download.enabled ? undefined : download.reason}
             className={`${baseButton} ${downloadActive ? 'border-accent bg-surface text-accent hover:bg-accent/10' : 'cursor-not-allowed border-line bg-alt text-muted opacity-70'}`}
           >
             {download.busy === '3mf' ? 'Building…' : 'Download 3MF'}
@@ -121,7 +103,6 @@ export default function ResultsPanel({ shape, status, progress, result, error, p
             {download.error}
           </p>
         ) : null}
-        <p className="mt-2 text-[11.5px] text-muted">The preview is a lighter version of your lamp. Downloads and orders use the same settings at full detail.</p>
       </div>
 
       <div className="mt-4 border-t border-line pt-4">

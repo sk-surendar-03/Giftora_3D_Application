@@ -3,6 +3,13 @@ import { analyzeMesh, worstMeshStatus } from '../photoLampStudio/geometry/meshVa
 import type { MeshIssue, MeshStatus } from '../photoLampStudio/types/lithophane'
 import type { LampPart } from './types'
 
+export interface LampMeshGroupInput {
+  /** Multiple lithophane panels to validate individually (polygon lamp sides). */
+  panels: LampPart[]
+  base: LampPart | null
+  cap: LampPart | null
+}
+
 export type LampPartKey = 'panel' | 'base' | 'cap'
 
 export interface LampMeshReport {
@@ -61,4 +68,56 @@ export function validateLampMesh(parts: Partial<Record<LampPartKey, LampPart | n
     issues.push({ code: 'no_parts', severity: 'error', message: 'There is no 3D shape to check.' })
   }
   return { status, openEdgeCount, nonManifoldEdgeCount, degenerateTriangleCount, triangleCount, issues, parts: perPart }
+}
+
+/**
+ * Validates a polygon-lamp's N side panels individually (each is a valid separate solid)
+ * rather than merging them first.  Merging N watertight solids produces N components and
+ * a spurious multiple_components WARNING; checking each one alone gives the true status.
+ * The base and cap are still checked as merged single parts.
+ */
+export function validateLampMeshGroups(input: LampMeshGroupInput): LampMeshReport {
+  const { panels, base, cap } = input
+
+  // Per-panel pass: each panel is checked on its own.
+  const panelStatuses: MeshStatus[] = []
+  let openEdgeCount = 0
+  let nonManifoldEdgeCount = 0
+  let degenerateTriangleCount = 0
+  let triangleCount = 0
+  const issues: MeshIssue[] = []
+
+  for (let i = 0; i < panels.length; i++) {
+    const geo = toGeometry(panels[i])
+    try {
+      const a = analyzeMesh(geo)
+      panelStatuses.push(a.status)
+      openEdgeCount += a.openEdgeCount
+      nonManifoldEdgeCount += a.nonManifoldEdgeCount
+      degenerateTriangleCount += a.degenerateTriangleCount
+      triangleCount += a.triangleCount
+      for (const issue of a.issues) issues.push({ ...issue, message: `panel ${i + 1}: ${issue.message}` })
+    } finally {
+      geo.dispose()
+    }
+  }
+
+  const panelStatus: MeshStatus = panelStatuses.length === 0 ? 'INVALID' : worstMeshStatus(panelStatuses)
+  if (panelStatuses.length === 0) {
+    issues.push({ code: 'no_parts', severity: 'error', message: 'There is no 3D shape to check.' })
+  }
+
+  // Base + cap pass via the existing validator.
+  const bcReport = validateLampMesh({ base, cap })
+
+  const status = worstMeshStatus([panelStatus, bcReport.status])
+  return {
+    status,
+    openEdgeCount: openEdgeCount + bcReport.openEdgeCount,
+    nonManifoldEdgeCount: nonManifoldEdgeCount + bcReport.nonManifoldEdgeCount,
+    degenerateTriangleCount: degenerateTriangleCount + bcReport.degenerateTriangleCount,
+    triangleCount: triangleCount + bcReport.triangleCount,
+    issues: [...issues, ...bcReport.issues],
+    parts: { panel: panelStatus, ...bcReport.parts },
+  }
 }

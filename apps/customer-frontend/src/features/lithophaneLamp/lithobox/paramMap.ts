@@ -26,8 +26,13 @@ export const ALIASES: Record<string, string> = {
 }
 const BACK: Record<string, string> = Object.fromEntries(Object.entries(ALIASES).map(([a, b]) => [b, a]))
 
-/** Groups of Lithobox's cylinder panel that Giftora's export cannot carry (text parts, battery tray). */
-export const UNSUPPORTED_GROUPS = ['text', 'power']
+/**
+ * Groups of Lithobox's panel Giftora's export could not carry. Now empty: text and the power
+ * (battery tray) base are wired into the Giftora part list by shapes/lithoboxBuild.ts (part ids
+ * 'text-base' / 'text-top' / 'power'), so both groups are shown and their settings kept. Left as
+ * a hook for any future group Giftora's export genuinely cannot carry.
+ */
+export const UNSUPPORTED_GROUPS: string[] = []
 
 const ours = (lb: string) => BACK[lb] ?? lb
 const theirs = (k: string) => ALIASES[k] ?? k
@@ -48,6 +53,16 @@ export function fromLithobox(v: ParamValues): LampParams {
   return out
 }
 
+/**
+ * Lithobox group IDs whose parameters are registered but hidden from the customer UI.
+ * They are still resolved by resolveParams and reach the geometry engine unchanged.
+ * `lighting`, `loop` and `loopHole` are excluded from this filter even though they live in
+ * the 'light' group — they are customer-facing choices that control which Flat Picture
+ * variant (Light Box / Open Stand / LED Frame / Picture Alone) is built.
+ */
+export const HIDDEN_LITHOBOX_GROUPS = new Set(['clearances', 'light', 'base', 'cable', 'lid', 'print'])
+const ALWAYS_VISIBLE_KEYS = new Set(['lighting', 'loop', 'loopHole', 'topRing', 'topPanel'])
+
 /** Registry parameter list of a shape: Lithobox's groups under Giftora's names. */
 export function lithoboxParamDefs(id: StudioShapeId): ParamDef[] {
   const defs: ParamDef[] = []
@@ -55,14 +70,17 @@ export function lithoboxParamDefs(id: StudioShapeId): ParamDef[] {
     if (UNSUPPORTED_GROUPS.includes(g.id)) continue
     for (const d of g.params) {
       const key = ours(d.key)
-      const base = { key, label: d.key, group: 'shape' as const }
+      const hidden = HIDDEN_LITHOBOX_GROUPS.has(g.id) && !ALWAYS_VISIBLE_KEYS.has(key)
+      const base = { key, label: d.key, group: (hidden ? 'internal' : 'shape') as 'internal' | 'shape' }
       if (d.type === 'number') defs.push({ ...base, kind: 'number', unit: d.unit ?? '', min: d.min, max: d.max, step: d.step, default: d.default })
       else if (d.type === 'bool') defs.push({ ...base, kind: 'toggle', default: d.default })
       else if (d.type === 'select') {
         const options = (d.key === 'lithoQuality' ? ['preview', ...d.options] : d.options).map((value) => ({ value, label: value }))
         defs.push({ ...base, kind: 'select', options, default: d.default })
+      } else if (d.type === 'text') {
+        defs.push({ ...base, kind: 'text', default: d.default, maxLength: d.maxLength, multiline: d.multiline })
       }
-      // text and colour settings belong to the groups left out above
+      // colour settings (lithoColour etc.) are left out: Giftora's single-extruder export cannot carry them
     }
   }
   // Giftora's own: how a photo fits the picture area (Lithobox places photos in its picture editor)

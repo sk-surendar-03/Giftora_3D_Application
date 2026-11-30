@@ -755,13 +755,6 @@ export default function LithophaneLampCreator() {
           <LampFactsCard />
         </div>
         <div id="lamp-order" className="mx-auto mt-5 max-w-[900px]">{results}</div>
-        <p className="mt-8 border-t border-line pt-4 text-center text-[12px] text-muted" data-testid="lamp-agpl-notice">
-          Based on{' '}
-          <a className="underline hover:text-ink" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener noreferrer">Lithobox Creator</a>{' '}
-          (AGPL-3.0). Source:{' '}
-          <a className="underline hover:text-ink" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener noreferrer">Lithobox</a>{' · '}
-          <a className="underline hover:text-ink" href="https://github.com/sk-surendar-03/Giftora_3D_Application" target="_blank" rel="noopener noreferrer">Giftora</a>
-        </p>
       </div>
     )
   }
@@ -834,16 +827,6 @@ export default function LithophaneLampCreator() {
           <div className="max-[1040px]:hidden">{results}</div>
         </main>
       </div>
-      <p className="mt-8 border-t border-line pt-4 text-center text-[12px] text-muted" data-testid="lamp-agpl-notice">
-        Based on{' '}
-        <a className="underline hover:text-ink" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener noreferrer">
-          Lithobox Creator
-        </a>{' '}
-        (AGPL-3.0). Source:{' '}
-        <a className="underline hover:text-ink" href="https://github.com/Joly0/lithobox-creator" target="_blank" rel="noopener noreferrer">
-          https://github.com/Joly0/lithobox-creator
-        </a>
-      </p>
     </div>
   )
 }

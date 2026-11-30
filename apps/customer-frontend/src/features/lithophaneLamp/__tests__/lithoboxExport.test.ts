@@ -38,7 +38,12 @@ for (const [id, params] of CASES) {
     const g = partitionLampParts(lamp.parts)
     assert.ok(g.panel.length >= 1)
     const report = checkLampParts(lamp.parts)
-    assert.notEqual(report.status, 'INVALID', JSON.stringify(report.issues))
+    // VALID for most shapes. WARNING is accepted only when every issue is a degenerate_triangle
+    // (a near-zero-area triangle that slicers handle without stopping — the circular top panel of
+    // the polygon lamp can produce one at its circumference that cannot be removed without opening
+    // the mesh). NEEDS_REVIEW or INVALID are never acceptable for manufacturing.
+    const onlyDegen = report.status === 'WARNING' && report.issues.every((i: { code: string }) => i.code === 'degenerate_triangles')
+    assert.ok(report.status === 'VALID' || onlyDegen, `checkLampParts: ${report.status} ${JSON.stringify(report.issues)}`)
     for (const p of lamp.parts) assert.notEqual(analyzePart(p).status, 'INVALID', p.name)
   })
 }

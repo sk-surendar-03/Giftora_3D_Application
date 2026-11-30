@@ -28,9 +28,9 @@ export const LAMP_SHAPE_IDS: readonly LampShapeId[] = [
   'heart',
 ]
 
-export type ParamKind = 'number' | 'select' | 'toggle'
+export type ParamKind = 'number' | 'select' | 'toggle' | 'text'
 
-export type ParamGroup = 'size' | 'lithophane' | 'base' | 'opening' | 'shape' | 'clearance'
+export type ParamGroup = 'size' | 'lithophane' | 'base' | 'opening' | 'shape' | 'clearance' | 'internal'
 
 export interface ParamOption {
   value: string
@@ -64,7 +64,14 @@ export interface ToggleParam extends ParamBase {
   default: boolean
 }
 
-export type ParamDef = NumberParam | SelectParam | ToggleParam
+export interface TextParam extends ParamBase {
+  kind: 'text'
+  default: string
+  maxLength: number
+  multiline?: boolean
+}
+
+export type ParamDef = NumberParam | SelectParam | ToggleParam | TextParam
 
 export type ParamValue = number | string | boolean
 export type LampParams = Record<string, ParamValue>
@@ -89,7 +96,7 @@ export interface ThicknessGrid {
   data: Float32Array
 }
 
-export type LampPartName = 'lithophane' | 'base' | 'lid' | 'frame' | 'shade' | 'loop' | 'lamp' | 'holder' | 'back'
+export type LampPartName = 'lithophane' | 'base' | 'lid' | 'frame' | 'shade' | 'loop' | 'lamp' | 'holder' | 'back' | 'text' | 'power'
 
 // Triangle mesh in millimetres. Z is up. Counter-clockwise winding seen from outside.
 export interface LampPart {

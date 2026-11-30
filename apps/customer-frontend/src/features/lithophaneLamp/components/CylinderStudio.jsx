@@ -13,7 +13,7 @@ import UploadPanel from './UploadPanel'
 import ImageEditor from './ImageEditor'
 
 // Lithobox's part ids -> Giftora's part names (one STL each); a relief (litho-<slot>) is the lithophane
-const PART_NAMES = { base: 'base', ring: 'lid', body: 'base', foot: 'base', hood: 'lid', lid: 'lid', holder: 'holder', frame: 'frame', back: 'back', loop: 'loop' }
+const PART_NAMES = { base: 'base', ring: 'lid', body: 'base', foot: 'base', hood: 'lid', lid: 'lid', holder: 'holder', frame: 'frame', back: 'back', loop: 'loop', power: 'power', 'text-base': 'text', 'text-top': 'text' }
 const partName = (id) => (id.startsWith('litho-') ? 'lithophane' : PART_NAMES[id] || id)
 
 export default function CylinderStudio({

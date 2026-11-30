@@ -2,14 +2,30 @@
 // Pure (no DOM, no React) so it can be tested in node.
 import { normalizeMeshStatus } from '../photoLampStudio/photoLampOrder.js'
 import { partitionLampParts, mergeLampParts } from './lampOrder.js'
-import { validateLampMesh } from './lampValidation'
+import { validateLampMesh, validateLampMeshGroups } from './lampValidation'
 import { safeFilename } from './engine/export/download'
 
 /** Groups the generated parts into the three files an order stores and runs the real mesh check on them. */
 export function checkLampParts(parts) {
   const groups = partitionLampParts(parts)
-  const panel = mergeLampParts(groups.panel, 'lithophane')
   const base = mergeLampParts(groups.base, 'base')
+
+  if (groups.panel.length > 1) {
+    // Polygon lamp: N physically-separate side panels are validated individually.
+    // Merging them into one mesh would falsely trigger the multiple_components warning.
+    const cap = mergeLampParts(groups.cap, 'lid')
+    return validateLampMeshGroups({ panels: groups.panel, base, cap })
+  }
+
+  const panel = mergeLampParts(groups.panel, 'lithophane')
+
+  if (groups.cap.length > 1) {
+    // Multiple cap parts (e.g. the LED frame variant: frame + back) touch or overlap at their
+    // seam. Merging them into one mesh produces false non-manifold edges at the junction.
+    // Validate each part individually — same approach as polygon panels above.
+    return validateLampMeshGroups({ panels: [panel, ...groups.cap], base, cap: null })
+  }
+
   const cap = mergeLampParts(groups.cap, 'lid')
   return validateLampMesh({ panel, base, cap })
 }

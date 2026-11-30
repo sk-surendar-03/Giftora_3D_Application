@@ -37,6 +37,11 @@ function resolveOne(def: ParamDef, value: ParamValue | undefined): { value: Para
     if (typeof value !== 'boolean') return { value: def.default, issue: `${def.label} must be on or off.` }
     return { value }
   }
+  if (def.kind === 'text') {
+    const s = typeof value === 'string' ? value : def.default
+    if (s.length <= def.maxLength) return { value: s }
+    return { value: s.slice(0, def.maxLength), issue: `${def.label} was shortened to ${def.maxLength} characters.` }
+  }
   const ok = def.options.some((o) => o.value === value)
   return ok ? { value } : { value: def.default, issue: `${def.label} has an unknown choice.` }
 }

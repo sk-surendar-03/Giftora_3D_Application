@@ -21,7 +21,7 @@ const CASES: { name: string; params: Record<string, string | number | boolean>; 
     names: { base: 'base', hood: 'lid', 'litho-front': 'lithophane' },
     ref: {
       base: { tris: 2016, min: [-83, -39.9, 0], max: [83, 39.9, 10] },
-      hood: { tris: 1476, min: [-83, -39.9, 6], max: [83, 39.9, 160.5] },
+      hood: { tris: 1456, min: [-83, -39.9, 6], max: [83, 39.9, 160.5] },
       'litho-front': { tris: 506000, min: [-75, -38.4, 7.5], max: [75, -35.2, 157.5] },
     },
   },
@@ -61,7 +61,7 @@ const CASES: { name: string; params: Record<string, string | number | boolean>; 
     names: { base: 'base', hood: 'lid', 'litho-front': 'lithophane' },
     ref: {
       base: { tris: 2014, min: [-68, -39.9, 0], max: [68, 39.9, 10] },
-      hood: { tris: 1462, min: [-68, -39.9, 6], max: [68, 39.9, 190.5] },
+      hood: { tris: 1440, min: [-68, -39.9, 6], max: [68, 39.9, 190.5] },
       'litho-front': { tris: 176400, min: [-60, -38.4, 7.5], max: [60, -35.2, 187.5] },
     },
   },
@@ -111,10 +111,13 @@ test('the live preview of the flat picture carries the viewer payload with its g
   assert.ok(!live.parts.some((p) => p.name === 'lamp'))
 })
 
-test('flat picture settings: Lithobox groups, no text or battery settings, no colour or fin settings', () => {
+test('flat picture settings: Lithobox groups, text and power base included, no colour or fin settings', () => {
   const keys = getShapeDefinition('flat').params.map((p) => p.key)
   for (const k of ['widthMm', 'heightMm', 'maxThicknessMm', 'lighting', 'baseHeightMm', 'minThicknessMm', 'marginMm', 'curve', 'quality', 'photoFit']) assert.ok(keys.includes(k), k)
-  for (const k of ['baseText', 'powerBase', 'lithoColour', 'lithoSupports', 'filamentCyan']) assert.ok(!keys.includes(k), k)
+  // Giftora text and power base (dated 2026-11-30, see MODIFICATIONS): now wired into the
+  // part list by shapes/lithoboxBuild.ts, so their settings are shown and kept.
+  for (const k of ['baseText', 'baseTextStyle', 'baseTextSize', 'textFont', 'textDepth', 'powerBase', 'powerHeight', 'powerJoint']) assert.ok(keys.includes(k), k)
+  for (const k of ['lithoColour', 'lithoSupports', 'filamentCyan']) assert.ok(!keys.includes(k), k)
   const d = defaultParams('flat')
   assert.equal(d.widthMm, 150)
   assert.equal(d.heightMm, 150)

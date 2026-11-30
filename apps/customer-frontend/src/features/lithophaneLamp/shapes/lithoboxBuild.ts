@@ -16,7 +16,12 @@ import { studioShape, type StudioShapeId } from '../lithobox/studioShapes'
 import { reliefView } from '../lithobox/ui/reliefview'
 import en from '../lithobox/i18n/locales/en.json'
 import { toLithobox } from '../lithobox/paramMap'
-import { boundsOf } from '../engine/meshBuilder'
+import { boundsOf, weldAndClean } from '../engine/meshBuilder'
+
+// Manifold's CSG booleans can leave zero-area triangles where a cut plane passes within
+// microns of a circle vertex.  Welding vertices within this distance and dropping the
+// triangles they collapse to removes those hairline slivers from every exported part.
+const WELD_EPSILON = 0.01 // mm
 import { choice, croppedShare } from './common'
 
 let locateWasm: (() => string) | undefined
@@ -75,6 +80,10 @@ export const generateLithobox = (glue: LithoboxGlue): GenerateFn => async (ctx) 
   const k = await loadKernel(locateWasm)
   const shape = studioShape(glue.shapeId)
   const params = sanitize(shape, toLithobox(ctx.params))
+  // Giftora text (dated 2026-11-30, see MODIFICATIONS): a shape with a font to embed (base/lid
+  // text) loads it here; shape.build() is synchronous and assumes its font is already in hand.
+  await shape.prepare?.(params)
+  checkCancel()
   const fit = choice(ctx.params, 'photoFit') === 'cover' ? 'cover' : 'contain'
   const quality = choice(ctx.params, 'quality')
   let res = quality === 'preview' ? PREVIEW_RES : (QUALITY_RES[String(params.lithoQuality)] ?? QUALITY_RES.normal)
@@ -119,7 +128,9 @@ export const generateLithobox = (glue: LithoboxGlue): GenerateFn => async (ctx) 
     }
     const name = isRelief(p.id) ? 'lithophane' : glue.names[p.id]
     if (!name || p.preview) continue
-    parts.push({ name, ...g, colorHint: COLORS[name] ?? p.color, ...(p.id === 'litho-top' ? { tag: 'top' } : {}) })
+    // Remove degenerate triangles left by Manifold CSG before they reach the mesh validator.
+    const clean = weldAndClean(g.positions, g.indices, WELD_EPSILON)
+    parts.push({ name, ...clean, colorHint: COLORS[name] ?? p.color, ...(p.id === 'litho-top' ? { tag: 'top' } : {}) })
   }
   // Giftora: the photo wraps all the way round, so with 'Fill the picture' only a band of a tall photo shows
   const msg = (m: Message) => String((en as Record<string, string>)[m.key] ?? m.key).replace(/\{(\w+)\}/g, (_, v) => String(m.vars?.[v] ?? ''))

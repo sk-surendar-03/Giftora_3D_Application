@@ -21,7 +21,7 @@ const CASES: { name: string; params: Record<string, string | number | boolean>; 
       ...L(181422,
         [[-40, -88.2, 7.5], [40, -85, 107.5]], [[53.61, -78.74, 7.5], [96.39, -7.86, 107.5]], [[53.61, 7.86, 7.5], [96.39, 78.74, 107.5]],
         [[-40, 85, 7.5], [40, 88.2, 107.5]], [[-96.39, 7.86, 7.5], [-53.61, 78.74, 107.5]], [[-96.39, -78.74, 7.5], [-53.61, -7.86, 107.5]]),
-      { name: 'base', tris: 3004, b: [[-103.11, -89.7, 0], [103.11, 89.7, 104.5]] },
+      { name: 'base', tris: 2996, b: [[-103.11, -89.7, 0], [103.11, 89.7, 104.5]] },
       { name: 'lid', tris: 1848, b: [[-103.11, -89.7, 100.5], [103.11, 89.7, 110.5]] },
     ],
   },
@@ -34,8 +34,8 @@ const CASES: { name: string; params: Record<string, string | number | boolean>; 
         [[50.94, 50.94, 7.5], [102.7, 102.7, 157.5]], [[-35, 107.04, 7.5], [35, 110.24, 157.5]], [[-102.7, 50.94, 7.5], [-50.94, 102.7, 157.5]],
         [[-110.24, -35, 7.5], [-107.04, 35, 157.5]], [[-102.7, -102.7, 7.5], [-50.94, -50.94, 157.5]]),
       { name: 'lithophane', tris: 817894, b: [[-105.14, -105.14, 155.7], [105.14, 105.14, 158.9]] },
-      { name: 'base', tris: 3526, b: [[-111.74, -111.74, 0], [111.74, 111.74, 154.5]] },
-      { name: 'lid', tris: 2464, b: [[-111.74, -111.74, 150.5], [111.74, 111.74, 160.5]] },
+      { name: 'base', tris: 3522, b: [[-111.74, -111.74, 0], [111.74, 111.74, 154.5]] },
+      { name: 'lid', tris: 2432, b: [[-111.74, -111.74, 150.5], [111.74, 111.74, 160.5]] },
     ],
   },
   {
@@ -43,7 +43,7 @@ const CASES: { name: string; params: Record<string, string | number | boolean>; 
     params: { sides: '3', quality: 'draft' },
     ref: [
       ...L(79558, [[-48.25, -36.67, 7.5], [48.25, -33.47, 107.5]], [[4.86, -25.05, 7.5], [55.89, 60.12, 107.5]], [[-55.89, -25.05, 7.5], [-4.86, 60.12, 107.5]]),
-      { name: 'base', tris: 1954, b: [[-63.92, -38.17, 0], [63.92, 73.34, 104.5]] },
+      { name: 'base', tris: 1946, b: [[-63.92, -38.17, 0], [63.92, 73.34, 104.5]] },
       { name: 'lid', tris: 1008, b: [[-63.92, -38.17, 100.5], [63.92, 73.34, 110.5]] },
     ],
   },
@@ -89,13 +89,16 @@ test('the live preview of the polygon lamp carries the viewer payload (ghost pic
   assert.ok(live.previewParts?.some((p) => p.name === 'lamp'))
 })
 
-test('polygon settings: Lithobox groups and defaults, no text, battery, colour or fin settings', () => {
+test('polygon settings: Lithobox groups and defaults, text and power base included, no colour or fin settings', () => {
   const keys = getShapeDefinition('polygon').params.map((p) => p.key)
   for (const k of ['sides', 'widthMm', 'heightMm', 'maxThicknessMm', 'lighting', 'topPanel', 'minThicknessMm', 'quality', 'photoFit']) {
     if (k === 'lighting') continue // the polygon always has its base
     assert.ok(keys.includes(k), k)
   }
-  for (const k of ['baseText', 'powerBase', 'lithoColour', 'lithoSupports']) assert.ok(!keys.includes(k), k)
+  // Giftora text and power base (dated 2026-11-30, see MODIFICATIONS): now wired into the
+  // part list by shapes/lithoboxBuild.ts, so their settings are shown and kept.
+  for (const k of ['baseText', 'baseTextStyle', 'baseTextSize', 'topText', 'topTextStyle', 'topTextSize', 'textFont', 'textDepth', 'powerBase', 'powerHeight', 'powerJoint']) assert.ok(keys.includes(k), k)
+  for (const k of ['lithoColour', 'lithoSupports']) assert.ok(!keys.includes(k), k)
   const d = defaultParams('polygon')
   assert.equal(d.sides, '6')
   assert.equal(d.widthMm, 80)

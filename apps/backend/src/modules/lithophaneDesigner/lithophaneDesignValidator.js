@@ -74,7 +74,15 @@ const round3 = (n) => Math.round(n * 1000) / 1000
 // below; imageDigest (a SHA-256 of the edited image the browser used) keeps two different
 // photos with identical settings from sharing one design.
 const LAMP_PARAM_KEY = /^[A-Za-z][A-Za-z0-9]{0,39}$/
+// A choice name (select value), e.g. 'raised', 'magnets'.
 const LAMP_PARAM_TEXT = /^[A-Za-z0-9_.-]{0,30}$/
+// Base/lid text the customer types onto the lamp (Giftora text customisation, 2026-11-30): any
+// printable character incl. letters with accents, but no control/newline-smuggling bytes beyond
+// an actual line break, which the lid text alone allows (it is a multi-line field in the browser).
+const LAMP_FREE_TEXT = /^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]*$/
+// Keys stored as free text rather than a short choice name; capped at the browser's own limits
+// (lithophaneLamp/lithobox/shapes/box/params.ts: baseText maxLength 40, topText maxLength 200).
+const LAMP_FREE_TEXT_KEYS = { baseText: 40, topText: 200 }
 const MAX_LAMP_PARAMS = 40
 const LAMP_NUMBER_LIMIT = 100000
 // Known keys get tight ranges (mirror the browser registry); unknown keys only get the generic limits.
@@ -142,6 +150,11 @@ function normalizeLampBlock(raw, templateMeta) {
       }
       params[key] = round3(value)
     } else if (typeof value === 'boolean') {
+      params[key] = value
+    } else if (typeof value === 'string' && Object.prototype.hasOwnProperty.call(LAMP_FREE_TEXT_KEYS, key)) {
+      const limit = LAMP_FREE_TEXT_KEYS[key]
+      if (value.length > limit) throw bad(`lamp.params "${key}" must be at most ${limit} characters.`)
+      if (!LAMP_FREE_TEXT.test(value)) throw bad(`lamp.params "${key}" has an unsupported character.`)
       params[key] = value
     } else if (typeof value === 'string' && LAMP_PARAM_TEXT.test(value)) {
       params[key] = value

@@ -3,7 +3,7 @@
  * AGPL-3.0-or-later; see ../LICENSE-AGPL): collapsible setting cards, slider + number + unit rows,
  * "Show advanced settings", "Start from" sizes. Modified for Giftora's registry and theme.
  */
-import React, { useState } from 'react'
+import React from 'react'
 import { getShapeDefinition } from '../shapes/registry'
 import { NumberSliderField, SectionTitle, ToggleField, SelectField } from './controls'
 
@@ -17,11 +17,6 @@ const GROUP_LABELS = {
 }
 const GROUP_ORDER = ['size', 'shape', 'clearance', 'lithophane', 'base', 'opening']
 
-// The cylinder shows only its main settings until "Show advanced settings" is on.
-const CYLINDER_ADVANCED = new Set([
-  'minThicknessMm', 'marginMm', 'curve', 'photoFit', 'baseHeightMm', 'lampDiameterMm', 'lampSeatDepthMm',
-  'grooveDepthMm', 'baseRimMm', 'cableMode', 'cableChannel',
-])
 const CYLINDER_PRESETS = [
   { id: 'small', label: 'Small, Ø 8 cm', values: { diameterMm: 80, heightMm: 100 } },
   { id: 'medium', label: 'Medium, Ø 10 cm', values: { diameterMm: 100, heightMm: 130 } },
@@ -46,10 +41,9 @@ function Card({ title, children, defaultOpen = true }) {
 // `hideKeys` leaves out parameters the page controls itself; `footer` is shown after the last group.
 export default function ParamForm({ shapeId, params, onChange, hideKeys = [], footer = null }) {
   const def = getShapeDefinition(shapeId)
-  const [advanced, setAdvanced] = useState(false)
   const cyl = shapeId === 'cylinder'
   const set = (key, value) => onChange({ ...params, [key]: value })
-  const shown = (p) => !hideKeys.includes(p.key) && (!cyl || advanced || !CYLINDER_ADVANCED.has(p.key))
+  const shown = (p) => !hideKeys.includes(p.key)
 
   const groups = GROUP_ORDER.map((g) => ({
     id: g,
@@ -64,10 +58,6 @@ export default function ParamForm({ shapeId, params, onChange, hideKeys = [], fo
       <div className="grid gap-4">
         {cyl ? (
           <>
-            <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink">
-              <input type="checkbox" className="h-4 w-4 accent-accent" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} />
-              Show advanced settings
-            </label>
             <SelectField
               id="lamp-cylinder-start"
               label="Start from"

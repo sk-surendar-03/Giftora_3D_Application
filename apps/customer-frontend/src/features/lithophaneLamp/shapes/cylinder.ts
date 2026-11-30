@@ -5,6 +5,6 @@ export { configureLithoboxWasm } from './lithoboxBuild'
 
 export const generateCylinder = generateLithobox({
   shapeId: 'cylinder',
-  names: { base: 'base', ring: 'lid' },
+  names: { base: 'base', ring: 'lid', power: 'power', 'text-base': 'text', 'text-top': 'text' },
   order: ['litho-round', 'base', 'ring', 'litho-top'],
 })
