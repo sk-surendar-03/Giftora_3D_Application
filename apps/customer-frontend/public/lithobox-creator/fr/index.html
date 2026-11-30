@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" data-seo="seo.description" content="Générateur de lithophanies gratuit dans le navigateur : transformez vos photos en boîte lumineuse, lampe, lampe boule, abat-jour ou pendentif imprimable en 3D et téléchargez-les en STL ou 3MF. Rien n'est envoyé en ligne." />
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="../favicon-192.png" />
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+    <!-- Search and link previews. The app swaps the title for app.pageTitle in the visitor's language. -->
+    <title data-seo="app.pageTitle">Lithobox Creator : générateur de boîtes lumineuses &amp; lampes lithophanie (STL/3MF)</title>
+    <link rel="canonical" href="https://lithobox.app/fr/" />
+    <!-- The build writes a translated copy of this page to /de/, /fr/, /es/ and /it/. -->
+    <link rel="alternate" hreflang="en" href="https://lithobox.app/" />
+    <link rel="alternate" hreflang="de" href="https://lithobox.app/de/" />
+    <link rel="alternate" hreflang="fr" href="https://lithobox.app/fr/" />
+    <link rel="alternate" hreflang="es" href="https://lithobox.app/es/" />
+    <link rel="alternate" hreflang="it" href="https://lithobox.app/it/" />
+    <link rel="alternate" hreflang="x-default" href="https://lithobox.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://lithobox.app/fr/" />
+    <meta property="og:site_name" content="Lithobox Creator" />
+    <meta property="og:title" data-seo="seo.heading" content="Lithobox Creator : générateur de boîtes lumineuses et lampes lithophanie" />
+    <meta property="og:description" data-seo="seo.description" content="Générateur de lithophanies gratuit dans le navigateur : transformez vos photos en boîte lumineuse, lampe, lampe boule, abat-jour ou pendentif imprimable en 3D et téléchargez-les en STL ou 3MF. Rien n'est envoyé en ligne." />
+    <meta name="twitter:card" content="summary" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Lithobox Creator",
+        "url": "https://lithobox.app/",
+        "description": "Free browser tool that turns photos into 3D printable lithophane light boxes, lamps, ball lamps, lampshades and ornaments, exported as STL or 3MF.",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Any (web browser)",
+        "browserRequirements": "Requires JavaScript and WebGL",
+        "inLanguage": ["en", "de", "fr", "es", "it"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+        "codeRepository": "https://github.com/Joly0/lithobox-creator"
+      }
+    </script>
+    <!-- Anonymous usage counts (self-hosted Umami, no cookies). The hash holds the design, so it is left out. -->
+    <script defer src="https://api.lithobox.app/lb.js" data-website-id="5b6ba8ba-2400-4ce2-933d-cbf4b38eb0ec" data-domains="lithobox.app" data-exclude-hash="true"></script>
+    <script type="module" crossorigin src="../assets/index-KW9f_ohl.js"></script>
+    <link rel="stylesheet" crossorigin href="../assets/index-BFN6C43n.css">
+  </head>
+  <body>
+    <noscript>
+      <p data-seo="seo.noscript">Cet outil a besoin de JavaScript et de WebGL. Activez JavaScript pour l'utiliser.</p>
+    </noscript>
+    <!-- Giftora customer-facing cleanup (dated 2026-11-29, see MODIFICATIONS.txt):
+         the entire <header class="top"> is removed (not merely hidden):
+         Giftora's own header above the iframe already provides branding and
+         navigation, so the Lithobox logo/icon and the app-title text (both
+         already blanked in an earlier phase) had nothing left to justify a
+         header bar. Removed from it across this and earlier phases: the
+         #version "What's new" button, the app-title text, Save Project /
+         Open Project (#saveProject, #projectOpen, #projectFile — the
+         underlying ./export/project module is unmodified, just no longer
+         wired to a visible control), Feedback (#feedbackOpen and its
+         dialog), the About popover's toolbar button (#about — its SEO/
+         promotional content, shape-page links, and language-navigation links
+         are not shown in this embedded designer), the duplicate/standalone
+         GitHub links, and now the #lang language-selection dropdown and the
+         .logo icon. Internal translation functionality
+         (detectLanguage()/setLanguage()/t()) is unaffected — see main.ts. -->
+    <!-- Giftora customer-facing cleanup (dated 2026-11-29, see MODIFICATIONS.txt):
+         this About panel is marked `hidden` — a native, non-CSS HTML
+         inertness attribute — so it cannot be opened, is not reachable by
+         tab order, and is not in the accessibility tree: it is not part of
+         the visible or interactive designer in any way. It could not be
+         deleted outright, because its data-seo="seo.heading"/"seo.intro"/
+         "seo.features" text and its shape/language links are the literal
+         template text that src/i18n/pages.ts's shapePage()/localizePage()
+         regex-substitutes to build the 7 standalone SEO landing pages
+         (/lithophane-box/, etc.) and the 4 translated page copies (/de/,
+         /fr/, /es/, /it/) — upstream features this designer cleanup does not
+         remove, verified by test/pages.test.ts, which fails without this
+         content present. See GIFTORA_LITHOBOX_PHASE2_2_REMAINING_UI_CLEANUP_REPORT.md
+         §"UI elements that could not safely be removed" for the full
+         explanation. -->
+    <details class="about" id="about" hidden>
+      <summary class="btn small"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 8v5m0-8v.01" /></svg><span class="btn-text" data-seo="seo.about">À propos</span></summary>
+      <div class="about-text">
+        <h1 data-seo="seo.heading">Lithobox Creator : générateur de boîtes lumineuses et lampes lithophanie</h1>
+        <p data-seo="seo.intro">Lithobox Creator transforme vos photos en lithophanies à imprimer en 3D : de fins reliefs qui révèlent l'image quand la lumière les traverse. Créez une boîte lumineuse, une lampe ou un pendentif dans le navigateur et téléchargez-les en STL ou 3MF pour Bambu Studio, OrcaSlicer ou tout autre trancheur. C'est gratuit, open source, et vos photos ne quittent jamais votre appareil.</p>
+        <p data-seo="seo.shapes">Formes : boîte jusqu'à cinq images, image plate en cadre ou boîte lumineuse, lampe cylindrique, arc, lampe polygonale, abat-jour, lampe boule, pendentif (cercle, étoile, hexagone, cœur) et cœur.</p>
+        <p data-seo="seo.features">Fonctions : recadrage et réglage de chaque photo, aperçu de la lampe, lithophanies en couleur (couches cyan, magenta et jaune), fermetures de couvercle, douilles de lampe, logements de piles, fichiers de projet et liens de partage. Disponible en français, anglais, allemand, espagnol et italien.</p>
+        <!-- Giftora customer-facing cleanup (dated 2026-11-29, see MODIFICATIONS.txt):
+             trimmed to the 2 shape pages still generated (matching
+             SHAPE_PAGES in src/i18n/pages.ts) — Light box, Ball lamp,
+             Lampshade, Ornament and Heart links removed, since those
+             standalone pages are no longer built or deployed. -->
+        <nav aria-label="Lithophane makers"><span>Lithophane makers:</span> <a href="https://lithobox.app/lithophane-frame/">Frame</a> <a href="https://lithobox.app/lithophane-lamp/">Cylinder lamp</a></nav>
+        <nav aria-label="Languages"><span>Languages:</span> <a href="https://lithobox.app/" lang="en">English</a> <a href="https://lithobox.app/de/" lang="de">Deutsch</a> <a href="https://lithobox.app/fr/" lang="fr">Français</a> <a href="https://lithobox.app/es/" lang="es">Español</a> <a href="https://lithobox.app/it/" lang="it">Italiano</a></nav>
+      </div>
+    </details>
+    <main class="layout">
+      <aside class="side">
+        <nav class="steps" role="tablist">
+          <button type="button" class="step" id="tab-design" role="tab" data-step="design"><span class="num">1</span><span data-i18n="step.design"></span></button>
+          <button type="button" class="step" id="tab-pictures" role="tab" data-step="pictures"><span class="num">2</span><span data-i18n="step.pictures"></span></button>
+        </nav>
+        <!-- Giftora customer-facing cleanup (dated 2026-11-29, see MODIFICATIONS.txt):
+             the "Show advanced settings" toggle (#advanced) is removed —
+             ParamPanel's showAdvanced flag simply stays at its initial
+             `false`, so any param marked `advanced: true` keeps using its
+             existing default value, exactly as if the toggle were left off.
+             Nothing in src/ui/panel.ts was changed. -->
+        <div class="side-head">
+          <button id="reset" class="link" data-i18n="ui.reset"></button>
+        </div>
+        <section id="step-design" class="step-body">
+          <label class="preset" id="shapeRow"><span data-i18n="ui.shape"></span> <select id="shape"></select></label>
+          <label class="preset" id="presetRow"><span data-i18n="ui.preset"></span> <select id="preset"></select></label>
+          <div id="params"></div>
+          <!-- Giftora customer-facing cleanup (dated 2026-11-29, see MODIFICATIONS.txt):
+               the Slicer Profile (.3mf) importer is hidden — `hidden` is a
+               native, non-CSS HTML inertness attribute, so this panel cannot
+               be opened and leaves no empty/disabled control behind. Unlike
+               the About panel elsewhere in this file, nothing else depends
+               on this markup's text, so it is safe to hide outright; its
+               underlying feature (src/export/profile.ts, #profileFile,
+               #profileClear wiring in src/main.ts) is completely unmodified
+               and untouched — `hidden` only affects rendering, not DOM
+               presence, so that wiring keeps working exactly as before. -->
+          <details class="group profile" id="profileBox" hidden>
+            <summary data-i18n="profile.title"></summary>
+            <p class="hint" data-i18n="profile.hint"></p>
+            <p id="profileInfo" class="hint"></p>
+            <div class="profile-actions">
+              <label class="btn small"><span data-i18n="profile.load"></span><input type="file" id="profileFile" accept=".3mf" hidden /></label>
+              <button id="profileClear" class="link" data-i18n="profile.clear"></button>
+            </div>
+          </details>
+          <button type="button" class="btn primary step-next" data-goto="pictures" data-i18n="step.next"></button>
+        </section>
+        <section id="step-pictures" class="step-body">
+          <div id="pictures"></div>
+          <div id="lithoParams"></div>
+          <button type="button" class="btn step-next" data-goto="design" data-i18n="step.back"></button>
+        </section>
+      </aside>
+      <section class="stage">
+        <div id="viewport"></div>
+        <!-- phone only: folds the preview to a thin strip -->
+        <button type="button" id="foldPreview" class="fold" aria-expanded="true"><span class="fold-label" data-i18n="ui.preview"></span><span class="chev" aria-hidden="true"></span></button>
+        <div class="viewbar">
+          <label><span data-i18n="ui.explode"></span> <input type="range" id="explode" min="0" max="1" step="0.01" value="0" /></label>
+          <label><input type="checkbox" id="section" /> <span data-i18n="ui.section"></span></label>
+          <label><input type="checkbox" id="ghosts" checked /> <span data-i18n="ui.ghosts"></span></label>
+          <label><input type="checkbox" id="showLamp" checked /> <span data-i18n="ui.showLamp"></span></label>
+          <label><input type="checkbox" id="edges" checked /> <span data-i18n="ui.edges"></span></label>
+          <label><input type="checkbox" id="lamp" /> <span data-i18n="ui.lamp"></span></label>
+  <label><input type="checkbox" id="printView" /> <span data-i18n="ui.printView"></span></label>
+          <button id="frame" class="link" data-i18n="ui.frame"></button>
+          <span id="status" class="status"></span>
+        </div>
+      </section>
+      <!-- phone only: drag to share the screen between the preview and the settings -->
+      <div id="splitter" class="splitter" role="separator" aria-orientation="horizontal" tabindex="0"></div>
+      <!-- Giftora customer-facing cleanup (dated 2026-11-29, see MODIFICATIONS.txt):
+           the #rate quick-rating widget ("Rate" / "How do you like Lithobox
+           Creator?") has been removed; it was wired only from ./ui/rating.ts,
+           no longer called by src/main.ts. -->
+      <!-- below the preview on the desktop, the last row of the column on a phone -->
+      <div class="outbar">
+        <ul id="info" class="info"></ul>
+        <div class="exports">
+          <div id="parts" class="parts"></div>
+          <button id="exportPlain" class="btn" data-i18n="export.plain3mf"></button>
+          <button id="exportStl" class="btn" data-i18n="export.stlZip"></button>
+          <button id="export3mf" class="btn primary"><span class="long" data-i18n="export.threemf"></span><span class="short" data-i18n="export.threemfShort"></span></button>
+          <!-- phone only: opens the other downloads, the info and the parts -->
+          <button type="button" id="moreExports" class="btn more" aria-expanded="false"><span data-i18n="export.more"></span><span id="moreBadge" class="badge" hidden></span></button>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

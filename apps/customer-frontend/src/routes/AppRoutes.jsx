@@ -9,6 +9,8 @@ import StandCustomiser from '../pages/StandCustomiser'
 import NameplateCustomiser from '../pages/NameplateCustomiser'
 import QRStandCustomiser from '../pages/QRStandCustomiser'
 import PhotoLampCustomiser from '../pages/PhotoLampCustomiser'
+import LithoboxCreator from '../features/lithoboxEmbed/pages/LithoboxCreator'
+import LithoboxOpenSource from '../features/lithoboxEmbed/pages/LithoboxOpenSource'
 import CustomisationHub from '../pages/CustomisationHub'
 import Cart from '../pages/Cart'
 import Addresses from '../pages/Addresses'
@@ -44,6 +46,12 @@ export default function AppRoutes() {
           <Route path="/customise/photo-lamp" element={<PhotoLampCustomiser />} />
           <Route path="/customise/lithophane" element={<PhotoLampCustomiser />} />
           <Route path="/customise/photo-lamp-studio" element={<PhotoLampCustomiser />} />
+          <Route path="/customise/lithobox-creator" element={<LithoboxCreator />} />
+          <Route path="/open-source/lithobox-creator" element={<LithoboxOpenSource />} />
+          {/* Giftora cleanup (dated 2026-11-29, see GIFTORA_LITHOBOX_THREE_SHAPES_IMPLEMENTATION_REPORT.md):
+              Native Lithophane Studio was removed; /customise/lithobox-creator is now the
+              single lithophane-creation experience. Redirect any old link/bookmark there. */}
+          <Route path="/customise/lithophane-native" element={<Navigate to="/customise/lithobox-creator" replace />} />
           <Route path="/customise/:productId" element={<Navigate to="/customise" replace />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/wishlist" element={<Wishlist />} />

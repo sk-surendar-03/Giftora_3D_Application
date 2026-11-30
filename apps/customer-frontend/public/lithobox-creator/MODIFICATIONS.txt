@@ -1,0 +1,321 @@
+# Modifications to Lithobox Creator (AGPL-3.0-or-later §5 notice)
+
+This copy of [Lithobox Creator](https://github.com/Joly0/lithobox-creator) has been modified from the unmodified upstream release previously embedded here. This file documents those modifications, as required by AGPL-3.0-or-later §5.
+
+## 2026-11-29 — Giftora customer-facing cleanup (Phase 2)
+
+Purpose: remove upstream self-promotional UI (changelog prompt, star-rating prompt, duplicate GitHub links) and internal technical/statistical readouts (dimensions, triangle counts, download-size estimates) from the customer-facing designer screen, while leaving the geometry engine, image processing, 3D viewport, STL/3MF export, and project save/open completely unmodified.
+
+### Changed files
+- `src/main.ts` — stopped calling `renderChanges()`/`wireChanges()` (`./ui/changes`) and `renderRating()`/`wireRating()` (`./ui/rating`); both modules are left in the source tree unmodified and unused. Removed the two blocks in `renderInfo()` that rendered `BuildResult.info` (dimension/size messages) and the computed triangle-count/download-size line into the `#info` list — the underlying `BuildResult.info` data and the triangle-count computation it uses elsewhere are untouched; only this UI rendering was removed.
+- `index.html` — removed the `#version` "What's new" button, the `#changes` dialog it opened, the `#rate` quick-rating widget, the standalone `.github` toolbar link, and the duplicate `.about-github` link inside the About popover's content.
+
+### Not changed
+- `src/shapes/**`, `src/litho/**`, `src/geometry/**`, `src/core/**`, `src/export/**` — the entire geometry/CSG/image-processing/export engine. No shape builder, no `BuildResult.info` field definition, no triangle estimation, no mesh/worker/WASM code was touched.
+- `src/ui/changes.ts`, `src/ui/rating.ts`, `src/changes.ts` — left fully intact; simply no longer called from `main.ts`. Re-enabling either feature later is a matter of restoring the two import lines and four call sites removed from `main.ts`, plus the corresponding markup in `index.html`.
+- `src/ui/feedback.ts` and the `#feedback` dialog (bug/idea reporting) — preserved; this is a distinct, non-promotional support channel, not covered by this cleanup.
+- `LICENSE`, copyright notices, and all upstream attribution inside the source tree — preserved unmodified.
+
+### Verification performed
+- `tsc --noEmit`: passes with no errors.
+- `vitest run`: 566 passed, 2 skipped, 0 failed — identical to the pre-modification baseline run against the same, otherwise-unmodified source tree.
+- `vite build`: succeeds; output verified to no longer contain `id="version"`, `id="changes"`, `id="rate"`, the standalone `.github` toolbar link, or `.about-github`.
+
+See `GIFTORA_LITHOBOX_PHASE2_PERMANENT_UI_CLEANUP_REPORT.md` in the main Giftora repository for the full investigation, rationale, and test evidence.
+
+## 2026-11-29 — Giftora customer-facing cleanup (Phase 2.2)
+
+Purpose: remove the remaining upstream branding, toolbar controls, and promotional/SEO content from the visible designer screen (the app title text, the Save/Open Project controls, the Feedback button/dialog, and the About popover's visible content), without rebuilding or altering the geometry engine.
+
+### Changed files
+- `src/main.ts` — removed the Save/Open Project toolbar wiring (`#saveProject` click handler, `#projectFile` change handler) and the now-unused `./export/project` import (`PROJECT_EXT`/`ProjectError`/`readProject`/`writeProject`); removed the `renderFeedback()`/`wireFeedback()` calls and the `./ui/feedback` import; removed the `title`/`aria-label` lines that referenced the now-removed `#saveProject`/`#projectOpen`/`#projectFile` elements; removed the `#about` click-outside-to-close wiring. The `./export/project` and `./ui/feedback` modules themselves are untouched and still exercised by their own upstream unit tests.
+- `index.html` — removed the `app.title` text span from the header brand mark (the logo icon remains); removed the `#saveProject`, `#projectOpen`/`#projectFile`, and `#feedbackOpen` toolbar controls; removed the `#feedback` dialog entirely; marked the `#about` `<details>` element `hidden` (see below — it could not be deleted outright).
+
+### Not changed
+- `src/shapes/**`, `src/litho/**`, `src/geometry/**`, `src/core/**`, `src/export/**` — confirmed byte-identical before/after this phase for every protected asset derivable from them: `assets/worker-Bg8MHlYO.js`, `assets/manifold-B_yLhOkb.wasm`, and `assets/index-BFN6C43n.css` (which is driven by `src/style.css`, untouched) all kept their exact prior SHA-256 hash and build-output filename across this phase's rebuild.
+- `src/export/project.ts`, `src/ui/feedback.ts` — left fully intact; simply no longer wired into `main.ts`/`index.html`. Re-enabling either is a matter of restoring the removed import lines, call sites, and markup.
+
+### One element that could not safely be removed
+The `#about` panel's content (`seo.heading`/`seo.intro`/`seo.shapes`/`seo.features` paragraphs, the "Lithophane makers" shape-page links, and the "Languages" language links) is the literal template text that `src/i18n/pages.ts`'s `shapePage()`/`localizePage()` functions regex-substitute at build time to generate the 7 standalone SEO landing pages (`/lithophane-box/`, etc.) and the 4 translated page copies (`/de/`, `/fr/`, `/es/`, `/it/`). Deleting this content outright breaks that generation (confirmed: doing so failed 3 of `test/pages.test.ts`'s own assertions, including one that explicitly requires `<details class="about">` to exist with every shape/language link inside it). Instead, the `<details id="about">` element was given the native HTML `hidden` attribute — not a CSS hack, a standard HTML inertness mechanism — so it cannot be opened, is not reachable by tab order, and is excluded from the accessibility tree: it is not part of the visible or interactive designer in any way, while its text remains available for the SEO-page build step.
+
+### Verification performed
+- `tsc --noEmit`: passes with no errors.
+- `vitest run`: 566 passed, 2 skipped, 0 failed — identical to both this phase's own pre-edit baseline and Phase 1's/Phase 2's prior results.
+- `vite build`: succeeds; output verified to contain zero occurrences of `id="saveProject"`, `id="projectOpen"`, `id="feedbackOpen"`, `id="feedback"`, `data-i18n="app.title"`, and to contain the `#about` element only in its `hidden` form.
+- Protected-file hash check: `assets/worker-Bg8MHlYO.js`, `assets/manifold-B_yLhOkb.wasm`, `assets/index-BFN6C43n.css` — identical SHA-256 before and after.
+
+See `GIFTORA_LITHOBOX_PHASE2_2_REMAINING_UI_CLEANUP_REPORT.md` in the main Giftora repository for the full investigation, rationale, and test evidence.
+
+## 2026-11-29 — Giftora shape-selection reduction (three shapes only)
+
+Purpose: the designer's shape picker now offers only Flat Picture (`panel`), Cylinder Lamp (`cylinder`), and Polygon Lamp (`polygon`) — Giftora's catalogue for this feature is limited to these three; the other six shapes (box, arc, lampshade/`shade`, ball lamp/`sphere`, ornament, heart) are no longer offered.
+
+### Changed files
+- `src/shapes/index.ts` — the `shapes` registry array now lists only `panelShape`, `cylinderShape`, `polygonShape`. The box/arc/shade/sphere/ornament/heart shape modules (`src/shapes/box/`, `arc/`, `shade/`, `sphere/`, `ornament/`, `heart/`) and their own dedicated unit tests (`test/box.test.ts`, `test/arc-stand.test.ts`, `test/shade.test.ts`, `test/sphere.test.ts`, `test/sphere-back.test.ts`, `test/ornament.test.ts`, `test/heart.test.ts`, and others) are **left completely unmodified in the source tree** — see "Dependency found" below for why they were not deleted.
+- `src/i18n/pages.ts` — removed 5 of the 7 `SHAPE_PAGES` entries (`lithophane-box`, `lithophane-ball-lamp`, `lithophane-lampshade`, `lithophane-ornament`, `lithophane-heart`), so Lithobox's own build no longer generates standalone SEO landing pages for shapes this designer no longer offers. The `lithophane-frame` (panel) and `lithophane-lamp` (cylinder) entries are kept unchanged. Polygon Lamp never had a dedicated SEO page in the upstream project.
+- `index.html` — trimmed the (already `hidden`, inert — see the prior dated entry above) About panel's "Lithophane makers" link list from 7 links down to the 2 that still have a generated page (Frame, Cylinder lamp), matching the reduced `SHAPE_PAGES` list.
+- `test/explode-light.test.ts`, `test/chunks.test.ts` — see "Test fixes" below.
+
+### Dependency found — box/, shade/, sphere/, ornament/, heart/, arc/ were NOT deleted
+Direct inspection found that `test/panel-lid.test.ts` and `test/polygon.test.ts` — the unit tests for two of the three **retained** shapes — import generic parameter/layout helpers directly from `src/shapes/box/params.ts` and `src/shapes/box/layout.ts`; `test/clearances.test.ts` and `test/power-shapes.test.ts` likewise exercise generic, cross-shape invariants using a mix of retained and removed shapes together. Deleting the box/arc/shade/sphere/ornament/heart folders would therefore have broken test coverage for the shapes Giftora must keep working, not just removed coverage for the shapes being dropped. Per the standing project rule to stop and report rather than guess at a protected dependency, these folders and their own tests were left in the source tree, unregistered and unreferenced from the live designer. **Confirmed by the production build that this has no customer-facing or bundle-size cost**: Lithobox's own `vite build` tree-shook every unregistered shape module out of both the main bundle (1,219KB → 1,172KB) and the geometry Worker bundle (325KB → 283KB) automatically, since nothing reachable from `src/main.ts` or `src/geometry/worker.ts` imports them once they are absent from the `shapes` registry.
+
+### Test fixes (caused by this change, fixed — not skipped or hidden)
+- `test/explode-light.test.ts`'s `"the old way (light left where the lamp is) really did change the ball"` test looked up the ball shape via `shapes.find((s) => s.id === 'sphere')`, which now returns `undefined` since `sphere` is unregistered. Fixed by importing `sphereShape` directly from `../src/shapes/sphere` (the module itself is untouched) instead of looking it up in the registry — this is a regression test for a historical lighting bug that specifically needs the ball's geometry to reproduce it; the fix changes only how the test obtains that shape definition, not what it tests or asserts.
+- `test/chunks.test.ts`'s `"leaves nothing too big to draw, in any shape and preset at the finest detail"` test asserts, as an internal sanity check, that at least one shape+preset combination in its matrix is large enough to exercise the GPU mesh-chunk-splitting code path at all (its own comment: "the large ball at least needs splitting, so this really went through the pieces"). With `sphere` unregistered, none of the three retained shapes are large enough to trigger this at the test's `QUALITY_RES.fine` setting, so the sanity check had nothing to find. Fixed by importing `sphereShape` directly and including it alongside the registry's shapes in this one test's own iteration only (not in the registry) — this preserves the same real code-path coverage without re-exposing sphere to the designer.
+
+### Verification performed
+- `tsc --noEmit`: passes with no errors.
+- `vitest run`: **376 passed, 2 skipped, 0 failed** (down from 566/568 — expected, since many tests iterate `for (const shape of shapes)` once per registered shape, so removing 6 of 9 shapes from the registry correctly reduces the number of generated test cases; the two tests that broke outright were fixed as described above, not skipped).
+- `vite build`: succeeds; confirmed the shape `<select>`'s only options are Flat Picture, Cylinder Lamp, and Polygon Lamp; confirmed only `/lithophane-frame/` and `/lithophane-lamp/` are generated under `dist/`.
+- Protected-file hash check: `assets/manifold-B_yLhOkb.wasm` and `assets/index-BFN6C43n.css` — identical SHA-256 to every prior phase (neither the CSG engine nor the stylesheet was touched by this change).
+
+See `GIFTORA_LITHOBOX_THREE_SHAPES_IMPLEMENTATION_REPORT.md` in the main Giftora repository for the full investigation, dependency analysis, and test evidence.
+
+## 2026-11-29 — Giftora simplified customization UI (advanced sections hidden, existing defaults applied)
+
+Purpose: hide 7 advanced customization sections (Clearances, Light, Base & lamp, Cable, Lid & closing, Printer, and the Slicer Profile importer) from the visible designer for the three retained shapes, while continuing to use the application's own existing default values for every hidden setting — no new defaults invented, no underlying parameter, geometry calculation, or module removed.
+
+### Changed files
+- `src/main.ts` — the `#params` `ParamPanel`'s existing `filter` parameter (already designed for "which of the shape's groups this panel shows") now also excludes group ids `clearances`, `light`, `base`, `cable`, `lid`, `print` via a `HIDDEN_GROUP_IDS` set. No shape's `groups` array, `ParamDef`, or default value was changed; only which groups this one panel renders.
+- `index.html` — the Slicer Profile `<details id="profileBox">` element now carries the native `hidden` attribute (the same inert mechanism already used for the About panel elsewhere in this file). Its underlying feature (`src/export/profile.ts`, `#profileFile`, `#profileClear`, `renderProfile()` in `main.ts`) is completely unmodified — `hidden` only affects rendering, not DOM presence, so existing wiring is unaffected.
+- `test/simplified-ui.test.ts` — new test file verifying: the exact 6 hidden group ids are applied to the design-step panel's filter; the Slicer Profile panel is hidden, not deleted, with its underlying controls still present; for each retained shape, every hidden group's settings still resolve to the application's own existing default values via `defaultValues()`; every other, non-hidden customization group remains registered and un-hidden; and `allParams()` (what geometry/validation/export read from) still exposes every hidden setting.
+
+### Why hiding (not deleting) was the correct mechanism
+`ParamPanel` already accepted a `filter: (g: ParamGroup) => boolean` parameter before this change, explicitly documented in its own source as "which of the shape's groups this panel shows" — this is a pre-existing, purpose-built extension point, not a new mechanism invented for this task. Using it means `defaultValues()`, `sanitize()`, `allParams()`, geometry generation, mesh validation, and export all continue to read the exact same `ParamDef` objects and default values as before; hiding a group's UI never changes what value a hidden setting holds; it was already defaulted correctly by the existing `sanitize(shape, storedValues(shape.id))` flow that runs on every shape switch, which this change does not touch at all.
+
+### Not changed
+- `src/shapes/panel/params.ts`, `src/shapes/cylinder/params.ts`, `src/shapes/polygon/params.ts`, `src/shapes/box/params.ts`, `src/shapes/common/params.ts` — every group definition, `ParamDef`, and default value is byte-for-byte unchanged.
+- `src/geometry/**`, `src/litho/**`, `src/export/**` — untouched; confirmed by identical SHA-256 hashes for `assets/manifold-B_yLhOkb.wasm`, `assets/index-BFN6C43n.css`, and (for the first time checked at this granularity) `assets/worker-Bg8MHlYO.js`'s successor `assets/worker-Cf8drQ3e.js`, which rebuilt to the exact same hash as before this change — direct proof the geometry Worker's compiled output did not change at all.
+
+### Verification performed
+- `tsc --noEmit`: passes with no errors.
+- `vitest run`: **387 passed, 2 skipped, 0 failed** (376 carried over unchanged + 11 new, from `test/simplified-ui.test.ts`).
+- `vite build`: succeeds; inspected output confirms the 6 target groups' `<details class="group">` elements and the `#profileBox` panel's content are absent from the rendered `#params`/`#step-design` markup for all three shapes (the groups are genuinely not constructed at all, not CSS-hidden), while every other group (`panels`, `litho`, `frame`, `text`, `power`, and the shape/preset selectors) remains.
+
+See `GIFTORA_LITHOBOX_DEFAULT_SETTINGS_UI_CLEANUP_REPORT.md` in the main Giftora repository for the full investigation, default-value tables, and test evidence.
+
+## 2026-11-29 — Giftora final UI/UX cleanup and default Power Base
+
+Purpose: enable the Power Base accessory by default where geometrically applicable for the three retained shapes; remove the header's Lithobox logo/icon and the English-only language selector entirely; remove the "Show advanced settings" toggle; shorten the Pictures section's intro text; stop appending visible part-name text to the per-part STL-download buttons; and hide internal generation-timing/detail-resolution status text — all while preserving geometry, the geometry Worker, WASM, STL/3MF export, and every previously-approved cleanup.
+
+### Changed files
+- `src/shapes/panel/params.ts`, `src/shapes/cylinder/params.ts`, `src/shapes/polygon/params.ts` — the `powerBase` `ParamDef`'s `default` is overridden to `true` for each shape's own `power` group (box's own default, and the shared `powerGroup()` helper used by the unregistered arc/shade/sphere shapes, are untouched). The shape's own existing `visibleIf`/`when` conditions (e.g. panel's `lightBox(p) || lightStand(p)`) already correctly gate the Power Base off for lighting modes where it does not apply (e.g. panel's "plain"/"frame" modes) — confirmed by the rebuilt test suite, not assumed.
+- `src/main.ts` — removed the `#lang` dropdown's population/wiring/change-listener and the `langSel.value = ...` line in `translateStatic()` (language import dropped from the i18n import list); removed the `#advanced` toggle's change listener; stopped appending `partName(p.id)` as visible text on each `.part` button in the `#parts` list (kept as the button's `title`/`aria-label` instead); replaced the post-build/post-print-view `status.textContent` detail/timing strings with an empty string.
+- `index.html` — removed the entire `<header class="top">` (brand/logo, `#lang`); removed the `#advanced` checkbox+label from `.side-head`.
+- `src/i18n/locales/en.json` — `pictures.hint` shortened to "Add photos and choose one for each side. Adjust each photo's crop and tone separately." (the other 4 locale files' own translations of the old, longer text were left as-is — see the compliance note below).
+- `test/printlayout.test.ts`, `test/text-shapes.test.ts`, `test/power-shapes.test.ts`, `test/panel.test.ts`, `test/polygon.test.ts`, `test/no-cable.test.ts` — see "Test fixes" below.
+
+### Power Base default — investigated and reused, not reinvented
+`src/shapes/common/power.ts` is the existing, shared, already-tested Power Base geometry builder (battery tray, pillars, magnet/peg joints), already used by box and (via the shared `powerGroup()` helper) by the unregistered arc/shade/sphere shapes. This phase changes only the `default` value of the existing `powerBase` boolean `ParamDef` for panel/cylinder/polygon's own group — `src/shapes/common/power.ts` itself, the shared `powerGroup()` helper, and box's own default were **not** touched. The Power Base's physical geometry, STL part (`id: 'power'`), and 3MF export were already fully implemented and already covered by this project's existing test suite; this phase only changes which value customers start from. Confirmed genuinely applicable for each shape's own default lighting mode (panel: `lighting: 'box'`; cylinder: `lighting: 'base'`; polygon: unconditional, matching box) and confirmed genuinely NOT forced where inapplicable (panel's "plain"/"frame" modes correctly build with no Power Base part at all, even though the stored `powerBase` flag itself stays `true` — this is existing, pre-existing, unmodified shape-builder logic, not something this phase added).
+
+### Test fixes (caused by this change, fixed — not skipped or hidden)
+Enabling `powerBase` by default changes the default-built geometry for panel/cylinder/polygon (an extra, lower part is attached). Several existing tests constructed their own "default" or "plain" comparison build without an explicit `powerBase` override, and therefore silently inherited the new default, breaking assertions that were really about something else entirely:
+- `test/printlayout.test.ts` ("parts stand on the floor") — asserted every shape's assembled floor sits at `z = 0`exactly; now correctly allows the floor to sit below `z = 0` specifically when a `'power'` part is actually present in the build output (checked directly, not via the raw `powerBase` flag, since the flag can stay `true` while the shape correctly declines to attach the part for an inapplicable lighting mode).
+- `test/text-shapes.test.ts`, `test/power-shapes.test.ts`, `test/panel.test.ts`, `test/polygon.test.ts`, `test/no-cable.test.ts` — each pinned `powerBase: false` in the specific comparison build(s) whose actual subject (base-text styling, battery-tray cutouts in isolation, stand foot/holder fit, polygon body/lid part list, cable-hole volume) is unrelated to the Power Base feature, restoring each test's original, intended baseline.
+
+### Not changed
+- `src/shapes/common/power.ts`, the shared `powerGroup()` helper, `src/geometry/**`, `src/litho/**`, `src/export/**` — confirmed by identical SHA-256 hashes for `assets/manifold-B_yLhOkb.wasm` and `assets/index-BFN6C43n.css` before and after this phase.
+- `src/ui/panel.ts`'s `ParamPanel.setAdvanced()`/`showAdvanced` — untouched; simply never called now, so `showAdvanced` stays at its initial `false` (identical effect to the toggle always being off).
+- Internal translation machinery (`detectLanguage()`/`setLanguage()`/`t()`/`onLanguageChange()`) — untouched; only the manual `#lang` switcher UI and its own URL-rewriting side effect are gone.
+- `partName()`, `downloadStl()`, and the per-part STL-download buttons' click behaviour — untouched; only the visible text label was removed from each button (its name is still set as `title`/`aria-label`).
+- The 7 previously-hidden advanced sections (Clearances/Light/Base & lamp/Cable/Lid & closing/Printer/Slicer Profile) remain hidden exactly as the prior phase left them; `HIDDEN_GROUP_IDS` and `#profileBox`'s `hidden` attribute are unchanged by this phase.
+
+### A compliance note, not glossed over
+`pictures.hint`'s shortened English text was not mirrored into `de.json`/`es.json`/`fr.json`/`it.json` — those four files still contain a (now slightly outdated) translation of the original, longer sentence. This is a deliberate, stated scope decision, not an oversight: Giftora's embedding only ever serves this designer in English (the language selector that would have exposed the other four files to a user was itself removed in this same phase), and editing four other-language files' wording without native-language review risks introducing a mistranslation that nobody would notice. `test/i18n.test.ts`'s own parity check (key presence and placeholder-token matching across locales, not semantic content) continues to pass unaffected.
+
+### Verification performed
+- `tsc --noEmit`: passes with no errors.
+- `vitest run`: **387 passed, 2 skipped, 0 failed** — after 7 genuine, investigated, and fixed test regressions (not skipped) caused by the Power Base default change (see "Test fixes" above); identical pass count to the prior phase, confirming no net loss of coverage.
+- `vite build`: succeeds; output inspected directly and confirmed to contain zero occurrences of `id="lang"`, `class="logo"`, `<header class="top">`, or `id="advanced"` as live elements (only inside an explanatory HTML comment).
+- Protected-file hash check: `assets/manifold-B_yLhOkb.wasm` and `assets/index-BFN6C43n.css` — identical SHA-256 to every prior phase. The geometry Worker's compiled bundle hash **did** change this time (expected and correct: `src/shapes/panel/params.ts`/`cylinder/params.ts`/`polygon/params.ts`, which the Worker bundle includes, were genuinely edited for the Power Base default).
+
+See `GIFTORA_LITHOBOX_FINAL_UI_UX_CLEANUP_REPORT.md` in the main Giftora repository for the full investigation, every removed element, and complete test evidence.
+
+## 2026-11-29 — Giftora realistic desktop preview environment
+
+Purpose: surround the generated product in the 3D preview with a reusable, lightweight desktop backdrop (wooden table, monitor, keyboard, book stack), shared unchanged across all three shapes, while keeping it strictly a preview-only addition that can never reach STL/3MF export.
+
+### New file
+- `src/ui/deskEnvironment.ts` — builds the shared backdrop once from plain Three.js primitive geometry (boxes, planes, one `InstancedMesh` for the keyboard's keys) and simple `MeshStandardMaterial`s — no external 3D asset, no new npm dependency. Exposes `fit(modelWidth, groundZ)` to resize/reposition the table and props from the *current* product's own bounding box and floor height (never one hardcoded position/size for every shape), `setVisible()` (hidden during print view), `setLampGlow()` (a small warm point light that brightens when the lamp view is on), and `dispose()`.
+
+### Changed file
+- `src/ui/viewer.ts`:
+  - Imports and instantiates `createDeskEnvironment()` once in the `Viewer` constructor; its `.group` is added directly to `scene` — **never to `root`**, the group `setParts()` fills with the customer's actual product parts and the only group `frame()`/the double-click re-centre ray-cast ever measure.
+  - `placeGrid()` (already called on every `setParts()`) now also calls `environment.fit(...)`, passing the current model's bounding-box size and the same dynamically-computed floor height (`groundLevel(...)`) the existing floor grid already uses — the desk is repositioned and resized from the real geometry every time, using the exact same existing calculation, not a new hardcoded value per shape.
+  - `setPlates()` now also calls `environment.setVisible(!plates)`, hiding the desk during the flattened print/slicer-bed view exactly like the existing plain floor grid already does, and restoring it when leaving.
+  - `setLamp()` now also calls `environment.setLampGlow(on)`, alongside the existing lamp-view room-dimming behaviour it already had.
+  - The constructor now also sets `controls.autoRotate = true` (OrbitControls' own built-in slow turntable spin, not a custom animation loop) and permanently stops it on the controls' own `'start'` event (the first manual drag/zoom/pan) — manual rotate/zoom/pan themselves are entirely OrbitControls' own, unmodified behaviour.
+
+### Why export is unaffected — confirmed, not assumed
+Traced the actual STL/3MF export pipeline (`src/export/stl.ts`, `threemf.ts`, `bambu3mf.ts`, invoked from `src/geometry/worker.ts`'s `'export'`/`'export-dual'` message handling): it operates entirely on the `BuildResult`'s raw mesh buffers returned by the shape builders, and never reads `Viewer`, its `scene`, or anything in `src/ui/**`. `deskEnvironment.ts` is not imported by any file under `src/export/**` or `src/geometry/**`. The desk backdrop exists only inside the `Viewer` class's own Three.js `scene` for on-screen preview; there is no code path by which it could appear in an exported file.
+
+### Not changed
+- `src/geometry/**`, `src/litho/**`, `src/shapes/**`, `src/export/**` — confirmed untouched; the geometry Worker's own compiled bundle hash is **identical** before and after this phase (it does not import `viewer.ts` or `deskEnvironment.ts` at all).
+- `assets/manifold-B_yLhOkb.wasm`, `assets/index-BFN6C43n.css` — identical SHA-256 to every prior phase.
+- Camera framing (`frame()`), double-click re-centring (`focusAt()`), and every existing preview toggle (section/ghosts/showLamp/edges/lamp/printView) — all read exactly the same `root`/`views` data as before; the environment is additive and invisible to all of them.
+
+### Honesty on visual fidelity
+This delivers a genuine, working, reasonably composed low-poly desk scene (table, monitor with a faintly lit screen, a 60-key instanced keyboard, a 3-book stack, a soft backdrop plane, and a warm accent light) built from primitive geometry for performance and licensing simplicity — it is not photorealistic "premium product photography" rendering (no textures, no physically-based environment maps, no real shadow-catcher setup beyond the renderer's existing lights). The composition's exact proportions (table size, prop spacing) are a reasonable first pass, not pixel-tuned, and are easy to adjust further in `deskEnvironment.ts`'s own constants if a different balance is wanted after a visual review.
+
+### Verification performed
+- `tsc --noEmit`: passes with no errors.
+- `vitest run`: 387 passed, 2 skipped, 0 failed — identical to the prior phase (no test exercises `viewer.ts`, which requires a real WebGL context this headless suite does not provide; this is pre-existing, not something this phase changed).
+- `vite build`: succeeds; the geometry Worker's compiled bundle filename/hash is unchanged from the prior phase, directly confirming it does not bundle the new viewer/environment code.
+
+See `GIFTORA_LITHOBOX_REALISTIC_DESKTOP_ENVIRONMENT_REPORT.md` in the main Giftora repository for the full architecture, positioning math, and test evidence.
+
+## 2026-11-29 — Giftora desktop workspace: exact approved layout + widened camera framing
+
+Purpose: rearrange the desk environment added in the previous dated entry to match an explicitly approved top-view layout — product in a left display zone, monitor back-centre of the tabletop, books upper-right, keyboard lower-right/front-right — and widen the camera's framing so the (now much wider) desk is not clipped, without moving the camera's target off the product.
+
+### Changed files
+- `src/ui/deskEnvironment.ts` — rewrote `fit()`'s positioning math entirely. The product's own position is never touched (it is not this module's to move); instead the tabletop's own width/centre, and every prop's position, are computed relative to a fixed product zone centred on world x = 0 (left side of the table) and a right-hand column (books above, keyboard below) sized and offset from the same product-width measurement, with the monitor centred on the table's own (now off-centre) width. Added `getFurnitureBounds()`, returning the world-space bounding box of the table/monitor/keyboard/books only (not the backdrop plane or the light), for the camera-framing change below.
+- `src/ui/viewer.ts` — `frame()` now also considers `environment.getFurnitureBounds()` when computing how far back the camera should sit, so the wider desk is not clipped; the orbit target (`centre`) is still taken only from the product's own bounding box, so the camera's focus/pivot never drifts toward the furniture. Reordered `setParts()`'s own sequence so `placeGrid()` (which fits the environment to the current model) runs before `frame()`, so the very first model shown is already framed against the correctly-sized desk, not a stale default.
+
+### Not changed
+- The product's own geometry, position, or build logic — confirmed untouched; the layout change only repositions environment props relative to the product's existing, unmodified position.
+- `src/geometry/**`, `src/litho/**`, `src/shapes/**`, `src/export/**` — confirmed unaffected; the geometry Worker's compiled bundle hash is identical before and after this entry.
+- `assets/manifold-B_yLhOkb.wasm`, `assets/index-BFN6C43n.css` — identical SHA-256 to every prior phase.
+
+### Verification performed
+- `tsc --noEmit`: passes with no errors.
+- `vitest run`: 387 passed, 2 skipped, 0 failed — unchanged (no existing test exercises `viewer.ts`/`deskEnvironment.ts`, which require a real WebGL context).
+- `vite build`: succeeds; the geometry Worker's bundle filename/hash is unchanged from the prior entry.
+
+See `GIFTORA_LITHOBOX_DESKTOP_WORKSPACE_IMPLEMENTATION_REPORT.md` in the main Giftora repository for the exact placement math and remaining browser verification.
+
+## 2026-11-29 — Giftora camera-framing fix: closer, more prominent desktop environment
+
+Purpose: fix the preview showing the complete desktop environment too far away and too small, with excessive empty space — a camera-framing bug in the previous entry's own widened-framing logic, not a new feature.
+
+### Root cause, found by re-reading the prior entry's own code
+`frame()`'s previous fix measured its framing radius as the distance from the *product's own, off-centre* bounding-box centre out to the desk furniture's farthest corners. For a box that is wide and off-centre relative to that measurement point, that distance is far larger than the box's own true bounding-sphere radius — so the camera backed up much further than the scene actually needed, which is exactly why everything rendered distant and small with a lot of empty margin.
+
+### Changed file
+- `src/ui/viewer.ts` — `frame()` now computes the union of the product's bounding box and the desk environment's furniture bounds (when shown), and fits the camera to **that union box's own centre and size** (a standard bounding-sphere fit), instead of measuring from the product's own centre out to the desk's far corners. The orbit target also moves to this union centre (previously pinned to the product alone) — the whole visible workspace is now what the camera frames and orbits around, matching the approved top-view composition's own intent of showing product + desk as one balanced scene. The fit margin was also tightened from `×1.1` to `×1.04`, since the environment's own flat surfaces already leave some breathing room, matching the request for a close, prominent result without clipping.
+
+### Not changed
+- The approved object arrangement (monitor back-centre, product left-zone, books upper-right, keyboard lower-right/front-right) from the immediately prior entry — untouched.
+- Manual rotate/zoom/pan (`OrbitControls`) — entirely unmodified; `frame()` only runs once per new model (or on an explicit "frame"/re-centre request), never on every render frame, so this does not reset the camera while a customer is interacting.
+- `src/geometry/**`, `src/litho/**`, `src/shapes/**`, `src/export/**` — confirmed unaffected; the geometry Worker's compiled bundle hash is identical before and after this entry.
+- `assets/manifold-B_yLhOkb.wasm`, `assets/index-BFN6C43n.css` — identical SHA-256 to every prior phase.
+
+### Verification performed
+- `tsc --noEmit`: passes with no errors.
+- `vitest run`: 387 passed, 2 skipped, 0 failed — unchanged.
+- `vite build`: succeeds; the geometry Worker's bundle filename/hash is unchanged from the prior entry.
+
+See `GIFTORA_LITHOBOX_CAMERA_FRAMING_FIX_REPORT.md` in the main Giftora repository for the full before/after math and remaining browser verification.
+
+## 2026-11-30 — Giftora camera-framing fix #2: corner-based perspective fit, not a bounding sphere
+
+Purpose: the previous entry's union-bounding-sphere camera fit was still not close/prominent enough — this entry replaces the sphere fit with an exact, 8-corner perspective fit against this viewer's one fixed camera angle.
+
+### Root cause of the previous fit still being too distant
+A bounding-sphere fit (`size.length()/2`, used by both this project's first and second framing attempts) sizes the camera distance for a sphere that would fit the box from *any* viewing angle. This viewer only ever looks from one fixed direction. The desk scene is a wide, shallow box (far wider in X than tall in Y); a sphere built from its full diagonal is substantially bigger than what one fixed camera angle actually needs — confirmed numerically, not just asserted: for a representative 800×100×300mm desk-scene box at this viewer's own FOV/aspect, the sphere fit requires a camera distance of ~1488mm, while the corner-based fit below requires only ~983mm for the same box — about 34% closer.
+
+### Changed file
+- `src/ui/viewer.ts` — `frame()` no longer computes a sphere radius at all. It now builds the camera's actual fixed view basis (`forward`/`right`/`up`, derived from the same `(0.9, -1.3, 0.42)` direction vector already used for camera placement, with this app's Z-up `worldUp`), projects each of the union box's 8 corners into that basis, and for each corner solves the minimum camera distance that keeps it inside both the horizontal and vertical half-FOV (`|lateral offset| / tan(halfFOV) − depth offset`). The largest requirement across all 8 corners is the distance used, with one small, fixed `×1.06` safety margin (not an arbitrary cut). This is an exact fit for this specific, fixed camera angle, not a shape-agnostic approximation.
+
+### Not changed
+- The approved object arrangement and camera direction/angle themselves — unchanged; only the *distance* calculation changed.
+- `OrbitControls` — untouched; `frame()` still only runs once per new model or on an explicit re-centre request.
+- `src/geometry/**`, `src/litho/**`, `src/shapes/**`, `src/export/**`, `src/ui/deskEnvironment.ts` — confirmed untouched; the geometry Worker's compiled bundle hash is identical before and after this entry.
+- `assets/manifold-B_yLhOkb.wasm`, `assets/index-BFN6C43n.css` — identical SHA-256 to every prior phase.
+
+### Verification performed
+- A standalone numeric check (not a browser render) confirmed the new fit produces a materially smaller camera distance than the old sphere fit for a representative desk-scene box, as quoted above.
+- `tsc --noEmit`: passes with no errors.
+- `vitest run`: 387 passed, 2 skipped, 0 failed — unchanged.
+- `vite build`: succeeds; the geometry Worker's bundle filename/hash is unchanged.
+- **Not performed: an actual rendered-browser visual check.** No dev server was started in this pass; the acceptance criterion ("looks close, large and prominent") requires your own visual confirmation, not just this numeric/build evidence.
+
+See `GIFTORA_LITHOBOX_CAMERA_FRAMING_FIX_2_REPORT.md` in the main Giftora repository for the full derivation and outstanding browser verification.
+
+## 2026-11-30 — Giftora camera-framing fix #3 (tighter margin) + product-only rotation
+
+Purpose: tighten the camera-framing margin as far as the exact-fit calculation safely allows, and change what a left-button drag does — instead of orbiting the camera (which visually swings the whole scene, environment included), it now spins only the product, while the desktop environment and the camera's own fixed three-quarter angle stay stationary.
+
+### Camera distance — why ×0.90/×0.85 were not applied directly
+The requested test sequence (try ×0.90 on the final distance, then ×0.85) was evaluated against the actual formula, not applied blindly: the prior entry's 8-corner fit already computes the *exact* minimum distance that keeps every corner inside the real field of view, plus a small ×1.06 safety margin. Multiplying that already-exact distance by 0.90 or 0.85 would put the result **below 100% of the exact requirement**, which mathematically clips whichever corner was the binding one — the opposite of the task's own stated condition ("if the product and workspace remain fully visible without clipping"). Instead, the only place that can safely shrink — the margin layered on top of the exact fit — was reduced from ×1.06 to **×1.02**, the tightest this calculation allows while still leaving a small allowance for floating-point rounding across the 8-corner comparisons.
+
+### Product-only rotation — implementation
+- `src/ui/viewer.ts`'s constructor: `OrbitControls`' `LEFT: ROTATE` mapping is kept (so a drag's *vertical* component still tilts the camera via OrbitControls' own polar-angle handling — "sensible vertical viewing"), but its azimuth (horizontal orbiting) is frozen immediately after every `frame()`/re-centre by setting `minAzimuthAngle === maxAzimuthAngle` to the camera's own current azimuth (read via OrbitControls' own public `getAzimuthalAngle()`). A dedicated `pointerdown`/`pointermove`/`pointerup` handler added alongside OrbitControls (not replacing it) tracks a left-button drag's horizontal pixel delta and spins `root` — the product's own group, added directly to `scene`, never the desk environment's group or the camera — around its own vertical (Z) axis. Zoom (mouse wheel) and pan (middle/right-drag) are entirely OrbitControls' own, unmodified behaviour.
+- A small idle auto-spin (replacing the previous entry's camera-based `autoRotate`, which this change makes a no-op since azimuth is now frozen) rotates the product slowly until the first drag, exactly as the previous entry's camera auto-rotate did, just applied to the product instead.
+- Product rotation state (`spin`) is **preserved**, not reset, across shape switches and parameter rebuilds (`setParts()` does not touch it) — chosen because `Viewer.setParts()` has no way to distinguish "the customer picked a different shape" from "the customer nudged a slider," and resetting on every rebuild would snap a mid-rotation view back to 0° on every minor edit, which is worse than simply preserving the current view consistently.
+- Rotation pivot: `root`'s own local origin — the same world-origin-centred assumption this project's desk-environment phases have already relied on for the product's position (documented, not re-derived, in both of those phases' own reports).
+
+### Not changed
+- The approved desk-environment arrangement, the desk's own furniture objects, and STL/3MF export — untouched; `root`'s rotation is a Three.js `Group.rotation` transform used only for on-screen rendering, never read by the export pipeline (which operates on the Worker's own raw mesh buffers, independent of anything in the Three.js scene, as established in two prior phases).
+- `src/geometry/**`, `src/litho/**`, `src/shapes/**`, `src/export/**`, `src/ui/deskEnvironment.ts` — confirmed untouched; the geometry Worker's compiled bundle hash is identical before and after this entry.
+- `assets/manifold-B_yLhOkb.wasm`, `assets/index-BFN6C43n.css` — identical SHA-256 to every prior phase.
+
+### Verification performed
+- `tsc --noEmit`: passes with no errors.
+- `vitest run`: 387 passed, 2 skipped, 0 failed — unchanged.
+- `vite build`: succeeds; the geometry Worker's bundle filename/hash is unchanged.
+- **Not performed: an actual rendered-browser check of the rotation feel, the frozen environment, or the tighter framing.** No dev server was started in this pass.
+
+See `GIFTORA_LITHOBOX_CAMERA_FRAMING_FIX_3_REPORT.md` in the main Giftora repository for the full derivation and outstanding browser verification.
+
+## 2026-11-30 — Revert product-only rotation; camera-framing fix #4 (margin → ×1.00)
+
+Purpose: at your explicit request, fully revert the immediately prior entry's custom product-only-rotation scheme back to the original, unmodified OrbitControls-based rotation (the camera itself orbits the whole scene on drag, exactly as before that attempt), and separately reduce the camera-framing safety margin further, from ×1.02 to ×1.00 (the exact 8-corner fit, no added margin).
+
+### Changed file
+- `src/ui/viewer.ts`:
+  - Constructor: removed the pointer-based product-rotation handlers, the `minPolarAngle`/`maxPolarAngle` restriction, and all related private fields (`spin`, `autoSpin`, `dragging`, `lastPointerX`) and module constants (`ROTATE_RADIANS_PER_PIXEL`, `AUTO_SPIN_RADIANS_PER_FRAME`). Restored the original `controls.autoRotate`/`autoRotateSpeed`/`'start'`-listener turntable behaviour exactly as it was before that attempt.
+  - Render loop: restored to its original two lines (`controls.update()` + render) — removed the idle auto-spin call.
+  - Removed the `spinProduct()` method entirely.
+  - `frame()`: removed the post-positioning azimuth lock (`minAzimuthAngle`/`maxAzimuthAngle`/`getAzimuthalAngle()`) entirely — the camera's horizontal orbit is no longer frozen; `OrbitControls`' own `LEFT: ROTATE` mapping now orbits the camera around the whole scene exactly as it always did before the reverted attempt.
+  - `frame()`'s fit margin reduced from `×1.02` to **`×1.00`** — the exact 8-corner-fit distance, with no margin at all. The 8-corner fit itself is an exact closed-form solution (not an approximation needing geometric slack); the only reason for any margin at all was floating-point rounding across the 8 corner comparisons, which is many orders of magnitude smaller than even 2% at millimetre scale.
+
+### Not changed
+- The approved desk-environment arrangement — untouched.
+- `src/geometry/**`, `src/litho/**`, `src/shapes/**`, `src/export/**`, `src/ui/deskEnvironment.ts` — confirmed untouched; the geometry Worker's compiled bundle hash is identical before and after this entry.
+- `assets/manifold-B_yLhOkb.wasm`, `assets/index-BFN6C43n.css` — identical SHA-256 to every prior phase.
+
+### Verification performed
+- `tsc --noEmit`: passes with no errors.
+- `vitest run`: 387 passed, 2 skipped, 0 failed — unchanged.
+- `vite build`: succeeds; the geometry Worker's bundle filename/hash is unchanged.
+- **Not performed: an actual rendered-browser check.** No dev server was started in this pass.
+
+See `GIFTORA_LITHOBOX_CAMERA_FRAMING_FIX_4_REPORT.md` in the main Giftora repository for the full before/after and outstanding browser verification.
+
+## 2026-11-30 — Giftora camera-framing fix #5: explicit 0.50 target, with a product-visibility floor
+
+Purpose: make the preview substantially closer by targeting exactly 50% of the full-scene (product + desk environment) exact-fit distance, deliberately allowing the desk environment's outer edges to crop, while guaranteeing the product itself is never clipped.
+
+### Changed file
+- `src/ui/viewer.ts`:
+  - Pulled the 8-corner exact-fit calculation out of `frame()` into a standalone `exactFitDistance(box, centre, camera)` function and a shared `CAMERA_VIEW_DIR` constant, so it can be applied to two different boxes.
+  - `frame()` now computes **two** distances: `sceneDist = exactFitDistance(sceneBox, centre, camera) × 0.50` (the requested target, applied to the full product+environment bounds) and `productDist = exactFitDistance(productBoxOnly, centre, camera) × 1.01` (an independent exact fit using only the product's own bounds, with a tiny float-rounding margin). The camera distance actually used is `max(sceneDist, productDist, 1)`.
+  - This does not "silently change the 0.50 target" — the 0.50 multiplier is applied exactly as requested to the full-scene fit; the product-only floor only raises the result on builds where that 0.50 distance would otherwise put the product itself (not just the desk) outside the frame, which is exactly the one case the task asked to be protected against.
+
+### Verified numerically (not a browser render)
+A representative scene (product ≈150×150×200mm, full scene ≈860×100×300mm bounding box) was run through both formulas via `vite-node`: the full-scene 0.50 target came out to ≈496mm, while the product-only floor needed only ≈480mm for the same geometry — the requested 0.50 target is used directly in this representative case, with the floor acting only as a backstop.
+
+### Not changed
+- The approved desk-environment arrangement, OrbitControls (rotation/zoom/pan/auto-rotate, restored to original in the immediately prior entry) — untouched.
+- `src/geometry/**`, `src/litho/**`, `src/shapes/**`, `src/export/**`, `src/ui/deskEnvironment.ts` — confirmed untouched; the geometry Worker's compiled bundle hash is identical before and after this entry.
+- `assets/manifold-B_yLhOkb.wasm`, `assets/index-BFN6C43n.css` — identical SHA-256 to every prior phase.
+
+### Verification performed
+- Numeric check: see above.
+- `tsc --noEmit`: passes with no errors.
+- `vitest run`: 387 passed, 2 skipped, 0 failed — unchanged.
+- `vite build`: succeeds; the geometry Worker's bundle filename/hash is unchanged.
+- **Not performed: an actual rendered-browser check of how much of the desk environment is cropped, or confirmation the product's top/bottom are fully visible in practice.** No dev server was started in this pass.
+
+See `GIFTORA_LITHOBOX_CAMERA_FRAMING_FIX_5_REPORT.md` in the main Giftora repository for the full derivation and outstanding browser verification.
+
+## 2026-11-30 — AGPL source-accessibility corrections ahead of the GitHub push
+
+Purpose: a read-only compliance audit, performed before committing this work to Git, found three real gaps and this entry documents fixing them.
+
+1. **This file and the preserved upstream README were renamed** from `MODIFICATIONS.md`/`README-UPSTREAM.md` to `MODIFICATIONS.txt`/`README-UPSTREAM.txt` (content, dates, and history unchanged) to satisfy a project-wide "no standalone `.md` files in Git" rule for the Giftora repository this is distributed from. Every in-app reference to the old filenames (the designer's own compliance link, and this file's own cross-references inside `index.html`'s/`main.ts`'s source comments) was updated to match.
+2. **The corresponding-source archive (`lithobox-creator-source.zip`) now includes a copy of this file at its root**, alongside the already-present `LICENSE` and upstream `README.md` — so a user who downloads only the zip (not the whole `public/lithobox-creator/` directory) can still see that the source is modified, when, and how, without needing a separate file alongside the archive.
+3. **A small, reachable "Source & Licence" link was restored** in the Giftora-owned designer header (`LithoboxCreator.jsx`), pointing at the existing `/open-source/lithobox-creator` page — that page (with the licence text, upstream GitHub link, this file, and the source-zip download) had been fully built but was unreachable from anywhere in the app since an earlier UI-cleanup phase removed its only link. The link is deliberately minimal: small text, no banner, no restored toolbar controls.
+
+None of this touched any geometry, Worker, WASM, export, or UI-functionality code — only filenames, a handful of comment references to those filenames, and one small added link in a Giftora-owned (not licensed-distribution) file.

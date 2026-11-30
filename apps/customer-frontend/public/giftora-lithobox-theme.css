@@ -1,0 +1,268 @@
+/*
+ * Giftora-owned runtime theme override for the embedded Lithobox Creator
+ * iframe (public/lithobox-creator/). This file is NOT part of the licensed
+ * Lithobox distribution — it lives outside public/lithobox-creator/ and is
+ * injected into the iframe's own document at runtime, after it loads, by
+ * apps/customer-frontend/src/features/lithoboxEmbed/pages/LithoboxCreator.jsx.
+ *
+ * It overrides only the 9 CSS custom properties Lithobox's own stylesheet
+ * (public/lithobox-creator/assets/index-*.css) defines on :root, plus rules
+ * targeting its existing, stable, semantic class names and the existing
+ * `.layout` CSS grid (340px side panel / 1fr stage, unchanged structure —
+ * only a wider side-panel column at large desktop widths is added below, via
+ * a media query, as a pure CSS override of the grid-template-columns value
+ * Lithobox's own stylesheet already sets). It does not add, remove, or
+ * restructure any control, and it does not touch the ~760px mobile
+ * breakpoint Lithobox's own stylesheet already defines. See
+ * GIFTORA_LITHOBOX_PREVIEW_WORKSPACE_UI_UX_REPORT.md for the full rationale.
+ *
+ * No file under public/lithobox-creator/ is modified by this stylesheet.
+ */
+
+:root {
+  /* Giftora "Industrial Obsidian" tokens, mapped onto Lithobox's own 9 theme variables */
+  --bg: #000000;
+  --panel: #0D0D0D;
+  --fg: #FFFFFF;
+  --muted: #8A8A8A;
+  --line: #262626;
+  --accent: #D9AE4E;
+  --accent-fg: #000000;
+  --warn: #b3321f;
+  --stage: #141414;
+  color-scheme: dark;
+}
+
+body {
+  font-family: "Inter", system-ui, "Segoe UI", sans-serif;
+}
+
+/* ------------------------------------------------------------------ header */
+.top {
+  padding: 12px 20px;
+}
+.brand {
+  font-family: "Space Grotesk", system-ui, sans-serif;
+  letter-spacing: 0.01em;
+}
+.version {
+  border-radius: 999px;
+}
+
+/* ------------------------------------------------------------------ buttons, inputs, selects */
+.btn {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 13px;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+.btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.btn.primary {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-color: var(--accent);
+  font-weight: 650;
+}
+.btn.primary:hover {
+  background: var(--accent-fg);
+  color: var(--accent);
+  filter: none;
+}
+.link {
+  font-weight: 600;
+}
+.link:hover {
+  color: color-mix(in srgb, var(--accent) 80%, white);
+}
+select,
+input[type="text"],
+input[type="number"],
+input[type="email"],
+textarea {
+  border: 1px solid var(--line) !important;
+  border-radius: 6px !important;
+  background: var(--bg) !important;
+  transition: border-color 0.15s ease;
+}
+select:hover,
+input:hover,
+textarea:hover {
+  border-color: color-mix(in srgb, var(--line) 50%, var(--accent)) !important;
+}
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+input[type="range"] {
+  accent-color: var(--accent);
+}
+input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+
+/* ------------------------------------------------------------------ side panel: organised, compact groups */
+.side {
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  padding: 10px 16px 24px;
+}
+.steps {
+  background: var(--panel);
+  padding-bottom: 12px;
+}
+.steps .step {
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.steps .step[aria-selected="true"] {
+  color: var(--accent);
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.side-head {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+  margin-bottom: 4px;
+}
+
+/* each settings section: a flatter, lower-contrast card than the upstream default, so a long
+   list of groups scans quickly instead of reading as a stack of bulky boxes */
+details.group {
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 14px;
+  margin: 0 0 8px;
+}
+details.group[open] {
+  background: color-mix(in srgb, var(--panel) 60%, var(--bg));
+}
+details.group > summary {
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 10px 0;
+}
+details.group[open] > summary {
+  color: var(--fg);
+}
+details.group > summary::after {
+  color: var(--muted);
+}
+
+/* compact, readable rows inside each group */
+.plabel {
+  font-size: 13px;
+  font-weight: 500;
+}
+.pic-slider,
+.pnum {
+  font-size: 12.5px;
+}
+
+/* ------------------------------------------------------------------ the 3D preview: the main visual focus */
+.stage {
+  background:
+    radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--panel) 55%, var(--stage)) 0%, var(--stage) 72%);
+  border-left: 1px solid var(--line);
+}
+.stage #viewport {
+  margin: 14px 14px 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--stage);
+  box-shadow: inset 0 0 0 1px var(--line), 0 12px 32px -16px rgba(0, 0, 0, 0.6);
+}
+/* a rendered-yet (empty) viewport before anything has built shows the same clean container,
+   not a stark edge-to-edge canvas */
+.no-webgl {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  margin: 14px;
+}
+
+/* preview toolbar: one aligned, evenly spaced pill row, top-right of the viewport, not stuck to
+   its very edge */
+.viewbar {
+  top: 14px;
+  right: 14px;
+  left: auto;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.viewbar > * {
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 550;
+  backdrop-filter: blur(6px);
+}
+/* a checked toggle reads as the active control: accent border + tint, not just a ticked box */
+.viewbar label:has(input:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel));
+  color: var(--fg);
+}
+.viewbar label:not(:has(input:checked)) {
+  color: var(--muted);
+}
+.viewbar input[type="range"] {
+  width: 96px;
+}
+
+/* a build/export in progress: a clearly visible accent pulse, not a quiet grey dot */
+body.busy .status::before {
+  background: var(--accent);
+  width: 9px;
+  height: 9px;
+}
+
+/* ------------------------------------------------------------------ export bar */
+.outbar {
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  padding: 12px 16px;
+}
+.exports .btn.primary {
+  font-weight: 650;
+  padding: 8px 18px;
+}
+.part {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 999px;
+  transition: border-color 0.15s ease;
+}
+.part:hover {
+  border-color: var(--accent);
+}
+.sw {
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* ------------------------------------------------------------------ dialogs kept in the markup */
+.about-text,
+dialog.changes {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+
+/* ------------------------------------------------------------------ desktop: a touch more breathing room
+   for the settings column on large screens, without altering Lithobox's own ~760px mobile
+   breakpoint or its JS-driven fold/splitter behaviour at all */
+@media (min-width: 1280px) {
+  .layout {
+    grid-template-columns: 380px 1fr;
+  }
+}
