@@ -56,56 +56,6 @@ export default function ResultsPanel({ shape, status, progress, result, error, p
       ) : null}
 
       <div className="mt-4 border-t border-line pt-4">
-        <SectionTitle>3D check</SectionTitle>
-        {parts.length === 0 ? (
-          <p className="text-[12.5px] text-muted">The 3D check runs once your lamp is built.</p>
-        ) : (() => {
-          const s = STATUS_TEXT[worstStatus(parts)] ?? { text: 'Unknown', className: 'text-muted' }
-          return <p className={`text-[13px] font-semibold ${s.className}`}>{s.text}</p>
-        })()}
-      </div>
-
-      <div className="mt-4 border-t border-line pt-4">
-        <SectionTitle>Download</SectionTitle>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={download.onStl}
-            disabled={!downloadActive}
-            title={download.enabled ? undefined : download.reason}
-            className={`${baseButton} ${downloadActive ? 'border-accent bg-surface text-accent hover:bg-accent/10' : 'cursor-not-allowed border-line bg-alt text-muted opacity-70'}`}
-          >
-            {download.busy === 'stl' ? 'Building…' : 'Download STL'}
-          </button>
-          <button
-            type="button"
-            onClick={download.on3mf}
-            disabled={!downloadActive}
-            title={download.enabled ? undefined : download.reason}
-            className={`${baseButton} ${downloadActive ? 'border-accent bg-surface text-accent hover:bg-accent/10' : 'cursor-not-allowed border-line bg-alt text-muted opacity-70'}`}
-          >
-            {download.busy === '3mf' ? 'Building…' : 'Download 3MF'}
-          </button>
-        </div>
-        {downloadBusy ? (
-          <p className="mt-2 text-[12px] text-muted" role="status">
-            Building the full-detail file… {Math.round((download.progress || 0) * 100)}%
-          </p>
-        ) : null}
-        {!download.enabled && download.reason ? <p className="mt-2 text-[11.5px] text-muted">{download.reason}</p> : null}
-        {download.message ? (
-          <p className="mt-2 rounded-control bg-alt px-3 py-2 text-[12px] text-ink" role="status">
-            {download.message}
-          </p>
-        ) : null}
-        {download.error ? (
-          <p className="mt-2 rounded-control bg-[#fbe6e2] px-3 py-2 text-[12px] font-medium text-danger" role="alert">
-            {download.error}
-          </p>
-        ) : null}
-      </div>
-
-      <div className="mt-4 border-t border-line pt-4">
         <SectionTitle>Order</SectionTitle>
         <div className="flex flex-wrap items-end gap-4">
           <QuantitySelector value={order.quantity} onChange={order.onQuantity} />

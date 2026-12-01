@@ -198,11 +198,8 @@ export const QRStandViewer = forwardRef<QRStandViewerHandle, QRStandViewerProps>
   }, [cameraPreset]);
 
   return (
-    <div className="relative w-full h-[520px] rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 shadow-xl">
+    <div className="relative w-full aspect-[4/3] max-h-[540px] min-h-[220px] rounded-card overflow-hidden bg-surface border border-line shadow-xl">
       <div ref={containerRef} className="w-full h-full" />
-      <div className="absolute top-4 left-4 bg-slate-950/80 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-700/60 text-xs font-mono text-slate-300 pointer-events-none">
-        Triangles: {partsRef.current?.triangleCount.toLocaleString() ?? '...'} | Mode: {design.printingMode.toUpperCase()}
-      </div>
     </div>
   );
 });

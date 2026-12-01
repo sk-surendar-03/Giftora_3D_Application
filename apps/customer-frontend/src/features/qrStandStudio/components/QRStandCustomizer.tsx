@@ -79,6 +79,12 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
       templateId,
       name: tpl.name,
       dimensions: { ...tpl.defaultDimensions },
+      qrCodes: design.qrCodes.map((q, idx) =>
+        idx === 0 ? { ...q, sizeMm: tpl.defaultQrSizeMm, positionY: tpl.defaultQrPosY } : q
+      ),
+      texts: design.texts.map((t) =>
+        t.id === 'headline-text' ? { ...t, yMm: tpl.defaultTextPosY } : t
+      ),
       updatedAt: Date.now(),
     });
   };
@@ -100,46 +106,14 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-6 p-6 bg-slate-900/90 backdrop-blur-xl rounded-2xl border border-slate-800 text-slate-100 shadow-2xl">
-      {/* Camera & Viewport Bar */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-        <div className="flex items-center gap-2">
-          <span className="text-xs uppercase tracking-wider text-slate-400 font-semibold">Camera View:</span>
-          {(['iso', 'front', 'side', 'top', 'back'] as CameraPreset[]).map((cam) => (
-            <button
-              key={cam}
-              type="button"
-              onClick={() => onCameraChange(cam)}
-              className={`px-2.5 py-1 text-xs rounded-md font-medium transition-all ${
-                cameraPreset === cam
-                  ? 'bg-amber-500 text-slate-950 shadow-md font-bold'
-                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-              }`}
-            >
-              {cam.toUpperCase()}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={onWireframeToggle}
-          className={`px-3 py-1 text-xs rounded-md border font-medium transition-all ${
-            wireframe
-              ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300'
-              : 'border-slate-700 text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          {wireframe ? 'Wireframe ON' : 'Solid Mesh'}
-        </button>
-      </div>
-
+    <div className="divide-y divide-line rounded-card border border-line bg-surface text-ink shadow-sm overflow-hidden">
       {/* Template Archetype Selector */}
-      <div className="flex flex-col gap-2">
-        <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">Stand Archetype</label>
+      <div className="px-5 py-4 flex flex-col gap-2">
+        <label className="text-[12px] font-bold tracking-[0.14em] text-accent uppercase">Stand Archetype</label>
         <select
           value={design.templateId}
           onChange={(e) => updateTemplate(e.target.value as TemplateId)}
-          className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-500"
+          className="rounded-control border border-line bg-surface px-3 py-2 text-sm text-ink focus:outline-none focus:border-accent"
         >
           {TEMPLATES.map((t) => (
             <option key={t.id} value={t.id}>
@@ -150,8 +124,8 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
       </div>
 
       {/* Printing Mode */}
-      <div className="flex flex-col gap-2">
-        <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">3D Printing Mode</label>
+      <div className="px-5 py-4 flex flex-col gap-2">
+        <label className="text-[12px] font-bold tracking-[0.14em] text-accent uppercase">3D Printing Mode</label>
         <div className="grid grid-cols-3 gap-2">
           {(
             [
@@ -164,14 +138,14 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
               key={m.id}
               type="button"
               onClick={() => updatePrintingMode(m.id)}
-              className={`flex flex-col items-center justify-center p-2.5 rounded-lg border text-xs text-center transition-all ${
+              className={`flex flex-col items-center justify-center p-2.5 rounded-control border text-xs text-center transition-all ${
                 design.printingMode === m.id
-                  ? 'border-amber-500 bg-amber-500/10 text-amber-300 font-semibold'
-                  : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700'
+                  ? 'border-accent bg-accent/10 text-accent font-semibold'
+                  : 'border-line bg-alt text-muted hover:border-soft'
               }`}
             >
               <span>{m.label}</span>
-              <span className="text-[10px] text-slate-500">{m.desc}</span>
+              <span className="text-[10px] text-muted">{m.desc}</span>
             </button>
           ))}
         </div>
@@ -179,13 +153,13 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
 
       {/* QR Content & Payload Type */}
       {primaryQr && (
-        <div className="flex flex-col gap-3 p-4 bg-slate-950/70 rounded-xl border border-slate-800">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">QR Code Content</span>
+        <div className="px-5 py-4 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[12px] font-bold tracking-[0.14em] text-accent uppercase">QR Code Content</span>
             <select
               value={primaryQr.type}
               onChange={(e) => updateQrConfig({ type: e.target.value as QRType })}
-              className="bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-xs text-slate-200"
+              className="rounded-control border border-line bg-surface px-2 py-1 text-xs text-ink focus:outline-none focus:border-accent"
             >
               <option value="url">Website URL</option>
               <option value="upi">UPI Digital Payment</option>
@@ -207,7 +181,7 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
               placeholder="https://yourwebsite.com"
               value={primaryQr.fields.url}
               onChange={(e) => updateQrFields({ url: e.target.value })}
-              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100"
+              className="w-full rounded-control border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
             />
           )}
 
@@ -218,7 +192,7 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
                 placeholder="Merchant VPA (e.g. merchant@okaxis)"
                 value={primaryQr.fields.upiVpa}
                 onChange={(e) => updateQrFields({ upiVpa: e.target.value })}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-control border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
               />
               <div className="grid grid-cols-2 gap-2">
                 <input
@@ -226,14 +200,14 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
                   placeholder="Payee Name"
                   value={primaryQr.fields.upiName}
                   onChange={(e) => updateQrFields({ upiName: e.target.value })}
-                  className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100"
+                  className="rounded-control border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                 />
                 <input
                   type="number"
                   placeholder="Optional Amount (INR)"
                   value={primaryQr.fields.upiAmount}
                   onChange={(e) => updateQrFields({ upiAmount: e.target.value })}
-                  className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100"
+                  className="rounded-control border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                 />
               </div>
             </div>
@@ -246,14 +220,14 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
                 placeholder="Network Name (SSID)"
                 value={primaryQr.fields.wifiSsid}
                 onChange={(e) => updateQrFields({ wifiSsid: e.target.value })}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-control border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
               />
               <input
                 type="text"
                 placeholder="Password"
                 value={primaryQr.fields.wifiPassword}
                 onChange={(e) => updateQrFields({ wifiPassword: e.target.value })}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-control border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
               />
             </div>
           )}
@@ -265,14 +239,14 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
                 placeholder="WhatsApp Phone with country code (+91...)"
                 value={primaryQr.fields.whatsappPhone}
                 onChange={(e) => updateQrFields({ whatsappPhone: e.target.value })}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-control border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
               />
               <input
                 type="text"
                 placeholder="Pre-filled greeting message"
                 value={primaryQr.fields.whatsappMessage}
                 onChange={(e) => updateQrFields({ whatsappMessage: e.target.value })}
-                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100"
+                className="w-full rounded-control border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
               />
             </div>
           )}
@@ -283,7 +257,7 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
               placeholder="@handle or full URL"
               value={primaryQr.fields.instagramHandle}
               onChange={(e) => updateQrFields({ instagramHandle: e.target.value })}
-              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100"
+              className="w-full rounded-control border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
             />
           )}
 
@@ -293,18 +267,18 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
               placeholder="Place ID or Google Business Review URL"
               value={primaryQr.fields.googlePlaceId}
               onChange={(e) => updateQrFields({ googlePlaceId: e.target.value })}
-              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100"
+              className="w-full rounded-control border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none"
             />
           )}
 
           {/* Error Correction & Quiet Zone */}
-          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-800">
+          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-line">
             <div>
-              <label className="text-[11px] text-slate-400 font-medium">Error Correction</label>
+              <label className="text-[11px] text-muted font-medium">Error Correction</label>
               <select
                 value={primaryQr.errorCorrection}
                 onChange={(e) => updateQrConfig({ errorCorrection: e.target.value as ErrorCorrectionLevel })}
-                className="w-full mt-1 bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-xs text-slate-200"
+                className="w-full mt-1 rounded-control border border-line bg-surface px-2 py-1 text-xs text-ink focus:outline-none focus:border-accent"
               >
                 <option value="L">Level L (~7% recovery)</option>
                 <option value="M">Level M (~15% recovery)</option>
@@ -313,14 +287,14 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
               </select>
             </div>
             <div>
-              <label className="text-[11px] text-slate-400 font-medium">Quiet Zone (Modules)</label>
+              <label className="text-[11px] text-muted font-medium">Quiet Zone (Modules)</label>
               <input
                 type="number"
                 min={2}
                 max={8}
                 value={primaryQr.quietZone}
                 onChange={(e) => updateQrConfig({ quietZone: Math.max(2, parseInt(e.target.value, 10) || 4) })}
-                className="w-full mt-1 bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-xs text-slate-200"
+                className="w-full mt-1 rounded-control border border-line bg-surface px-2 py-1 text-xs text-ink focus:outline-none focus:border-accent"
               />
             </div>
           </div>
@@ -328,19 +302,19 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
       )}
 
       {/* Center Logo Controls & Validation Section */}
-      <div className="flex flex-col gap-3 p-4 bg-slate-950/70 rounded-xl border border-slate-800">
+      <div className="px-5 py-4 flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <div className="flex flex-col">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Optional Center Logo</span>
-            <span className="text-[11px] text-slate-500">Requires scan verification & Level H recovery</span>
+            <span className="text-[12px] font-bold tracking-[0.14em] text-accent uppercase">Optional Center Logo</span>
+            <span className="text-[11px] text-muted">Requires scan verification &amp; Level H recovery</span>
           </div>
           <button
             type="button"
             onClick={() => updateLogo({ enabled: !design.logo.enabled })}
             className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
               design.logo.enabled
-                ? 'bg-amber-500 text-slate-950'
-                : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                ? 'bg-accent text-on-accent'
+                : 'bg-alt text-muted border border-line hover:text-ink'
             }`}
           >
             {design.logo.enabled ? 'ENABLED' : 'DISABLED'}
@@ -348,10 +322,10 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
         </div>
 
         {design.logo.enabled && (
-          <div className="flex flex-col gap-2 pt-2 border-t border-slate-800">
+          <div className="flex flex-col gap-2 pt-2 border-t border-line">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-400">Logo Size (mm):</span>
-              <span className="font-mono text-slate-200">{design.logo.sizeMm} mm</span>
+              <span className="text-muted">Logo Size (mm):</span>
+              <span className="font-mono text-ink">{design.logo.sizeMm} mm</span>
             </div>
             <input
               type="range"
@@ -359,16 +333,16 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
               max={28}
               value={design.logo.sizeMm}
               onChange={(e) => updateLogo({ sizeMm: parseInt(e.target.value, 10) })}
-              className="w-full accent-amber-500"
+              className="w-full accent-accent"
             />
 
             {/* Logo Validation Safety Report */}
             {logoReport && (
               <div
-                className={`p-3 rounded-lg text-xs flex flex-col gap-1 border ${
+                className={`p-3 rounded-control text-xs flex flex-col gap-1 border ${
                   logoReport.isValid
-                    ? 'bg-emerald-950/40 border-emerald-800/80 text-emerald-300'
-                    : 'bg-rose-950/40 border-rose-800/80 text-rose-300'
+                    ? 'bg-[#e3f4ea] border-[#b7e1c8] text-[#17683f]'
+                    : 'bg-[#fbe6e2] border-[#f3c5be] text-danger'
                 }`}
               >
                 <div className="flex items-center justify-between font-semibold">
@@ -387,14 +361,14 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
       </div>
 
       {/* Real-Time Printability Summary */}
-      <div className="flex flex-col gap-2 p-4 bg-slate-950/70 rounded-xl border border-slate-800 text-xs">
-        <span className="font-semibold uppercase tracking-wider text-slate-400">Printability & Scan Audit</span>
-        <div className="grid grid-cols-2 gap-2 text-slate-300">
+      <div className="px-5 py-4 flex flex-col gap-2 text-xs">
+        <span className="text-[12px] font-bold tracking-[0.14em] text-accent uppercase">Printability &amp; Scan Audit</span>
+        <div className="grid grid-cols-2 gap-2 text-ink">
           <div>
-            QR Module Width: <span className="font-mono font-bold text-amber-400">{qrValidation?.moduleSizeMm ?? 1.5} mm</span>
+            QR Module Width: <span className="font-mono font-bold text-accent">{qrValidation?.moduleSizeMm ?? 1.5} mm</span>
           </div>
           <div>
-            Contrast Ratio: <span className="font-mono font-bold text-cyan-400">{qrValidation?.contrastRatio ?? 21}:1</span>
+            Contrast Ratio: <span className="font-mono font-bold text-accent">{qrValidation?.contrastRatio ?? 21}:1</span>
           </div>
           <div>
             Estimated Volume: <span className="font-mono">{printability.estimatedVolumeCm3} cm³</span>
@@ -409,10 +383,10 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
             {printability.warnings.map((w, idx) => (
               <div
                 key={idx}
-                className={`p-2 rounded text-[11px] border ${
+                className={`p-2 rounded-control text-[11px] border ${
                   w.severity === 'error'
-                    ? 'bg-rose-950/40 border-rose-800 text-rose-300'
-                    : 'bg-amber-950/40 border-amber-800 text-amber-300'
+                    ? 'bg-[#fbe6e2] border-[#f3c5be] text-danger'
+                    : 'bg-[#fdf8e1] border-[#f0d47a] text-[#7a5c00]'
                 }`}
               >
                 <strong>{w.title}:</strong> {w.detail}

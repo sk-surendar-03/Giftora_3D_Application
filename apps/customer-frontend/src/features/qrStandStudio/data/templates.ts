@@ -17,7 +17,7 @@ export const TEMPLATES: TemplateDefinition[] = [
     hasBase: true,
     defaultQrSizeMm: 62,
     defaultQrPosY: 6,
-    defaultTextPosY: 48,
+    defaultTextPosY: -27.5,
     defaultSubTextPosY: -42,
     defaultDimensions: {
       widthMm: 96,
@@ -48,7 +48,7 @@ export const TEMPLATES: TemplateDefinition[] = [
     hasBase: true,
     defaultQrSizeMm: 64,
     defaultQrPosY: 6,
-    defaultTextPosY: 48,
+    defaultTextPosY: -27,
     defaultSubTextPosY: -42,
     defaultDimensions: {
       widthMm: 100,
@@ -79,7 +79,7 @@ export const TEMPLATES: TemplateDefinition[] = [
     hasBase: true,
     defaultQrSizeMm: 62,
     defaultQrPosY: 5,
-    defaultTextPosY: 46,
+    defaultTextPosY: -28,
     defaultSubTextPosY: -40,
     defaultDimensions: {
       widthMm: 98,
@@ -110,7 +110,7 @@ export const TEMPLATES: TemplateDefinition[] = [
     hasBase: true,
     defaultQrSizeMm: 60,
     defaultQrPosY: 0,
-    defaultTextPosY: 43,
+    defaultTextPosY: -32,
     defaultSubTextPosY: -43,
     defaultDimensions: {
       widthMm: 96,
@@ -141,7 +141,7 @@ export const TEMPLATES: TemplateDefinition[] = [
     hasBase: true,
     defaultQrSizeMm: 58,
     defaultQrPosY: 0,
-    defaultTextPosY: 39,
+    defaultTextPosY: -31,
     defaultSubTextPosY: -39,
     defaultDimensions: {
       widthMm: 116,
@@ -172,7 +172,7 @@ export const TEMPLATES: TemplateDefinition[] = [
     hasBase: true,
     defaultQrSizeMm: 60,
     defaultQrPosY: 4,
-    defaultTextPosY: 40,
+    defaultTextPosY: -28.5,
     defaultSubTextPosY: -38,
     defaultDimensions: {
       widthMm: 96,
@@ -203,7 +203,7 @@ export const TEMPLATES: TemplateDefinition[] = [
     hasBase: true,
     defaultQrSizeMm: 62,
     defaultQrPosY: 5,
-    defaultTextPosY: 46,
+    defaultTextPosY: -28.5,
     defaultSubTextPosY: -40,
     defaultDimensions: {
       widthMm: 96,
@@ -234,7 +234,7 @@ export const TEMPLATES: TemplateDefinition[] = [
     hasBase: true,
     defaultQrSizeMm: 56,
     defaultQrPosY: 4,
-    defaultTextPosY: 42,
+    defaultTextPosY: -27,
     defaultSubTextPosY: -38,
     defaultDimensions: {
       widthMm: 88,
@@ -265,7 +265,7 @@ export const TEMPLATES: TemplateDefinition[] = [
     hasBase: false,
     defaultQrSizeMm: 60,
     defaultQrPosY: 4,
-    defaultTextPosY: 43,
+    defaultTextPosY: -28,
     defaultSubTextPosY: -39,
     defaultDimensions: {
       widthMm: 94,
@@ -296,7 +296,7 @@ export const TEMPLATES: TemplateDefinition[] = [
     hasBase: true,
     defaultQrSizeMm: 60,
     defaultQrPosY: 2,
-    defaultTextPosY: 44,
+    defaultTextPosY: -30,
     defaultSubTextPosY: -41,
     defaultDimensions: {
       widthMm: 98,
@@ -327,7 +327,7 @@ export const TEMPLATES: TemplateDefinition[] = [
     hasBase: true,
     defaultQrSizeMm: 64,
     defaultQrPosY: 4,
-    defaultTextPosY: 48,
+    defaultTextPosY: -29.5,
     defaultSubTextPosY: -43,
     defaultDimensions: {
       widthMm: 114,
@@ -357,8 +357,8 @@ export const TEMPLATES: TemplateDefinition[] = [
     supportsTripleQR: false,
     hasBase: false,
     defaultQrSizeMm: 34,
-    defaultQrPosY: -4,
-    defaultTextPosY: 19,
+    defaultQrPosY: 4,
+    defaultTextPosY: -18,
     defaultSubTextPosY: -24,
     defaultDimensions: {
       widthMm: 46,
@@ -513,4 +513,39 @@ export function createDesignFromTemplate(templateId: TemplateId): StandDesign {
     },
     updatedAt: Date.now(),
   };
+}
+
+const LEGACY_CAPTION_Y: Record<string, number> = {
+  classic_upright: 48,
+  angled_desk: 48,
+  rounded_rect: 46,
+  arch_shaped: 43,
+  circular_display: 39,
+  square_block: 40,
+  double_sided: 46,
+  triple_display: 42,
+  restaurant_tent: 43,
+  social_media: 44,
+  business_plaque: 48,
+  mini_keychain: 19,
+};
+
+export function moveCaptionBelowQr(design: StandDesign): StandDesign {
+  const tpl = TEMPLATES.find((t) => t.id === design.templateId);
+  const oldY = LEGACY_CAPTION_Y[design.templateId];
+  if (!tpl || oldY === undefined) return design;
+  let changed = false;
+  const texts = design.texts.map((t) => {
+    if (t.id === 'headline-text' && t.yMm === oldY) {
+      changed = true;
+      return { ...t, yMm: tpl.defaultTextPosY };
+    }
+    return t;
+  });
+  if (!changed) return design;
+  const qrCodes =
+    design.templateId === 'mini_keychain'
+      ? design.qrCodes.map((q, i) => (i === 0 && q.positionY === -4 ? { ...q, positionY: tpl.defaultQrPosY } : q))
+      : design.qrCodes;
+  return { ...design, texts, qrCodes };
 }

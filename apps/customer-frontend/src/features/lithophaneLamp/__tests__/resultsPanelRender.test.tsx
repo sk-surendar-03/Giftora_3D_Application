@@ -67,10 +67,13 @@ function render(overrides: Record<string, unknown> = {}) {
   )
 }
 
-test('the panel shows the downloads, the order, the price and the real 3D check of each file', () => {
+test('the panel shows the order and the price, and no downloads or 3D check for customers', () => {
   const html = render()
-  for (const text of ['Download STL', 'Download 3MF', 'Continue to cart', 'No problems found', 'Needs review', 'Estimated total', 'Standard (FREE)', 'Full detail']) {
+  for (const text of ['Continue to cart', 'Estimated total', 'Standard (FREE)']) {
     assert.ok(html.includes(text), `missing: ${text}`)
+  }
+  for (const text of ['Download STL', 'Download 3MF', '3D check', 'No problems found']) {
+    assert.ok(!html.includes(text), `should be hidden: ${text}`)
   }
 })
 
@@ -83,19 +86,10 @@ test('no wording says a lamp is passed, watertight or ready to print', () => {
   }
 })
 
-test('with no check yet the panel says so instead of showing a pass', () => {
-  const html = render({ check: { parts: [], source: null } })
-  assert.ok(html.includes('The 3D check runs once your lamp is built.'))
-  assert.ok(!html.includes('No problems found'))
-})
-
-test('a blocked lamp disables the buttons and shows the reason', () => {
+test('a blocked lamp disables the order button and shows the reason', () => {
   const html = render({
-    download: { ...download, enabled: false, reason: 'This lamp has a 3D defect, so it cannot be downloaded as a finished file.' },
     order: { ...order, enabled: false, reason: 'The 3D file for this lamp is not print-ready.' },
   })
-  assert.ok(html.includes('cannot be downloaded as a finished file'))
-  assert.match(html, /<button[^>]*disabled[^>]*>[^<]*Download STL/)
   assert.match(html, /<button[^>]*disabled[^>]*>[^<]*Continue to cart/)
 })
 

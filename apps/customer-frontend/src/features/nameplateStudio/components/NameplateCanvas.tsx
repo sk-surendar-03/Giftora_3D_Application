@@ -134,7 +134,7 @@ export const NameplateCanvas = React.forwardRef<NameplateCanvasHandle, Nameplate
     }
 
     return (
-      <div className="relative w-full h-full min-h-[420px] rounded-card overflow-hidden bg-[#0D0D0D] border border-line">
+      <div className="relative w-full h-full min-h-0 overflow-hidden bg-[#0D0D0D]">
         <Canvas
           shadows={!isSoftwareGl}
           dpr={[1, 2]}

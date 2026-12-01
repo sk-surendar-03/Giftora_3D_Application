@@ -3,6 +3,7 @@ import { NavLink, Outlet, Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../features/auth/useAuth.js'
 import { fetchNewInquiryCount } from '../features/inquiries/inquiriesApi.js'
 import { fetchOrders } from '../features/orders/ordersApi.js'
+import useOrderNotifications from '../hooks/useOrderNotifications.js'
 
 const NAV_GROUPS = [
   {
@@ -97,6 +98,7 @@ export default function AdminLayout() {
   const [unreadInquiries, setUnreadInquiries] = useState(0)
   const [totalOrders, setTotalOrders] = useState(null)
   const location = useLocation()
+  const orderAlerts = useOrderNotifications()
 
   useEffect(() => {
     let mounted = true
@@ -274,6 +276,30 @@ export default function AdminLayout() {
           </div>
 
           <div className="flex items-center gap-4">
+            {orderAlerts.supported && (
+              <button
+                type="button"
+                onClick={orderAlerts.toggle}
+                disabled={orderAlerts.permission === 'denied'}
+                title={
+                  orderAlerts.permission === 'denied'
+                    ? 'Notifications are blocked. Allow them for this site in the Chrome address bar (the lock icon), then reload.'
+                    : orderAlerts.active
+                      ? 'New order alerts are ON (click to turn off)'
+                      : 'Turn on Chrome alerts for new orders'
+                }
+                aria-label="New order alerts"
+                aria-pressed={orderAlerts.active}
+                className={`relative flex h-9 items-center gap-1.5 rounded-full border px-3 text-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  orderAlerts.active ? 'border-accent bg-accent/10 text-accent' : 'border-line bg-alt text-muted hover:border-accent hover:text-ink'
+                }`}
+              >
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                  <path d="M3 7l9-4 9 4v10l-9 4-9-4V7Z M3 7l9 4 9-4 M12 11v10" />
+                </svg>
+                <span className="hidden sm:inline">{orderAlerts.permission === 'denied' ? 'Alerts blocked' : orderAlerts.active ? 'Order alerts on' : 'Enable order alerts'}</span>
+              </button>
+            )}
             <Link
               to="/inquiries"
               title={unreadInquiries > 0 ? `${unreadInquiries} new customer inquiry` : 'Customer Inquiries'}

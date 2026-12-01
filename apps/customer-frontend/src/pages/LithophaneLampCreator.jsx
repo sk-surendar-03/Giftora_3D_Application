@@ -448,7 +448,7 @@ export default function LithophaneLampCreator() {
   let downloadReason = ''
   if (!photo) downloadReason = 'Add a photo to build your lamp first.'
   else if (!liveReady) downloadReason = 'Wait for your lamp to finish building.'
-  else if (!report) downloadReason = 'The 3D check has not finished yet.'
+  else if (!report) downloadReason = 'Your lamp is still being checked. One moment.'
   else if (!decision.allowed) downloadReason = decision.notice
   const downloadEnabled = liveReady && Boolean(report) && decision.allowed
 
@@ -514,7 +514,7 @@ export default function LithophaneLampCreator() {
   let orderReason = ''
   if (!photo) orderReason = 'Add a photo to build your lamp first.'
   else if (!liveReady) orderReason = 'Wait for your lamp to finish building.'
-  else if (!report) orderReason = 'The 3D check has not finished yet.'
+  else if (!report) orderReason = 'Your lamp is still being checked. One moment.'
   else if (orderPolicy?.blocked) orderReason = orderPolicy.notice
   else if (orderPolicy?.requiresAcknowledgement && !ack) orderReason = 'Please confirm the review notice below.'
   const orderEnabled =
@@ -578,7 +578,7 @@ export default function LithophaneLampCreator() {
   const fileDetailField = (
     <SelectField
       id="lamp-file-detail"
-      label="Detail of the file you download or order"
+      label="Detail of your lamp file"
       value={wantedQuality}
       options={FILE_DETAIL_OPTIONS}
       onChange={(value) => setParams({ ...params, quality: value })}
@@ -658,7 +658,7 @@ export default function LithophaneLampCreator() {
             </svg>
             QR Stand
           </Link>
-          <span className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-accent bg-accent/10 px-4 text-[13px] font-semibold text-accent">
+          <span ref={(el) => el?.scrollIntoView?.({ inline: "center", block: "nearest" })} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-accent bg-accent/10 px-4 text-[13px] font-semibold text-accent">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="12" cy="12" r="5" />
               <line x1="12" y1="1" x2="12" y2="3" />
@@ -768,7 +768,7 @@ export default function LithophaneLampCreator() {
         >
           ← 3D Studios Hub
         </Link>
-        <span className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-accent bg-accent/10 px-4 text-[13px] font-semibold text-accent">
+        <span ref={(el) => el?.scrollIntoView?.({ inline: "center", block: "nearest" })} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-accent bg-accent/10 px-4 text-[13px] font-semibold text-accent">
           Lithophane Lamp Creator
         </span>
       </div>

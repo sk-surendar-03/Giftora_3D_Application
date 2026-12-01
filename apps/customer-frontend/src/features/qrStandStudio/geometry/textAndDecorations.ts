@@ -85,7 +85,7 @@ export function buildTextGeometry3D(textEl: TextElement): THREE.BufferGeometry |
     const approxCharWidth = textEl.fontSizeMm * 0.6;
     const totalW = content.length * approxCharWidth;
     const box = new THREE.BoxGeometry(totalW, textEl.fontSizeMm, textEl.depthMm);
-    box.translate(textEl.xMm, textEl.yMm, textEl.depthMm / 2);
+    box.translate(0, 0, textEl.depthMm / 2);
     return box;
   }
 
@@ -159,7 +159,6 @@ export function buildTextGeometry3D(textEl: TextElement): THREE.BufferGeometry |
   const normalized = normalizeGeometry(geo);
   geo.dispose();
 
-  normalized.translate(textEl.xMm, textEl.yMm, 0);
   return normalized;
 }
 

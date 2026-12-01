@@ -129,7 +129,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
   style.dataset.lithobox = '';
   // Giftora: the stylesheet is scoped to the host (@scope), nothing global; the shop's header and footer stay.
   // Checkboxes get the browser's own margins back (the shop's stylesheet resets them; Lithobox's page does not)
-  style.textContent = '@scope (.lbs-root) {' + css + 'input[type=checkbox],input[type=radio]{margin:3px 3px 3px 4px}.outbar:not(.open) #orderLink,.outbar:not(.open) #downloadNote:empty{display:none}#orderLink{text-decoration:none}#info{display:none}@media (max-width:760px){#orderLink{flex:1 1 40%;text-align:center}}}';
+  style.textContent = '@scope (.lbs-root) {' + css + 'input[type=checkbox],input[type=radio]{margin:3px 3px 3px 4px}.exports #parts,.exports #exportStl,.exports #export3mf,.exports #moreExports,.exports #downloadNote{display:none}#orderLink{text-decoration:none}#info{display:none}@media (max-width:760px){#orderLink{flex:1 1 40%;text-align:center}}}';
   document.head.append(style);
   host.classList.add('lbs-root');
   host.innerHTML = MARKUP;

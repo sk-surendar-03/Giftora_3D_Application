@@ -98,22 +98,22 @@ function ShippingManager({ methods, onChange, onAutoSave }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-muted">
           Configure delivery tiers for QR Stand orders. Saved methods appear in the customizer checkout card.
         </p>
-        {autoSaving && <span className="text-xs text-amber-400 animate-pulse font-medium">Saving shipping…</span>}
-        {autoStatus === 'ok' && <span className="text-xs text-emerald-400 font-medium">✓ Shipping saved</span>}
-        {autoStatus === 'err' && <span className="text-xs text-rose-400 font-medium">Failed to save shipping</span>}
+        {autoSaving && <span className="text-xs text-accent animate-pulse font-medium">Saving shipping…</span>}
+        {autoStatus === 'ok' && <span className="text-xs text-emerald-500 font-medium">✓ Shipping saved</span>}
+        {autoStatus === 'err' && <span className="text-xs text-danger font-medium">Failed to save shipping</span>}
       </div>
 
-      <div className="rounded-lg border border-slate-700 overflow-hidden">
+      <div className="rounded-lg border border-line overflow-hidden">
         {methods.length === 0 ? (
-          <div className="p-4 text-center text-sm text-slate-500">
+          <div className="p-4 text-center text-sm text-muted">
             No shipping methods configured. Add one below.
           </div>
         ) : (
           <table className="w-full text-sm">
-            <thead className="bg-slate-800 text-slate-400 text-xs uppercase tracking-wider">
+            <thead className="bg-alt text-muted text-xs uppercase tracking-wider">
               <tr>
                 <th className="px-4 py-2.5 text-left">Method Name</th>
                 <th className="px-4 py-2.5 text-left">Estimated Days</th>
@@ -121,9 +121,9 @@ function ShippingManager({ methods, onChange, onAutoSave }) {
                 <th className="px-4 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-700 bg-slate-900/40">
+            <tbody className="divide-y divide-line bg-alt">
               {methods.map((m, i) => (
-                <tr key={i} className="hover:bg-slate-800/40 transition-colors">
+                <tr key={i} className="hover:bg-alt transition-colors">
                   {editIndex === i ? (
                     <>
                       <td className="px-4 py-2">
@@ -131,7 +131,7 @@ function ShippingManager({ methods, onChange, onAutoSave }) {
                           type="text"
                           value={editDraft.name}
                           onChange={(e) => setEditDraft({ ...editDraft, name: e.target.value })}
-                          className="w-full rounded bg-slate-800 border border-slate-600 px-2 py-1 text-sm text-white focus:outline-none focus:border-amber-400"
+                          className="w-full rounded bg-alt border border-line px-2 py-1 text-sm text-ink focus:outline-none focus:border-accent"
                         />
                       </td>
                       <td className="px-4 py-2">
@@ -140,19 +140,19 @@ function ShippingManager({ methods, onChange, onAutoSave }) {
                           placeholder="e.g. 3-5 days"
                           value={editDraft.days}
                           onChange={(e) => setEditDraft({ ...editDraft, days: e.target.value })}
-                          className="w-full rounded bg-slate-800 border border-slate-600 px-2 py-1 text-sm text-white focus:outline-none focus:border-amber-400"
+                          className="w-full rounded bg-alt border border-line px-2 py-1 text-sm text-ink focus:outline-none focus:border-accent"
                         />
                       </td>
                       <td className="px-4 py-2 text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <span className="text-slate-400 text-xs">₹</span>
+                          <span className="text-muted text-xs">₹</span>
                           <input
                             type="number"
                             min="0"
                             step="0.01"
                             value={editDraft.price}
                             onChange={(e) => setEditDraft({ ...editDraft, price: e.target.value })}
-                            className="w-20 rounded bg-slate-800 border border-slate-600 px-2 py-1 text-sm text-white text-right focus:outline-none focus:border-amber-400"
+                            className="w-20 rounded bg-alt border border-line px-2 py-1 text-sm text-ink text-right focus:outline-none focus:border-accent"
                           />
                         </div>
                       </td>
@@ -160,14 +160,14 @@ function ShippingManager({ methods, onChange, onAutoSave }) {
                         <button
                           type="button"
                           onClick={saveEdit}
-                          className="text-xs text-emerald-400 hover:text-emerald-300 font-medium"
+                          className="text-xs text-emerald-500 hover:text-emerald-500 font-medium"
                         >
                           Save
                         </button>
                         <button
                           type="button"
                           onClick={cancelEdit}
-                          className="text-xs text-slate-400 hover:text-slate-300 font-medium"
+                          className="text-xs text-muted hover:text-ink font-medium"
                         >
                           Cancel
                         </button>
@@ -175,23 +175,23 @@ function ShippingManager({ methods, onChange, onAutoSave }) {
                     </>
                   ) : (
                     <>
-                      <td className="px-4 py-2.5 font-medium text-white">{m.name}</td>
-                      <td className="px-4 py-2.5 text-slate-400">{m.estimatedDays ?? '—'}</td>
-                      <td className="px-4 py-2.5 text-right font-mono text-amber-300">
+                      <td className="px-4 py-2.5 font-medium text-ink">{m.name}</td>
+                      <td className="px-4 py-2.5 text-muted">{m.estimatedDays ?? '—'}</td>
+                      <td className="px-4 py-2.5 text-right font-mono text-accent">
                         ₹{(m.priceCents / 100).toFixed(2).replace(/\.00$/, '')}
                       </td>
                       <td className="px-4 py-2.5 text-right space-x-2">
                         <button
                           type="button"
                           onClick={() => startEdit(i)}
-                          className="text-xs text-slate-400 hover:text-amber-400 font-medium transition-colors"
+                          className="text-xs text-muted hover:text-accent font-medium transition-colors"
                         >
                           Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => remove(i)}
-                          className="text-xs text-rose-400 hover:text-rose-300 font-medium transition-colors"
+                          className="text-xs text-danger hover:text-danger font-medium transition-colors"
                         >
                           Remove
                         </button>
@@ -212,17 +212,17 @@ function ShippingManager({ methods, onChange, onAutoSave }) {
           placeholder="New method name (e.g. Express Delivery)"
           value={draft.name}
           onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-          className="flex-1 min-w-[200px] rounded bg-slate-800 border border-slate-600 px-3 py-1.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+          className="flex-1 min-w-[200px] rounded bg-alt border border-line px-3 py-1.5 text-sm text-ink placeholder-muted focus:outline-none focus:border-accent"
         />
         <input
           type="text"
           placeholder="Delivery time (optional)"
           value={draft.days}
           onChange={(e) => setDraft({ ...draft, days: e.target.value })}
-          className="flex-1 min-w-[140px] rounded bg-slate-800 border border-slate-600 px-3 py-1.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+          className="flex-1 min-w-[140px] rounded bg-alt border border-line px-3 py-1.5 text-sm text-ink placeholder-muted focus:outline-none focus:border-accent"
         />
         <div className="flex items-center gap-1.5">
-          <span className="text-slate-400 text-sm font-semibold">₹</span>
+          <span className="text-muted text-sm font-semibold">₹</span>
           <input
             type="number"
             min="0"
@@ -230,13 +230,13 @@ function ShippingManager({ methods, onChange, onAutoSave }) {
             placeholder="0.00"
             value={draft.price}
             onChange={(e) => setDraft({ ...draft, price: e.target.value })}
-            className="w-24 rounded bg-slate-800 border border-slate-600 px-3 py-1.5 text-sm text-white text-right focus:outline-none focus:border-amber-400"
+            className="w-24 rounded bg-alt border border-line px-3 py-1.5 text-sm text-ink text-right focus:outline-none focus:border-accent"
           />
         </div>
         <button
           type="button"
           onClick={add}
-          className="px-4 py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-semibold transition-colors"
+          className="px-4 py-1.5 rounded bg-accent hover:bg-accent-dark text-on-accent text-sm font-semibold transition-colors"
         >
           Add Method
         </button>
@@ -374,7 +374,7 @@ export default function QrStandCustomizationSettings() {
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-amber-400 border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent border-t-transparent" />
       </div>
     )
   }
@@ -382,15 +382,15 @@ export default function QrStandCustomizationSettings() {
   return (
     <div className="space-y-6">
       {/* Header & Studio Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <Link to="/customization" className="text-xs text-slate-400 hover:text-amber-400 transition-colors">
+            <Link to="/customization" className="text-xs text-muted hover:text-accent transition-colors">
               ← Customization Hub
             </Link>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">Custom QR Stand Studio Settings</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <h1 className="text-2xl font-bold tracking-tight text-ink">Custom QR Stand Studio Settings</h1>
+          <p className="mt-1 text-sm text-muted">
             Configure base prices for 12 QR stand templates, volumetric PLA material rate, add-on feature surcharges, and delivery tiers.
           </p>
         </div>
@@ -398,7 +398,7 @@ export default function QrStandCustomizationSettings() {
           <button
             type="button"
             onClick={handleResetDefaults}
-            className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:border-slate-500 hover:text-white transition-colors"
+            className="rounded-lg border border-line bg-alt px-3.5 py-2 text-xs font-semibold text-ink hover:border-line hover:text-ink transition-colors"
           >
             Reset Defaults
           </button>
@@ -406,7 +406,7 @@ export default function QrStandCustomizationSettings() {
             href="https://www.jasvel3dmakers.co.in/customise/qr-stand"
             target="_blank"
             rel="noreferrer"
-            className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-amber-400 hover:text-amber-300 transition-colors"
+            className="rounded-lg border border-line bg-alt px-3.5 py-2 text-xs font-semibold text-ink hover:border-accent hover:text-accent transition-colors"
           >
             Open Live Studio ↗
           </a>
@@ -414,7 +414,7 @@ export default function QrStandCustomizationSettings() {
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="rounded-lg bg-amber-500 hover:bg-amber-400 px-5 py-2 text-sm font-semibold text-slate-950 transition-colors disabled:opacity-50"
+            className="rounded-lg bg-accent hover:bg-accent-dark px-5 py-2 text-sm font-semibold text-on-accent transition-colors disabled:opacity-50"
           >
             {saving ? 'Saving...' : 'Save Settings'}
           </button>
@@ -422,116 +422,116 @@ export default function QrStandCustomizationSettings() {
       </div>
 
       {/* Navigation Switcher Pills (Keychain, Nameplate, QR Stand — NO Phone & Pen Stand) */}
-      <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
+      <div className="flex items-center gap-2 border-b border-line pb-3">
         <Link
           to="/customization/name-keychain"
-          className="rounded-full px-3.5 py-1 text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+          className="rounded-full px-3.5 py-1 text-xs font-medium text-muted hover:text-ink hover:bg-alt transition-colors"
         >
           Name Keychain
         </Link>
         <Link
           to="/customization/nameplate"
-          className="rounded-full px-3.5 py-1 text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+          className="rounded-full px-3.5 py-1 text-xs font-medium text-muted hover:text-ink hover:bg-alt transition-colors"
         >
           Custom Nameplate
         </Link>
-        <span className="rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 px-3.5 py-1 text-xs font-semibold">
+        <span className="rounded-full bg-accent/15 text-accent border border-accent/30 px-3.5 py-1 text-xs font-semibold">
           QR Stand
         </span>
       </div>
 
-      {error && <Banner type="error">{error}</Banner>}
-      {success && <Banner type="success">{success}</Banner>}
+      {error && <Banner tone="error">{error}</Banner>}
+      {success && <Banner tone="success">{success}</Banner>}
 
       {/* Section 1: Volumetric & Add-on Surcharges */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 space-y-5">
+      <div className="rounded-xl border border-line bg-surface p-6 space-y-5">
         <div>
-          <h2 className="text-base font-semibold text-white">1. Volumetric & Feature Surcharges</h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <h2 className="text-base font-semibold text-ink">1. Volumetric & Feature Surcharges</h2>
+          <p className="text-xs text-muted mt-1">
             Volumetric material rate is calculated authoritatively on the server from the uploaded binary STL volume.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 pt-1">
-          <div className="rounded-lg border border-slate-800 bg-slate-800/40 p-4 space-y-2">
-            <label className="text-xs font-semibold text-amber-300 uppercase tracking-wider block">
+          <div className="rounded-lg border border-line bg-surface p-4 space-y-2">
+            <label className="text-xs font-semibold text-accent uppercase tracking-wider block">
               PLA Rate per cm³ (₹)
             </label>
             <div className="flex items-center gap-2">
-              <span className="text-slate-400 font-semibold">₹</span>
+              <span className="text-muted font-semibold">₹</span>
               <input
                 type="number"
                 min="0"
                 step="0.01"
                 value={pricePerCm3Rupees}
                 onChange={(e) => setPricePerCm3Rupees(e.target.value)}
-                className="w-full rounded bg-slate-800 border border-slate-700 px-3 py-1.5 text-sm text-white font-mono focus:border-amber-400 focus:outline-none"
+                className="w-full rounded bg-alt border border-line px-3 py-1.5 text-sm text-ink font-mono focus:border-accent focus:outline-none"
               />
             </div>
-            <p className="text-[11px] text-slate-400">Default: ₹1.20/cm³. Evaluated server-side on stored binary STL.</p>
+            <p className="text-[11px] text-muted">Default: ₹1.20/cm³. Evaluated server-side on stored binary STL.</p>
           </div>
 
-          <div className="rounded-lg border border-slate-800 bg-slate-800/40 p-4 space-y-2">
-            <label className="text-xs font-semibold text-amber-300 uppercase tracking-wider block">
+          <div className="rounded-lg border border-line bg-surface p-4 space-y-2">
+            <label className="text-xs font-semibold text-accent uppercase tracking-wider block">
               Center Logo Surcharge (₹)
             </label>
             <div className="flex items-center gap-2">
-              <span className="text-slate-400 font-semibold">₹</span>
+              <span className="text-muted font-semibold">₹</span>
               <input
                 type="number"
                 min="0"
                 step="1"
                 value={centerLogoRupees}
                 onChange={(e) => setCenterLogoRupees(e.target.value)}
-                className="w-full rounded bg-slate-800 border border-slate-700 px-3 py-1.5 text-sm text-white font-mono focus:border-amber-400 focus:outline-none"
+                className="w-full rounded bg-alt border border-line px-3 py-1.5 text-sm text-ink font-mono focus:border-accent focus:outline-none"
               />
             </div>
-            <p className="text-[11px] text-slate-400">Added when custom brand logo is embedded inside QR matrix.</p>
+            <p className="text-[11px] text-muted">Added when custom brand logo is embedded inside QR matrix.</p>
           </div>
 
-          <div className="rounded-lg border border-slate-800 bg-slate-800/40 p-4 space-y-2">
-            <label className="text-xs font-semibold text-amber-300 uppercase tracking-wider block">
+          <div className="rounded-lg border border-line bg-surface p-4 space-y-2">
+            <label className="text-xs font-semibold text-accent uppercase tracking-wider block">
               Multi-Color Inlay Surcharge (₹)
             </label>
             <div className="flex items-center gap-2">
-              <span className="text-slate-400 font-semibold">₹</span>
+              <span className="text-muted font-semibold">₹</span>
               <input
                 type="number"
                 min="0"
                 step="1"
                 value={inlayModeRupees}
                 onChange={(e) => setInlayModeRupees(e.target.value)}
-                className="w-full rounded bg-slate-800 border border-slate-700 px-3 py-1.5 text-sm text-white font-mono focus:border-amber-400 focus:outline-none"
+                className="w-full rounded bg-alt border border-line px-3 py-1.5 text-sm text-ink font-mono focus:border-accent focus:outline-none"
               />
             </div>
-            <p className="text-[11px] text-slate-400">Added when dual-extrusion flush inlay print mode is selected.</p>
+            <p className="text-[11px] text-muted">Added when dual-extrusion flush inlay print mode is selected.</p>
           </div>
 
-          <div className="rounded-lg border border-slate-800 bg-slate-800/40 p-4 space-y-2">
-            <label className="text-xs font-semibold text-amber-300 uppercase tracking-wider block">
+          <div className="rounded-lg border border-line bg-surface p-4 space-y-2">
+            <label className="text-xs font-semibold text-accent uppercase tracking-wider block">
               Double-Sided / Multi-QR Surcharge (₹)
             </label>
             <div className="flex items-center gap-2">
-              <span className="text-slate-400 font-semibold">₹</span>
+              <span className="text-muted font-semibold">₹</span>
               <input
                 type="number"
                 min="0"
                 step="1"
                 value={multiQrRupees}
                 onChange={(e) => setMultiQrRupees(e.target.value)}
-                className="w-full rounded bg-slate-800 border border-slate-700 px-3 py-1.5 text-sm text-white font-mono focus:border-amber-400 focus:outline-none"
+                className="w-full rounded bg-alt border border-line px-3 py-1.5 text-sm text-ink font-mono focus:border-accent focus:outline-none"
               />
             </div>
-            <p className="text-[11px] text-slate-400">Added for secondary QR displays (e.g. tent stands and prism displays).</p>
+            <p className="text-[11px] text-muted">Added for secondary QR displays (e.g. tent stands and prism displays).</p>
           </div>
         </div>
       </div>
 
       {/* Section 2: Template Base Pricing (12 Templates) */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 space-y-5">
+      <div className="rounded-xl border border-line bg-surface p-6 space-y-5">
         <div>
-          <h2 className="text-base font-semibold text-white">2. Template Base Pricing (12 Templates)</h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <h2 className="text-base font-semibold text-ink">2. Template Base Pricing (12 Templates)</h2>
+          <p className="text-xs text-muted mt-1">
             Starting base price for each of the 12 QR Stand templates before volumetric displacement and add-on surcharges.
           </p>
         </div>
@@ -540,29 +540,29 @@ export default function QrStandCustomizationSettings() {
           {QR_STAND_TEMPLATES_METADATA.map((t) => (
             <div
               key={t.id}
-              className="flex flex-col justify-between p-4 rounded-lg border border-slate-800 bg-slate-800/30 hover:border-slate-700 transition-colors space-y-3"
+              className="flex flex-col justify-between p-4 rounded-lg border border-line bg-alt hover:border-line transition-colors space-y-3"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-sm font-semibold text-white truncate">{t.name}</span>
-                  <span className="rounded bg-slate-700/60 px-2 py-0.5 text-[10px] font-semibold text-slate-300 uppercase tracking-wider shrink-0">
+                  <span className="text-sm font-semibold text-ink truncate">{t.name}</span>
+                  <span className="rounded bg-soft/60 px-2 py-0.5 text-[10px] font-semibold text-ink uppercase tracking-wider shrink-0">
                     {t.category}
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 line-clamp-2">{t.desc}</p>
+                <p className="text-xs text-muted line-clamp-2">{t.desc}</p>
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-slate-800">
-                <span className="text-[11px] text-slate-500 font-mono">Def: ₹{t.defaultRupees}</span>
+              <div className="flex items-center justify-between pt-2 border-t border-line">
+                <span className="text-[11px] text-muted font-mono">Def: ₹{t.defaultRupees}</span>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="text-slate-400 font-semibold text-sm">₹</span>
+                  <span className="text-muted font-semibold text-sm">₹</span>
                   <input
                     type="number"
                     min="0"
                     step="1"
                     value={templateBasePrices[t.id] ?? ''}
                     onChange={(e) => handleTemplateBasePriceChange(t.id, e.target.value)}
-                    className="w-24 rounded bg-slate-800 border border-slate-700 px-2.5 py-1 text-sm text-white font-mono text-right focus:border-amber-400 focus:outline-none"
+                    className="w-24 rounded bg-alt border border-line px-2.5 py-1 text-sm text-ink font-mono text-right focus:border-accent focus:outline-none"
                   />
                 </div>
               </div>
@@ -572,10 +572,10 @@ export default function QrStandCustomizationSettings() {
       </div>
 
       {/* Section 3: Shipping & Delivery Tiers */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 space-y-5">
+      <div className="rounded-xl border border-line bg-surface p-6 space-y-5">
         <div>
-          <h2 className="text-base font-semibold text-white">3. Shipping & Delivery Tiers</h2>
-          <p className="text-xs text-slate-400 mt-1">
+          <h2 className="text-base font-semibold text-ink">3. Shipping & Delivery Tiers</h2>
+          <p className="text-xs text-muted mt-1">
             Shipping options reflect dynamically in the QR Stand customizer and are verified at checkout.
           </p>
         </div>
@@ -588,11 +588,11 @@ export default function QrStandCustomizationSettings() {
       </div>
 
       {/* Bottom Save Bar */}
-      <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+      <div className="flex items-center justify-end gap-3 pt-3 border-t border-line">
         <button
           type="button"
           onClick={handleResetDefaults}
-          className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-300 hover:text-white transition-colors"
+          className="rounded-lg border border-line bg-alt px-4 py-2 text-sm font-semibold text-ink hover:text-ink transition-colors"
         >
           Reset Defaults
         </button>
@@ -600,7 +600,7 @@ export default function QrStandCustomizationSettings() {
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="rounded-lg bg-amber-500 hover:bg-amber-400 px-6 py-2.5 text-sm font-semibold text-slate-950 transition-colors disabled:opacity-50"
+          className="rounded-lg bg-accent hover:bg-accent-dark px-6 py-2.5 text-sm font-semibold text-on-accent transition-colors disabled:opacity-50"
         >
           {saving ? 'Saving...' : 'Save All Settings'}
         </button>

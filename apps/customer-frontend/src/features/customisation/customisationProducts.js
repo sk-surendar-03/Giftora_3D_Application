@@ -1,4 +1,3 @@
-import { FEATURES } from '../../config/features'
 
 /**
  * Registry of 3D Customisable Products for the Customer Hub.
@@ -87,29 +86,9 @@ const BASE_PRODUCTS = [
     ],
     ctaText: 'Customise Now',
   },
-  {
-    id: 'photo-lamp',
-    name: '3D Lithophane Photo Lamp',
-    subtitle: 'Illuminated 3D Relief Photo Sculptures',
-    description: 'Turn your cherished photos into glowing 3D lithophane lamps and light boxes.',
-    longDescription: 'Design bespoke illuminated lithophane photo lamps with high-resolution translucent relief carving. Features 9 geometric lamp archetypes, custom engraved pedestals, multi-color LED backlighting, and precision dual-part STL/3MF manufacturing.',
-    priceHint: 'From ₹450',
-    badge: 'New Studio',
-    badgeTone: 'gold',
-    status: 'active',
-    route: '/customise/photo-lamp',
-    image: '/customisation/lamp.png',
-    features: [
-      '9 Lamp archetypes (Cylinder, Heart, Moon, Lantern, Carousel)',
-      'Multi-photo slot management & pro image tuning',
-      'Integrated LED puck base with cable channel',
-      'Realistic live backlight preview & watertight 3MF/STL export',
-    ],
-    ctaText: 'Customise Now',
-  },
 ]
 
-// With the lamp creator on, it takes the place of the old Photo Lamp card (same address, /customise/photo-lamp).
+// The lamp creator is the only lamp card (the old Photo Lamp is removed).
 const LITHOPHANE_LAMP_CREATOR_CARD = {
   id: 'photo-lamp',
   name: '3D Lithophane Lamp',
@@ -131,6 +110,4 @@ const LITHOPHANE_LAMP_CREATOR_CARD = {
   ctaText: 'Customise Now',
 }
 
-export const CUSTOMISATION_PRODUCTS = FEATURES.lithophaneLamp
-  ? BASE_PRODUCTS.map((p) => (p.id === 'photo-lamp' ? LITHOPHANE_LAMP_CREATOR_CARD : p))
-  : BASE_PRODUCTS
+export const CUSTOMISATION_PRODUCTS = [...BASE_PRODUCTS, LITHOPHANE_LAMP_CREATOR_CARD]

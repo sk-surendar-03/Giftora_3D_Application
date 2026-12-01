@@ -1,4 +1,4 @@
-export default function QuantitySelector({ value, onChange, min = 1, max = 10, isCart = false }) {
+export default function QuantitySelector({ value, onChange, min = 1, max = 10, isCart = false, showLabel = true }) {
   function clamp(next) {
     onChange(Math.min(max, Math.max(min, next)))
   }
@@ -8,7 +8,7 @@ export default function QuantitySelector({ value, onChange, min = 1, max = 10, i
 
   return (
     <div>
-      {!isCart && <span className="block font-sans text-[13px] font-bold tracking-[0.04em] text-ink mb-2">Quantity</span>}
+      {!isCart && showLabel && <span className="block font-sans text-[13px] font-bold tracking-[0.04em] text-ink mb-2">Quantity</span>}
       <div className={`inline-flex items-center rounded-control border border-line bg-surface ${heightClass}`}>
         <button
           type="button"

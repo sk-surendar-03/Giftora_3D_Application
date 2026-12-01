@@ -10,7 +10,6 @@ import Customiser from '../pages/Customiser'
 import StandCustomiser from '../pages/StandCustomiser'
 import NameplateCustomiser from '../pages/NameplateCustomiser'
 import QRStandCustomiser from '../pages/QRStandCustomiser'
-import PhotoLampCustomiser from '../pages/PhotoLampCustomiser'
 import CustomisationHub from '../pages/CustomisationHub'
 import Cart from '../pages/Cart'
 import Addresses from '../pages/Addresses'
@@ -36,7 +35,8 @@ const lampCreatorPage = (
   </Suspense>
 )
 // Old Photo Lamp addresses (links, bookmarks) go to the new page at /lithophane-lamp.
-const photoLampPage = FEATURES.lithophaneLamp ? <Navigate to="/lithophane-lamp" replace /> : <PhotoLampCustomiser />
+// the old Photo Lamp is gone: its address now opens the lamp creator
+const photoLampPage = <Navigate to="/lithophane-lamp" replace />
 
 export default function AppRoutes() {
   return (

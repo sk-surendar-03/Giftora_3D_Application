@@ -168,7 +168,7 @@ export const StudioLeftPanel: React.FC<StudioLeftPanelProps> = ({
   return (
     <div className="flex flex-col gap-4">
       {/* Curated Template Presets Rail */}
-      <div className="rounded-card border border-line bg-surface p-4">
+      <div className="rounded-card border border-line bg-surface p-5 overflow-hidden">
         <VisualDesignCardRail
           label="Curated Design Presets"
           items={templateRailItems}
@@ -298,7 +298,7 @@ export const StudioLeftPanel: React.FC<StudioLeftPanelProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-1 border-t border-line/60">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-line/60">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"

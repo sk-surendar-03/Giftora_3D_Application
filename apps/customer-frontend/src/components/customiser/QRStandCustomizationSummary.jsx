@@ -77,7 +77,7 @@ export default function QRStandCustomizationSummary({
         <div className="flex justify-between items-center gap-4 text-[13.5px] pt-1">
           <dt className="text-muted">Quantity</dt>
           <dd>
-            <QuantitySelector value={quantity} onChange={onQuantityChange} />
+            <QuantitySelector value={quantity} onChange={onQuantityChange} showLabel={false} />
           </dd>
         </div>
         {shippingOptions.length > 0 && (
@@ -169,7 +169,7 @@ export default function QRStandCustomizationSummary({
             </Button>
           </Link>
           <Link to="/products" className="flex-1">
-            <Button variant="ghost" size="md" className="w-full">
+            <Button variant="secondary" size="md" className="w-full">
               Shop All
             </Button>
           </Link>

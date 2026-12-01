@@ -234,23 +234,23 @@ export default function NameplateCustomiser() {
   return (
     <div className="mx-auto max-w-[1800px] px-10 max-[1040px]:px-7 max-[760px]:px-[18px] py-5">
       {/* Studio switcher pills */}
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
         <Link
           to="/3d-customisation"
-          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-alt px-3.5 py-1.5 text-[12.5px] font-semibold text-muted hover:text-accent hover:border-accent transition-colors"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-alt px-4 text-[13px] font-semibold text-muted hover:text-accent hover:border-accent transition-colors"
         >
           ← 3D Studios Hub
         </Link>
         <Link
           to="/customise"
-          className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-1.5 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
+          className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
         >
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M12 2L2 7l10 5 10-5-10-5ZM2 17l10 5 10-5M2 12l10 5 10-5" />
           </svg>
           Name Keychain
         </Link>
-        <span className="inline-flex items-center gap-2 rounded-full border-2 border-accent bg-accent/10 px-4 py-1.5 text-[13px] font-semibold text-accent">
+        <span ref={(el) => el?.scrollIntoView?.({ inline: "center", block: "nearest" })} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-accent bg-accent/10 px-4 text-[13px] font-semibold text-accent">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <rect x="3" y="4" width="18" height="16" rx="2" />
             <path d="M7 8h10M7 12h10M7 16h6" />
@@ -259,7 +259,7 @@ export default function NameplateCustomiser() {
         </span>
         <Link
           to="/customise/qr-stand"
-          className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-1.5 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
+          className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
         >
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <rect x="3" y="3" width="7" height="7" />
@@ -270,8 +270,8 @@ export default function NameplateCustomiser() {
           QR Stand
         </Link>
         <Link
-          to="/customise/photo-lamp"
-          className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-1.5 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
+          to="/lithophane-lamp"
+          className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
         >
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="12" cy="12" r="5" />
@@ -284,7 +284,7 @@ export default function NameplateCustomiser() {
             <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
             <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
           </svg>
-          Photo Lamp
+          Lithophane Lamp
         </Link>
       </div>
 
@@ -320,8 +320,8 @@ export default function NameplateCustomiser() {
         </aside>
 
         {/* RIGHT COLUMN: Sticky 3D Canvas */}
-        <main className="min-w-0 space-y-5 order-1 min-[1041px]:order-2 sticky top-0 max-[1040px]:z-20 max-[1040px]:bg-[var(--color-bg,#000000)] max-[1040px]:pb-3 min-[1041px]:top-5">
-          <div className="flex items-center justify-between pb-2 border-b border-line">
+        <main className="min-w-0 space-y-5 order-1 min-[1041px]:order-2 sticky top-0 max-[1040px]:z-20 max-[1040px]:bg-paper max-[1040px]:pb-3 min-[1041px]:top-5">
+          <div className="flex items-center justify-between gap-3 pb-2 border-b border-line">
             <div>
               <h1 className="font-display text-[26px] max-[760px]:text-[22px] font-semibold text-ink leading-tight m-0">
                 Design Your 3D Nameplate
@@ -329,7 +329,7 @@ export default function NameplateCustomiser() {
               <p className="mt-1 font-sans text-[13px] text-muted">Real-time 3D solid model preview</p>
             </div>
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold bg-[#e3f4ea] text-[#17683f]">
+              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-semibold bg-[#e3f4ea] text-[#17683f]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#17683f]" />
                 Preview ready
               </span>
@@ -347,7 +347,7 @@ export default function NameplateCustomiser() {
             onToggleExploded={() => setExplodedPreview((v) => !v)}
           />
 
-          <div className="h-[480px] min-[1200px]:h-[540px] w-full rounded-card overflow-hidden border border-line bg-surface">
+          <div className="aspect-[4/3] max-h-[540px] min-h-[220px] w-full rounded-card overflow-hidden border border-line bg-surface">
             <NameplateCanvas
               ref={canvasRef}
               design={design}

@@ -4,6 +4,7 @@ import {
   QRStandViewer,
   QRStandCustomizer,
   createDesignFromTemplate,
+  moveCaptionBelowQr,
   TEMPLATES,
 } from '../features/qrStandStudio'
 import { useAddQrStandToCart, PHASE_LABELS } from '../features/qrStandStudio/hooks/useAddQrStandToCart'
@@ -30,7 +31,7 @@ export default function QRStandCustomiser() {
     const saved = loadProductDraft('qrstand')
     if (saved?.data) {
       const sanitized = sanitizeQrStandDraft(saved.data, createDefaultQRStandDesign())
-      if (sanitized) return sanitized
+      if (sanitized) return moveCaptionBelowQr(sanitized)
     }
     return createDefaultQRStandDesign()
   })
@@ -64,15 +65,13 @@ export default function QRStandCustomiser() {
   function handleRestoreDraft() {
     const restored = getRestoredData()
     if (restored) {
-      setDesign(restored)
+      setDesign(moveCaptionBelowQr(restored))
     }
   }
 
   function handleReset() {
-    if (window.confirm('Reset all customizations to default Classic Upright stand?')) {
-      manualDeleteDraft()
-      setDesign(createDefaultQRStandDesign())
-    }
+    manualDeleteDraft()
+    setDesign(createDefaultQRStandDesign())
   }
 
   useEffect(() => {
@@ -169,16 +168,16 @@ export default function QRStandCustomiser() {
   return (
     <div className="mx-auto max-w-[1800px] px-10 max-[1040px]:px-7 max-[760px]:px-[18px] py-5">
       {/* Studio switcher pills */}
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
         <Link
           to="/3d-customisation"
-          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-alt px-3.5 py-1.5 text-[12.5px] font-semibold text-muted hover:text-accent hover:border-accent transition-colors"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-alt px-4 text-[13px] font-semibold text-muted hover:text-accent hover:border-accent transition-colors"
         >
           ← 3D Studios Hub
         </Link>
         <Link
           to="/customise"
-          className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-1.5 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
+          className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
         >
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M12 2L2 7l10 5 10-5-10-5ZM2 17l10 5 10-5M2 12l10 5 10-5" />
@@ -187,7 +186,7 @@ export default function QRStandCustomiser() {
         </Link>
         <Link
           to="/customise/nameplate"
-          className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-1.5 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
+          className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
         >
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <rect x="3" y="4" width="18" height="16" rx="2" />
@@ -195,7 +194,7 @@ export default function QRStandCustomiser() {
           </svg>
           Nameplate
         </Link>
-        <span className="inline-flex items-center gap-2 rounded-full border-2 border-emerald-500 bg-emerald-500/10 px-4 py-1.5 text-[13px] font-semibold text-emerald-600">
+        <span ref={(el) => el?.scrollIntoView?.({ inline: "center", block: "nearest" })} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-accent bg-accent/10 px-4 text-[13px] font-semibold text-accent">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <rect x="3" y="3" width="7" height="7" />
             <rect x="14" y="3" width="7" height="7" />
@@ -205,8 +204,8 @@ export default function QRStandCustomiser() {
           QR Stand
         </span>
         <Link
-          to="/customise/photo-lamp"
-          className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-1.5 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
+          to="/lithophane-lamp"
+          className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface px-4 text-[13px] font-medium text-muted hover:border-accent hover:text-accent transition-colors"
         >
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="12" cy="12" r="5" />
@@ -219,7 +218,7 @@ export default function QRStandCustomiser() {
             <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
             <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
           </svg>
-          Photo Lamp
+          Lithophane Lamp
         </Link>
       </div>
 
@@ -290,8 +289,8 @@ export default function QRStandCustomiser() {
         </aside>
 
         {/* RIGHT COLUMN: Sticky 3D Canvas & Desktop Summary */}
-        <main className="min-w-0 space-y-5 order-1 min-[1041px]:order-2 sticky top-0 max-[1040px]:z-20 max-[1040px]:bg-[var(--color-bg,#000000)] max-[1040px]:pb-3 min-[1041px]:top-5">
-          <div className="flex items-center justify-between pb-2 border-b border-line">
+        <main className="min-w-0 space-y-5 order-1 min-[1041px]:order-2 sticky top-0 max-[1040px]:z-20 max-[1040px]:bg-paper max-[1040px]:pb-3 min-[1041px]:top-5">
+          <div className="flex items-center justify-between gap-3 pb-2 border-b border-line">
             <div>
               <h1 className="font-display text-[26px] max-[760px]:text-[22px] font-semibold text-ink leading-tight m-0">
                 Design Your 3D QR Stand
@@ -301,7 +300,7 @@ export default function QRStandCustomiser() {
               </p>
             </div>
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold bg-[#e3f4ea] text-[#17683f]">
+              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-semibold bg-[#e3f4ea] text-[#17683f]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#17683f]" />
                 Engine Active
               </span>
@@ -309,15 +308,15 @@ export default function QRStandCustomiser() {
           </div>
 
           {/* 3D Viewport Controls Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-surface p-2 text-xs">
-            <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar rounded-control border border-line bg-surface p-2 text-xs">
+            <div className="flex shrink-0 items-center gap-1">
               <span className="text-muted font-semibold px-2">Camera:</span>
               {(['iso', 'front', 'side', 'top', 'back']).map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setCameraPreset(preset)}
-                  className={`rounded-control px-2.5 py-1 text-xs font-medium capitalize transition-colors ${
+                  className={`rounded-control px-3 py-2 text-xs font-medium capitalize transition-colors ${
                     cameraPreset === preset
                       ? 'bg-accent text-white font-semibold'
                       : 'text-muted hover:text-ink hover:bg-alt'
@@ -330,7 +329,7 @@ export default function QRStandCustomiser() {
             <button
               type="button"
               onClick={() => setWireframe((w) => !w)}
-              className={`rounded-control px-2.5 py-1 text-xs font-medium transition-colors ${
+              className={`shrink-0 rounded-control px-3 py-2 text-xs font-medium transition-colors ${
                 wireframe ? 'bg-accent text-white' : 'border border-line bg-alt text-muted hover:text-ink'
               }`}
             >
