@@ -532,7 +532,7 @@ export const TEMPLATES_LIBRARY: NameplateTemplate[] = [
     baseColor: '#f3f4f6',
     borderColor: '#be123c',
     widthMm: 180,
-    heightMm: 145,
+    heightMm: 140,
     lines: [
       { id: 'l1', text: 'Riya & Karthik', fontId: 'great-vibes', fontSize: 18, letterSpacing: 0.3, align: 'center', bold: false, italic: false, color: '#9f1239', yOffset: 6 },
       { id: 'l2', text: 'FOREVER BEGINS', fontId: 'cinzel', fontSize: 6.5, letterSpacing: 1.5, align: 'center', bold: true, italic: false, color: '#b45309', yOffset: -15 },

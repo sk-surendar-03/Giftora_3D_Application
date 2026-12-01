@@ -139,7 +139,7 @@ export default function NameplateCustomizationSummary({
 
       {!canAdd && !busy && (
         <p className="mt-4 text-[12.5px] text-muted">
-          Adjust your nameplate dimensions so it fits within the print bed boundaries ($220 \times 220\text{ mm}$) to add this design to your cart.
+          Adjust your nameplate dimensions so it fits within the print limits (up to 260 × 140 mm) to add this design to your cart.
         </p>
       )}
 

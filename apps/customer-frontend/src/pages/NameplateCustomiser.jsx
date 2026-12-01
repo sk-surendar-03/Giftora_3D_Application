@@ -202,7 +202,7 @@ export default function NameplateCustomiser() {
         ...prev,
         ...tpl.design,
         id: prev.id,
-        name: tpl.name,
+        name: tpl.title,
       }))
     }
   }

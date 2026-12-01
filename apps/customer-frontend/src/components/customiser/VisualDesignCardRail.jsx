@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 
 export default function VisualDesignCardRail({
   label,
@@ -9,6 +9,15 @@ export default function VisualDesignCardRail({
   layout = 'rail',
   cardWidth,
 }) {
+  const railRef = useRef(null)
+  // keep the selected card in view inside the row (never moves the page)
+  useEffect(() => {
+    const row = railRef.current
+    const card = row?.querySelector('[aria-pressed="true"]')
+    if (!row || !card || row.scrollWidth <= row.clientWidth) return
+    row.scrollTo({ left: Math.max(0, card.offsetLeft - row.offsetLeft - (row.clientWidth - card.offsetWidth) / 2) })
+  }, [value])
+
   if (!items || items.length === 0) return null
 
   const isGrid = layout === 'grid'
@@ -23,6 +32,7 @@ export default function VisualDesignCardRail({
         </span>
       )}
       <div
+        ref={railRef}
         className={
           isGrid
             ? 'grid grid-cols-2 gap-2.5 pt-0.5'
