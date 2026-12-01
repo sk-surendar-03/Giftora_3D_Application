@@ -107,10 +107,9 @@ export const StudioLeftPanel: React.FC<StudioLeftPanelProps> = ({
 
   const templateRailItems = TEMPLATES_LIBRARY.map((tpl) => ({
     id: tpl.id,
-    name: tpl.title,
-    description: tpl.subtitle,
+    // short cards: just the theme name, as before
+    name: tpl.theme,
     previewSrc: getNameplateTemplatePreview(tpl.id),
-    badge: tpl.theme,
   }))
 
   const typeRailItems = NAMEPLATE_TYPES.map((t) => ({
