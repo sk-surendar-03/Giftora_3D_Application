@@ -99,7 +99,10 @@ export const StudioLeftPanel: React.FC<StudioLeftPanelProps> = ({
     }
   }
 
-  const activeTemplate = TEMPLATES_LIBRARY.find((tpl) => tpl.name === design.name)
+  // the preset the design came from; a design that started from scratch highlights the first preset of its theme
+  const activeTemplate =
+    TEMPLATES_LIBRARY.find((tpl) => tpl.name === design.name) ??
+    TEMPLATES_LIBRARY.find((tpl) => tpl.theme === design.theme)
 
   const templateRailItems = TEMPLATES_LIBRARY.map((tpl) => ({
     id: tpl.id,
