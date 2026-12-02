@@ -24,9 +24,11 @@ const cleanupInterval = setInterval(async () => {
 }, 30 * 60 * 1000)
 cleanupInterval.unref()
 
-// Lamp designs that were never ordered (their files are big): removed after LAMP_CLEANUP_DAYS days. Off unless that is set.
+// Lamp designs that were never ordered (their files are big) are removed by themselves, after 14 days unless
+// LAMP_CLEANUP_DAYS says otherwise (0 switches it off). A design in a cart or on an order is never removed.
 // LAMP_CLEANUP_DRY_RUN=true only logs what it would remove.
-const lampCleanupDays = Number(process.env.LAMP_CLEANUP_DAYS)
+const rawLampDays = process.env.LAMP_CLEANUP_DAYS
+const lampCleanupDays = rawLampDays === undefined || rawLampDays === '' ? 14 : Number(rawLampDays)
 let lampCleanupTimer
 let lampCleanupFirst
 if (Number.isFinite(lampCleanupDays) && lampCleanupDays >= MIN_DAYS) {
