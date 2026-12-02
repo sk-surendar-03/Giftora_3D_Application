@@ -10,6 +10,8 @@ export const BACKEND_MAX_PHOTO_BYTES = 15 * 1024 * 1024
 export const BACKEND_MAX_PHOTO_DIMENSION = 8000
 
 export const CLIENT_MAX_PANEL_STL_BYTES = 30 * 1024 * 1024
+// A phone builds, checks and uploads the whole file in one tab: keep it small enough that the tab does not run out of memory.
+export const PHONE_MAX_PANEL_STL_BYTES = 12 * 1024 * 1024
 export const CLIENT_MAX_BASE_STL_BYTES = 20 * 1024 * 1024
 export const CLIENT_MAX_TRIANGLES = 990_000
 

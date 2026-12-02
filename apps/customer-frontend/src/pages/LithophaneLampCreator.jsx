@@ -5,7 +5,7 @@ import { LAMP_ENABLED_SHAPES } from '../config/features'
 import api from '../services/api'
 import { useAuth } from '../features/auth/useAuth'
 import { fetchPhotoLampOptions } from '../features/photoLampStudio/api/photoLampDesignApi.js'
-import { CLIENT_MAX_PANEL_STL_BYTES } from '../features/photoLampStudio/photoLampRules.js'
+import { CLIENT_MAX_PANEL_STL_BYTES, PHONE_MAX_PANEL_STL_BYTES } from '../features/photoLampStudio/photoLampRules.js'
 import { meshOrderPolicy } from '../features/photoLampStudio/photoLampOrder.js'
 import { getShapeDefinition } from '../features/lithophaneLamp/shapes/registry'
 import { defaultParams, resolveParams } from '../features/lithophaneLamp/engine/params'
@@ -64,6 +64,18 @@ const LIVE_WAIT_MS = 5000
 const FILE_DETAIL_OPTIONS = ['fine', 'normal', 'draft'].map((value) => ({ value, label: QUALITY_LABELS[value] }))
 
 let photoCounter = 0
+
+// A touch screen that is small, or a device that reports little memory: the order file is kept small there.
+function isPhone() {
+  try {
+    const small = Math.min(window.screen?.width || 9999, window.screen?.height || 9999) < 700
+    const touch = (navigator.maxTouchPoints || 0) > 0
+    const lowMemory = typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 4
+    return (touch && small) || lowMemory
+  } catch {
+    return false
+  }
+}
 
 function sessionStore() {
   try {
@@ -485,7 +497,7 @@ export default function LithophaneLampCreator() {
         shapeId,
         params: resolved,
         wantedQuality,
-        maxPanelBytes: CLIENT_MAX_PANEL_STL_BYTES,
+        maxPanelBytes: isPhone() ? PHONE_MAX_PANEL_STL_BYTES : CLIENT_MAX_PANEL_STL_BYTES,
         // skip a file detail that is known to be over the order size limit instead of building it first
         estimateBytes: (quality) => estimatePanelBytes(genRef.current?.result?.lithobox, quality),
       })

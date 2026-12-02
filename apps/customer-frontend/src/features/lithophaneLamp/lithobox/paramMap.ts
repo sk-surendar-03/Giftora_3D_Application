@@ -43,6 +43,8 @@ export function toLithobox(p: Record<string, ParamValue>): ParamValues {
   for (const [k, v] of Object.entries(p)) out[theirs(k)] = v
   // Giftora's live preview uses 'preview' detail; Lithobox has draft / normal / fine
   if (out.lithoQuality === 'preview') out.lithoQuality = 'normal'
+  // 'compact' (the small file an order falls back to) is Lithobox's draft detail with a smaller triangle budget
+  if (out.lithoQuality === 'compact') out.lithoQuality = 'draft'
   return out
 }
 
@@ -75,7 +77,7 @@ export function lithoboxParamDefs(id: StudioShapeId): ParamDef[] {
       if (d.type === 'number') defs.push({ ...base, kind: 'number', unit: d.unit ?? '', min: d.min, max: d.max, step: d.step, default: d.default })
       else if (d.type === 'bool') defs.push({ ...base, kind: 'toggle', default: d.default })
       else if (d.type === 'select') {
-        const options = (d.key === 'lithoQuality' ? ['preview', ...d.options] : d.options).map((value) => ({ value, label: value }))
+        const options = (d.key === 'lithoQuality' ? ['preview', 'compact', ...d.options] : d.options).map((value) => ({ value, label: value }))
         defs.push({ ...base, kind: 'select', options, default: d.default })
       } else if (d.type === 'text') {
         defs.push({ ...base, kind: 'text', default: d.default, maxLength: d.maxLength, multiline: d.multiline })

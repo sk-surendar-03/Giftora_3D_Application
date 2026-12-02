@@ -181,3 +181,22 @@ test('a file detail that is clearly over the order limit is skipped without bein
   await generateFullResult({ ...deps, generate: async (_i: LampShapeId, p: LampParams) => { built.push(String(p.quality)); return fakeResult(100) } }, 'cylinder', defaultParams('cylinder'), 'normal', { maxPanelBytes: limit, estimateBytes: close })
   assert.deepEqual(built, ['normal'])
 })
+
+test('with a small (phone) size limit only the compact file is built', async () => {
+  const built: string[] = []
+  const limit = 12 * 1024 * 1024
+  const deps = {
+    makeGrid: () => grid,
+    generate: async (_id: LampShapeId, p: LampParams) => {
+      built.push(String(p.quality))
+      return fakeResult(p.quality === 'compact' ? 200_000 : 600_000)
+    },
+  }
+  // fine, normal and draft would all be bigger than 12 MB; compact (200 000 triangles, 10 MB) fits
+  const expected = (q: string) => (q === 'compact' ? 10_000_084 : 28_000_000)
+  const out = await generateFullResult(deps, 'cylinder', defaultParams('cylinder'), 'normal', { maxPanelBytes: limit, estimateBytes: expected })
+  assert.deepEqual(built, ['compact'])
+  assert.equal(out.quality, 'compact')
+  assert.equal(out.lowered, true)
+  assert.match(out.note ?? '', /lowered/i)
+})

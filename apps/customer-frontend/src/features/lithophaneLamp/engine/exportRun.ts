@@ -16,7 +16,7 @@ export const PREVIEW_SAMPLE_WIDTH = 320
 export const EXPORT_SAMPLE_WIDTH = 800
 
 // Detail steps tried for a file, finest first. 'preview' is never used for a file.
-export const EXPORT_QUALITY_LADDER = ['fine', 'normal', 'draft'] as const
+export const EXPORT_QUALITY_LADDER = ['fine', 'normal', 'draft', 'compact'] as const
 export type ExportQuality = (typeof EXPORT_QUALITY_LADDER)[number]
 
 export const STL_HEADER_BYTES = 84
@@ -26,10 +26,11 @@ export const QUALITY_LABELS: Record<ExportQuality, string> = {
   fine: 'Fine (about 0.25 mm)',
   normal: 'Normal (about 0.4 mm)',
   draft: 'Draft (about 0.6 mm)',
+  compact: 'Compact (small file for phones)',
 }
 
 export function normalizeExportQuality(value: unknown): ExportQuality {
-  return value === 'fine' || value === 'draft' ? value : 'normal'
+  return value === 'fine' || value === 'draft' || value === 'compact' ? value : 'normal'
 }
 
 /** The parameters the live preview is built from: identical to the lamp's, at the preview detail. */

@@ -85,6 +85,7 @@ function commonParams(opts: CommonOptions): ParamDef[] {
       'lithophane',
       [
         ['preview', 'Quick preview'],
+        ['compact', 'Compact'],
         ['draft', 'Draft'],
         ['normal', 'Normal'],
         ['fine', 'Fine'],

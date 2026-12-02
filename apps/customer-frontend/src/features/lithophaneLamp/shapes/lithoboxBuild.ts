@@ -58,6 +58,8 @@ function printRotations(r: BuildResult, parts: LampPart[], glue: LithoboxGlue): 
 }
 
 const DRAFT_TRIANGLES = 560_000
+// 'compact': the file an order falls back to when even Draft is too big (a phone, or a very large lamp), about 10 MB
+const COMPACT_TRIANGLES = 200_000
 const COLORS: Record<string, string> = { lithophane: '#f3ede2', base: '#c9ccd3', lid: '#e9a23b', lamp: '#8fb7ff' }
 
 /** What one Lithobox shape needs on top of the shared build: its id and how its parts are named in Giftora's files. */
@@ -97,10 +99,11 @@ export const generateLithobox = (glue: LithoboxGlue): GenerateFn => async (ctx) 
     checkCancel()
     // Giftora: the last file detail ('draft') is also the one an order has to fit the 30 MB panel limit with, so it
     // coarsens the grid (in 0.02 mm steps) until the reliefs stay under about 560 000 triangles. Fine and Normal are Lithobox's own.
-    if (quality === 'draft') {
+    if (quality === 'draft' || quality === 'compact') {
+      const budget = quality === 'compact' ? COMPACT_TRIANGLES : DRAFT_TRIANGLES
       const est = (resolution: number) => r.slots.reduce((n, s) => n + triangleEstimate({ width: s.width, height: s.height, thickness: s.thickness, margin: params.lithoMargin as number, minThickness: thinnest(s, params), resolution, wrapRadius: s.wrap?.radius, wrapOpen: s.wrap?.open }), 0)
       const wanted = res
-      while (est(res) > DRAFT_TRIANGLES && res < 3) res = Math.round((res + 0.02) * 1000) / 1000
+      while (est(res) > budget && res < 3) res = Math.round((res + 0.02) * 1000) / 1000
       if (res > wanted) lowered = true
     }
     const out = pictureGrids(r.slots, params, ctx.thickness, fit, res)
