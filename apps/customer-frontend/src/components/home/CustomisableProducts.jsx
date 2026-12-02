@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../ui/Button'
 import { CUSTOMISATION_PRODUCTS } from '../../features/customisation/customisationProducts.js'
+import useStartingPrices, { formatFrom } from '../../features/customisation/useStartingPrices.js'
 
 // Home page row for the 3D products a customer designs themselves. It looks like the "Best-selling gifts"
 // cards (square picture, label, name, price, button) and is fed by the same list as the 3D Customisation hub.
-function CustomCard({ product, index }) {
+function CustomCard({ product, index, priceCents }) {
   const [hovered, setHovered] = useState(false)
   const tint = ['', 'bg-alt', 'bg-[#1F3046]'][index % 3]
 
@@ -51,9 +52,12 @@ function CustomCard({ product, index }) {
           </h3>
         </Link>
         <p className="text-[11.5px] text-muted line-clamp-2">{product.description}</p>
-        <div className="mt-1.5 font-sans">
-          <b className="text-[18px] font-bold text-ink">{product.priceHint}</b>
-        </div>
+        {/* Only a price read from the admin settings is shown; the typed priceHint is never used here. */}
+        {priceCents ? (
+          <div className="mt-1.5 font-sans">
+            <b className="text-[18px] font-bold text-ink">{formatFrom(priceCents)}</b>
+          </div>
+        ) : null}
       </div>
 
       <div className="mt-3.5">
@@ -68,6 +72,7 @@ function CustomCard({ product, index }) {
 }
 
 export default function CustomisableProducts() {
+  const startingPrices = useStartingPrices()
   const products = CUSTOMISATION_PRODUCTS.filter((p) => p.status === 'active')
   if (products.length === 0) return null
 
@@ -97,7 +102,7 @@ export default function CustomisableProducts() {
 
         <div className="grid grid-cols-2 min-[900px]:grid-cols-4 gap-6 max-[760px]:gap-3.5">
           {products.slice(0, 4).map((product, idx) => (
-            <CustomCard key={product.id} product={product} index={idx} />
+            <CustomCard key={product.id} product={product} index={idx} priceCents={startingPrices[product.id]} />
           ))}
         </div>
       </div>
