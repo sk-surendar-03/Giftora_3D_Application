@@ -4,7 +4,7 @@ import ProductSection from '../components/product/ProductSection'
 import ProductGridSkeleton from '../components/product/ProductGridSkeleton'
 import HowItWorks from '../components/home/HowItWorks'
 import TrustBar from '../components/home/TrustBar'
-import PromoBanner from '../components/home/PromoBanner'
+import CustomisableProducts from '../components/home/CustomisableProducts'
 
 export default function Home() {
   const { data: products, isLoading, error } = useProducts()
@@ -37,7 +37,7 @@ export default function Home() {
         />
       )}
 
-      <PromoBanner />
+      <CustomisableProducts />
       <HowItWorks />
     </div>
   )
