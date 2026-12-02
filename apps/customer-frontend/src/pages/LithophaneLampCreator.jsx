@@ -1,6 +1,7 @@
 import useScrollActivePill from '../hooks/useScrollActivePill'
 import { previewOrFallback } from '../utils/cartPreview'
 import { isPhoneDevice } from '../utils/device'
+import { flatLampPreview } from '../features/lithophaneLamp/flatPreview'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Button from '../components/ui/Button'
@@ -550,12 +551,7 @@ export default function LithophaneLampCreator() {
         // The cart picture: the 3D view when it gives a real picture. If the browser has dropped the 3D view (a phone short of
         // memory) it comes back blank: then a picture of the customer's photo as the lamp will show it.
         capturePreview: () => {
-          const flat = () => {
-            if (!photo) return null
-            const canvas = document.createElement('canvas')
-            renderTonePreview(photo, transform, tone, canvas, 640)
-            return canvas.toDataURL('image/png')
-          }
+          const flat = () => (photo ? flatLampPreview({ shapeId, params: resolved, photo, transform, tone, extras: extraPhotos }) : null)
           // on a phone the flat picture is used straight away (reading the 3D view comes back blank there)
           return (isPhoneDevice() ? flat() : null) || previewOrFallback(() => previewRef.current?.capturePreview?.(), flat)
         },

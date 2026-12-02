@@ -25,7 +25,7 @@ export default function QrStandPreviewImage({ designId, hasPreview, alt, classNa
     }
   }, [designId, hasPreview])
 
-  if (url) return <img src={url} alt={alt || 'QR Stand preview'} className={`h-full w-full object-cover ${className}`} />
+  if (url) return <img src={url} alt={alt || 'QR Stand preview'} className={`h-full w-full object-contain ${className}`} />
   return (
     <svg className="w-8 h-8 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
       <rect width="7" height="7" x="3" y="3" />

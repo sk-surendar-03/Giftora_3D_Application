@@ -25,7 +25,7 @@ export default function LithophanePreviewImage({ designId, hasPreview, alt, clas
     }
   }, [designId, hasPreview])
 
-  if (url) return <img src={url} alt={alt || 'Lamp preview'} className={`h-full w-full object-cover ${className}`} />
+  if (url) return <img src={url} alt={alt || 'Lamp preview'} className={`h-full w-full object-contain ${className}`} />
   return (
     <svg className="w-8 h-8 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
       <path d="M9 21h6M10 17h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z" />

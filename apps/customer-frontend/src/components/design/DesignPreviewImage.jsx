@@ -26,7 +26,7 @@ export default function DesignPreviewImage({ designId, hasPreview, alt, classNam
     }
   }, [designId, hasPreview])
 
-  if (url) return <img src={url} alt={alt} className={`h-full w-full object-cover ${className}`} />
+  if (url) return <img src={url} alt={alt} className={`h-full w-full object-contain ${className}`} />
   return (
     <svg className="w-8 h-8 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
       <path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z" />

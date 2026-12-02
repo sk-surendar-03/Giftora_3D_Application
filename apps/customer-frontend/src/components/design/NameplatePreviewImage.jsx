@@ -25,7 +25,7 @@ export default function NameplatePreviewImage({ designId, hasPreview, alt, class
     }
   }, [designId, hasPreview])
 
-  if (url) return <img src={url} alt={alt || 'Nameplate preview'} className={`h-full w-full object-cover ${className}`} />
+  if (url) return <img src={url} alt={alt || 'Nameplate preview'} className={`h-full w-full object-contain ${className}`} />
   return (
     <svg className="w-8 h-8 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
       <rect width="18" height="12" x="3" y="6" rx="2" />

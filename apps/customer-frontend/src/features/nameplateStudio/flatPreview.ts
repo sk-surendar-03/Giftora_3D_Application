@@ -9,15 +9,15 @@ export function flatNameplatePreview(design: NameplateDesign): string | null {
   const w = Math.max(40, design.widthMm || 180)
   const h = Math.max(20, design.heightMm || 50)
   const canvas = document.createElement('canvas')
-  const W = 800
-  const H = Math.max(260, Math.min(640, Math.round((W * h) / w) + 140))
+  const W = 640
+  const H = 640 // square like the cart's picture box, the plate fitted inside
   canvas.width = W
   canvas.height = H
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
   ctx.fillStyle = '#0d0d0d'
   ctx.fillRect(0, 0, W, H)
-  const pad = 40
+  const pad = 32
   const pw = W - pad * 2
   const ph = Math.min(H - pad * 2, Math.round((pw * h) / w))
   const px = pad
