@@ -1,4 +1,5 @@
 import useScrollActivePill from '../hooks/useScrollActivePill'
+import { previewOrFallback } from '../utils/cartPreview'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Button from '../components/ui/Button'
@@ -556,24 +557,18 @@ export default function LithophaneLampCreator() {
         imageDigest,
         lighting: { puckType: 'warm_white' },
         parts: built.result.parts,
-        // The cart picture: the 3D view when it can be read. If the browser has dropped the 3D view (a phone short of
-        // memory) or it comes back empty, a picture of the customer's photo as the lamp will show it.
-        capturePreview: () => {
-          try {
-            const shot = previewRef.current?.capturePreview?.()
-            if (shot && shot.length > 3000) return shot
-          } catch {
-            /* fall back to the photo below */
-          }
-          try {
-            if (!photo) return null
-            const canvas = document.createElement('canvas')
-            renderTonePreview(photo, transform, tone, canvas, 640)
-            return canvas.toDataURL('image/png')
-          } catch {
-            return null
-          }
-        },
+        // The cart picture: the 3D view when it gives a real picture. If the browser has dropped the 3D view (a phone short of
+        // memory) it comes back blank: then a picture of the customer's photo as the lamp will show it.
+        capturePreview: () =>
+          previewOrFallback(
+            () => previewRef.current?.capturePreview?.(),
+            () => {
+              if (!photo) return null
+              const canvas = document.createElement('canvas')
+              renderTonePreview(photo, transform, tone, canvas, 640)
+              return canvas.toDataURL('image/png')
+            }
+          ),
         meshAcknowledged: ack,
         quantity,
         shippingMethod: shippingId || undefined,

@@ -14,6 +14,8 @@ import NameplateFactsCard from '../components/customiser/NameplateFactsCard'
 import NameplateCustomizationSummary from '../components/customiser/NameplateCustomizationSummary'
 import DraftControlsBar from '../components/customiser/DraftControlsBar'
 import useSettledValue from '../hooks/useSettledValue'
+import { previewOrFallback } from '../utils/cartPreview'
+import { flatNameplatePreview } from '../features/nameplateStudio/flatPreview'
 import { useDraftPersistence } from '../features/customizerDraft/useDraftPersistence'
 import {
   loadProductDraft,
@@ -238,7 +240,8 @@ export default function NameplateCustomiser() {
         quantity,
         shippingMethod,
         note: itemNote.trim() || undefined,
-        capturePreview: () => canvasRef.current?.capturePngDataUrl(),
+        // the 3D view's picture; a blank one (a phone short of memory) is replaced by a flat picture of the plate
+        capturePreview: () => previewOrFallback(() => canvasRef.current?.capturePngDataUrl(), () => flatNameplatePreview(design)),
       })
     } catch {
       // handled in hook

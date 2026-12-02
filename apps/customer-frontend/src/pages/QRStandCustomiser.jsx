@@ -17,6 +17,8 @@ import QRStandFactsCard from '../components/customiser/QRStandFactsCard'
 import QRStandCustomizationSummary from '../components/customiser/QRStandCustomizationSummary'
 import DraftControlsBar from '../components/customiser/DraftControlsBar'
 import useSettledValue from '../hooks/useSettledValue'
+import { previewOrFallback } from '../utils/cartPreview'
+import { flatQrStandPreview } from '../features/qrStandStudio/flatPreview'
 import { useDraftPersistence } from '../features/customizerDraft/useDraftPersistence'
 import {
   loadProductDraft,
@@ -171,7 +173,8 @@ export default function QRStandCustomiser() {
         quantity,
         shippingMethod,
         note: itemNote.trim() || undefined,
-        capturePreview: () => viewerRef.current?.capturePreview?.(),
+        // the 3D view's picture; a blank one (a phone short of memory) is replaced by a flat picture of the stand
+        capturePreview: () => previewOrFallback(() => viewerRef.current?.capturePreview?.(), () => flatQrStandPreview(design)),
       })
     } catch {
       // handled in hook
