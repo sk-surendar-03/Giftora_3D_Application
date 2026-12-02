@@ -4,6 +4,7 @@ import { useAuth } from '../features/auth/useAuth.js'
 import { fetchNewInquiryCount } from '../features/inquiries/inquiriesApi.js'
 import { fetchOrders } from '../features/orders/ordersApi.js'
 import useOrderNotifications from '../hooks/useOrderNotifications.js'
+import usePwaInstall from '../hooks/usePwaInstall.js'
 
 const NAV_GROUPS = [
   {
@@ -99,6 +100,7 @@ export default function AdminLayout() {
   const [totalOrders, setTotalOrders] = useState(null)
   const location = useLocation()
   const orderAlerts = useOrderNotifications()
+  const pwa = usePwaInstall()
 
   useEffect(() => {
     let mounted = true
@@ -276,6 +278,19 @@ export default function AdminLayout() {
           </div>
 
           <div className="flex items-center gap-4">
+            {(pwa.canInstall || pwa.showIosHint) && (
+              <button
+                type="button"
+                onClick={pwa.canInstall ? pwa.install : () => window.alert('To install: tap the Share button in Safari, then "Add to Home Screen".')}
+                title="Install the console as an app with its own icon"
+                className="flex h-9 items-center gap-1.5 rounded-full border border-line bg-alt px-3 text-[12px] font-semibold text-muted transition-colors hover:border-accent hover:text-ink"
+              >
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                  <path d="M12 3v12m-5-5 5 5 5-5M5 21h14" />
+                </svg>
+                <span className="hidden sm:inline">Install app</span>
+              </button>
+            )}
             {orderAlerts.supported && (
               <button
                 type="button"
@@ -283,10 +298,12 @@ export default function AdminLayout() {
                 disabled={orderAlerts.permission === 'denied'}
                 title={
                   orderAlerts.permission === 'denied'
-                    ? 'Notifications are blocked. Allow them for this site in the Chrome address bar (the lock icon), then reload.'
+                    ? 'Notifications are blocked. Allow them for this site in the browser (the lock icon), then reload.'
                     : orderAlerts.active
-                      ? 'New order alerts are ON (click to turn off)'
-                      : 'Turn on Chrome alerts for new orders'
+                      ? orderAlerts.pushActive
+                        ? 'New order alerts are ON, even when this app is closed (click to turn off)'
+                        : 'New order alerts are ON while this app is open (click to turn off)'
+                      : 'Turn on alerts for new orders'
                 }
                 aria-label="New order alerts"
                 aria-pressed={orderAlerts.active}
@@ -297,7 +314,7 @@ export default function AdminLayout() {
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
                   <path d="M3 7l9-4 9 4v10l-9 4-9-4V7Z M3 7l9 4 9-4 M12 11v10" />
                 </svg>
-                <span className="hidden sm:inline">{orderAlerts.permission === 'denied' ? 'Alerts blocked' : orderAlerts.active ? 'Order alerts on' : 'Enable order alerts'}</span>
+                <span className="hidden sm:inline">{orderAlerts.permission === 'denied' ? 'Alerts blocked' : orderAlerts.active ? (orderAlerts.pushActive ? 'Alerts on' : 'Alerts on (app open)') : 'Enable order alerts'}</span>
               </button>
             )}
             <Link

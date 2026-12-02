@@ -1,3 +1,4 @@
+import { notifyNewOrder } from '../push/pushService.js'
 import { prisma } from '../../config/db.js'
 import { HttpError } from '../../utils/httpError.js'
 import { generateOrderNumber } from './orderNumber.js'
@@ -52,7 +53,24 @@ function addressSnapshotFrom(address) {
   }
 }
 
-export async function createOrder(userId, { addressId, idempotencyKey, customerNote }) {
+// Orders this process has just created (a repeated request that returns an existing order is not in here).
+const justCreated = new WeakSet()
+
+/** Creates the order; the admins' phones are told about a new one (best effort, never delays or fails the order). */
+export async function createOrder(userId, input) {
+  const order = await createOrderCore(userId, input)
+  if (justCreated.has(order)) {
+    justCreated.delete(order)
+    prisma.user
+      .findUnique({ where: { id: userId }, select: { name: true } })
+      .catch(() => null)
+      .then((user) => notifyNewOrder({ ...order, user: user ?? undefined }))
+      .catch(() => {})
+  }
+  return order
+}
+
+async function createOrderCore(userId, { addressId, idempotencyKey, customerNote }) {
   if (idempotencyKey) {
     const existing = await prisma.order.findUnique({ where: { idempotencyKey }, include: ORDER_INCLUDE })
     if (existing) {
@@ -277,7 +295,9 @@ export async function createOrder(userId, { addressId, idempotencyKey, customerN
         // (same transaction ΓÇö both commit together or neither does).
         await tx.cartItem.deleteMany({ where: { cartId: cart.id } })
 
-        return serializeOrder(order)
+        const created = serializeOrder(order)
+        justCreated.add(created)
+        return created
       })
     } catch (err) {
       if (err.code === 'P2002' && err.meta?.target?.includes?.('orderNumber')) {
