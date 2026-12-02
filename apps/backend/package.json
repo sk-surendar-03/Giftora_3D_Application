@@ -13,6 +13,7 @@
     "db:studio": "prisma studio",
     "db:validate": "prisma validate",
     "db:seed:catalog": "node prisma/seedCatalog.js",
+    "cleanup:lamps": "node src/scripts/cleanupLampDesigns.js",
     "vapid": "node -e \"const k=require('web-push').generateVAPIDKeys();console.log('VAPID_PUBLIC_KEY='+k.publicKey);console.log('VAPID_PRIVATE_KEY='+k.privateKey)\""
   },
   "dependencies": {

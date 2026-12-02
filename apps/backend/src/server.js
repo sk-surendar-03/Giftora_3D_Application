@@ -4,6 +4,7 @@ import { prisma } from './config/db.js'
 import { getOtpSecret } from './config/otpSecret.js'
 import { cleanupExpiredRegistrationOtps } from './modules/auth/registrationOtpService.js'
 import { cleanupExpiredRateLimits } from './modules/auth/persistentRateLimiter.js'
+import { cleanupAbandonedLithophaneDesigns, megabytes, MIN_DAYS } from './modules/lithophaneDesigner/lithophaneCleanup.js'
 
 // Fail-fast startup validation: ensure mandatory OTP_SECRET is configured
 getOtpSecret()
@@ -23,12 +24,34 @@ const cleanupInterval = setInterval(async () => {
 }, 30 * 60 * 1000)
 cleanupInterval.unref()
 
+// Lamp designs that were never ordered (their files are big): removed after LAMP_CLEANUP_DAYS days. Off unless that is set.
+// LAMP_CLEANUP_DRY_RUN=true only logs what it would remove.
+const lampCleanupDays = Number(process.env.LAMP_CLEANUP_DAYS)
+let lampCleanupTimer
+let lampCleanupFirst
+if (Number.isFinite(lampCleanupDays) && lampCleanupDays >= MIN_DAYS) {
+  const runLampCleanup = async () => {
+    try {
+      const r = await cleanupAbandonedLithophaneDesigns({ olderThanDays: lampCleanupDays, dryRun: process.env.LAMP_CLEANUP_DRY_RUN === 'true' })
+      if (r.found > 0) console.log(`[lamp cleanup] ${r.dryRun ? 'would remove' : 'removed'} ${r.dryRun ? r.found : r.deleted} lamp designs (about ${megabytes(r.bytes)} MB)`)
+    } catch (err) {
+      console.error('[lamp cleanup] error:', err.message)
+    }
+  }
+  lampCleanupFirst = setTimeout(runLampCleanup, 5 * 60 * 1000)
+  lampCleanupTimer = setInterval(runLampCleanup, 6 * 60 * 60 * 1000)
+  lampCleanupFirst.unref()
+  lampCleanupTimer.unref()
+}
+
 const server = app.listen(port, () => {
   console.log(`Backend API listening on http://localhost:${port}`)
 })
 
 async function shutdown() {
   clearInterval(cleanupInterval)
+  clearInterval(lampCleanupTimer)
+  clearTimeout(lampCleanupFirst)
   await prisma.$disconnect()
   server.close(() => process.exit(0))
 }
