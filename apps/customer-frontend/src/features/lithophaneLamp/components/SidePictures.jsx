@@ -59,12 +59,15 @@ export default function SidePictures({ shapeId, count, mode, onMode, extras, bus
   const labels = choiceLabels(shapeId, count)
   return (
     <div className="mt-5" data-testid="lamp-side-pictures">
-      <SectionTitle>{round ? 'Pictures round the lamp' : `Pictures on the ${count} sides`}</SectionTitle>
+      <SectionTitle>{round ? 'Pictures on the lamp' : `Pictures on the ${count} sides`}</SectionTitle>
       {round ? (
-        <div className="mb-2 flex gap-2" role="radiogroup" aria-label="Pictures round the lamp">
+        <p className="mb-1.5 text-[12px] text-muted">How many pictures go round the lamp?</p>
+      ) : null}
+      {round ? (
+        <div className="mb-3 flex gap-2" role="radiogroup" aria-label="How many pictures go round the lamp">
           {[1, 2, 3, 4].map((n) => (
             <button key={n} type="button" role="radio" aria-checked={count === n} onClick={() => onCount(n)} className={choice(count === n)}>
-              {n === 1 ? '1 picture' : `${n}`}
+              {n}
             </button>
           ))}
         </div>
@@ -83,7 +86,7 @@ export default function SidePictures({ shapeId, count, mode, onMode, extras, bus
             <div className="mt-2 space-y-2">
               <div className="flex items-center gap-2 rounded-control border border-line bg-surface px-3 py-2 text-[12px] text-muted">
                 <span className="w-16 shrink-0 font-semibold text-ink">{faceLabel(shapeId, 0)}</span>
-                <span>The photo above</span>
+                <span>Your photo from above</span>
               </div>
               {Array.from({ length: count - 1 }, (_, i) => (
                 <FaceRow
@@ -95,14 +98,14 @@ export default function SidePictures({ shapeId, count, mode, onMode, extras, bus
                   onClear={() => onClear(i)}
                 />
               ))}
-              <p className="text-[11.5px] text-muted">A side without its own picture shows the first one.</p>
+              <p className="text-[11.5px] text-muted">Any side you leave empty uses your first photo. The lamp updates a few seconds after you choose a picture.</p>
             </div>
           ) : (
             <p className="mt-2 text-[11.5px] text-muted">Your photo goes on {count === 2 ? 'both sides' : `all ${count} sides`}.</p>
           )}
         </>
       ) : (
-        <p className="text-[11.5px] text-muted">One picture goes all the way round. Choose 2 or more to split it.</p>
+        <p className="text-[11.5px] text-muted">One picture goes all the way round the lamp. Choose 2 or more to use more pictures.</p>
       )}
     </div>
   )

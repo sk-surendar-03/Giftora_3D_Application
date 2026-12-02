@@ -42,7 +42,7 @@ export interface StudioState {
   /** The newest finished live build (LampResult with `lithobox`), or null. */
   result: { lithobox?: { parts: BuildResult['parts']; slots: BuildResult['slots']; warnings: BuildResult['warnings']; info: BuildResult['info'] } } | null;
   /** The photo's darkness grid, or null without a photo. */
-  photo: { width: number; height: number; data: Float32Array } | null;
+  photo: { width: number; height: number; data: Float32Array; more?: ({ width: number; height: number; data: Float32Array } | null)[] } | null;
   /** Build status line: 'building' while the worker runs. */
   building: boolean;
   error: string | null;
@@ -86,6 +86,8 @@ const MARKUP = `
       <section class="stage">
         <div id="viewport"></div>
         <!-- Giftora: the same loading screen as the other studios, until the first model is drawn -->
+        <!-- Giftora: shown over the lamp while it is rebuilt after a change (the lamp stays visible underneath) -->
+        <div id="stageBusy" class="stage-busy" role="status" aria-live="polite" hidden><div class="sl-ring"></div><div class="sl-title">Updating your lamp…</div><div class="sl-sub">This takes a few seconds</div></div>
         <div id="stageLoader" class="stage-loader" role="status" aria-live="polite"><div class="sl-ring"></div><div class="sl-title" id="slTitle"></div><div class="sl-sub" id="slSub"></div><div class="sl-bar"><i id="slBar"></i></div></div>
         <!-- phone only: folds the preview to a thin strip -->
         <button type="button" id="foldPreview" class="fold" aria-expanded="true"><span class="fold-label" data-i18n="ui.preview"></span><span class="chev" aria-hidden="true"></span></button>
@@ -131,7 +133,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
   style.dataset.lithobox = '';
   // Giftora: the stylesheet is scoped to the host (@scope), nothing global; the shop's header and footer stay.
   // Checkboxes get the browser's own margins back (the shop's stylesheet resets them; Lithobox's page does not)
-  style.textContent = '@scope (.lbs-root) {' + css + 'input[type=checkbox],input[type=radio]{margin:3px 3px 3px 4px}.exports #parts,.exports #exportStl,.exports #export3mf,.exports #moreExports,.exports #downloadNote{display:none}#orderLink{text-decoration:none}.stage{position:relative}.stage-loader{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(10,11,14,.95);color:#fff}.stage-loader[hidden],.no-3d .stage-loader{display:none}.sl-ring{width:56px;height:56px;border-radius:50%;border:2px solid rgba(217,174,78,.2);border-top-color:#d9ae4e;animation:lbspin 1s linear infinite;margin-bottom:18px}.sl-title{font-weight:600;font-size:17px;letter-spacing:-.01em}.sl-sub{font-size:13px;opacity:.65;margin-top:6px}.sl-bar{width:192px;height:4px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:16px;overflow:hidden}.sl-bar i{display:block;height:100%;background:#d9ae4e;transition:width .7s ease-out}@keyframes lbspin{to{transform:rotate(360deg)}}#info{display:none}@media (max-width:760px){#orderLink{flex:1 1 40%;text-align:center}}}';
+  style.textContent = '@scope (.lbs-root) {' + css + 'input[type=checkbox],input[type=radio]{margin:3px 3px 3px 4px}.exports #parts,.exports #exportStl,.exports #export3mf,.exports #moreExports,.exports #downloadNote{display:none}#orderLink{text-decoration:none}.stage{position:relative}.stage-loader{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(10,11,14,.95);color:#fff}.stage-loader[hidden],.no-3d .stage-loader{display:none}.stage-busy{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(10,11,14,.6);color:#fff;pointer-events:none}.stage-busy[hidden],.no-3d .stage-busy{display:none}.stage-busy .sl-ring{margin-bottom:14px}.stage-busy .sl-title{font-size:16px}.sl-ring{width:56px;height:56px;border-radius:50%;border:2px solid rgba(217,174,78,.2);border-top-color:#d9ae4e;animation:lbspin 1s linear infinite;margin-bottom:18px}.sl-title{font-weight:600;font-size:17px;letter-spacing:-.01em}.sl-sub{font-size:13px;opacity:.65;margin-top:6px}.sl-bar{width:192px;height:4px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:16px;overflow:hidden}.sl-bar i{display:block;height:100%;background:#d9ae4e;transition:width .7s ease-out}@keyframes lbspin{to{transform:rotate(360deg)}}#info{display:none}@media (max-width:760px){#orderLink{flex:1 1 40%;text-align:center}}}';
   document.head.append(style);
   host.classList.add('lbs-root');
   host.innerHTML = MARKUP;
@@ -203,9 +205,9 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
   // Giftora: loading screen (same steps as the Name Keychain's): up to the first drawn model, at least 0.7 s
   const loaderEl = $('stageLoader');
   const loaderSteps: [string, string][] = [
-    ['Initializing 3D engine…', 'Loading the 3D kernel & font definitions'],
-    ['Generating 3D model…', 'Computing solid layers & extrusions'],
-    ['Preparing solid preview…', 'Finalizing mesh buffers & rendering solid'],
+    ['Getting things ready…', 'Loading the 3D tools'],
+    ['Building your lamp…', 'Shaping the picture and the lamp'],
+    ['Almost ready…', 'Finishing the preview'],
   ];
   const loaderStart = performance.now();
   let loaderStep = 0;
@@ -220,6 +222,22 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
         paintLoader();
       }, loaderStep === 0 ? 1100 : 1300);
     }
+  }
+  // a rebuild after the first model is shown: a spinner in the middle (only when it takes a moment, so quick ones do not flash)
+  const busyEl = $('stageBusy');
+  let busyTimer: ReturnType<typeof setTimeout> | undefined;
+  function setBusy(on: boolean): void {
+    if (!on) {
+      clearTimeout(busyTimer);
+      busyTimer = undefined;
+      busyEl.hidden = true;
+      return;
+    }
+    if (!busyEl.hidden || busyTimer) return;
+    busyTimer = setTimeout(() => {
+      busyTimer = undefined;
+      if (loaderEl.hidden) busyEl.hidden = false; // the first-load screen covers it until then
+    }, 250);
   }
   function hideLoader(): void {
     if (loaderEl.hidden) return;
@@ -441,7 +459,11 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
     if (!$<HTMLInputElement>('lamp').checked || !last || !state?.photo) return;
     // Giftora: the photo's grids come from the page's darkness grid (see pictures.ts)
     const fit = state.params.photoFit === 'cover' ? 'cover' : 'contain';
-    const key = `${JSON.stringify(values)}|${fit}|${state.photo.width}x${state.photo.height}|${state.photo.data.length}|${state.photo.data[(state.photo.data.length / 2) | 0]}`;
+    // the pictures of the other faces count too (several samples each, so two different pictures never look alike)
+    const faces = (state.photo.more ?? [])
+      .map((g) => (g ? `${g.width}x${g.height}:${g.data[(g.data.length / 2) | 0]}:${g.data[(g.data.length / 3) | 0]}:${g.data[(g.data.length / 5) | 0]}` : '-'))
+      .join(',');
+    const key = `${JSON.stringify(values)}|${fit}|${state.photo.width}x${state.photo.height}|${state.photo.data.length}|${state.photo.data[(state.photo.data.length / 2) | 0]}|${faces}`;
     if (key === lampKey) return;
     lampKey = key;
     const maps: Record<string, LampMap> = {};
@@ -738,6 +760,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
         b.title = dl.enabled ? '' : dl.reason;
       }
       $('downloadNote').textContent = dl.error || dl.message;
+      setBusy(Boolean(s.building));
       if (s.building) {
         status.textContent = '';
         host.classList.add('busy');
@@ -783,6 +806,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
     },
     destroy() {
       clearTimeout(loaderTimer);
+      clearTimeout(busyTimer);
       destroyed = true; // Giftora: the i18n module keeps its listeners, so a screen that was closed ignores later language changes
       cleanup.forEach((fn) => fn());
       // Giftora: free the GL context (Lithobox's page lives as long as the tab)

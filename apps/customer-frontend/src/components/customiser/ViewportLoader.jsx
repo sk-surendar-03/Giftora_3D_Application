@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react'
 // a centered overlay with a spinner, a step title and a progress bar while the first model is built, and a small
 // "Updating 3D model…" pill while an already shown model is rebuilt.
 const PHASES = [
-  { title: 'Initializing 3D engine…', subtitle: 'Loading the 3D kernel & font definitions' },
-  { title: 'Generating 3D model…', subtitle: 'Computing solid layers & extrusions' },
-  { title: 'Preparing solid preview…', subtitle: 'Finalizing mesh buffers & rendering solid' },
+  { title: 'Getting things ready…', subtitle: 'Loading the 3D tools' },
+  { title: 'Building your 3D model…', subtitle: 'Shaping it from your choices' },
+  { title: 'Almost ready…', subtitle: 'Finishing the preview' },
 ]
 
 // `loading`: true until the first model is on screen. It stays up at least `minMs` so it never just flashes.
@@ -68,7 +68,7 @@ export function ViewportUpdating({ show }) {
   return (
     <div className="pointer-events-none absolute left-3 top-3 z-20 flex items-center gap-2 rounded-full border border-accent/40 bg-surface/90 px-3 py-1 text-[11.5px] font-medium text-accent shadow-md backdrop-blur-sm">
       <span className="h-2 w-2 animate-ping rounded-full bg-accent" />
-      <span>Updating 3D model…</span>
+      <span>Updating your model…</span>
     </div>
   )
 }

@@ -87,7 +87,14 @@ export class LampGeneratorClient {
 
   private cancelInFlight(): void {
     if (this.inFlightId !== null && this.worker) {
+      // A build runs without pausing, so a 'cancel' message is only read when it has finished: the old builds of every
+      // change would queue up and the newest one (a second picture, a slider) would show up minutes late.
+      // Stopping the worker ends the old build now; the next request starts a fresh one.
       this.worker.postMessage({ type: 'cancel', id: this.inFlightId })
+      this.worker.onmessage = null
+      this.worker.onerror = null
+      this.worker.terminate()
+      this.worker = null
     }
     this.inFlightId = null
   }
@@ -116,8 +123,9 @@ export class LampGeneratorClient {
     if (!job || this.disposed) return
     this.pending = null
 
-    const worker = this.ensureWorker()
+    // stop the running build first (this replaces its worker), then send the new request to a live worker
     this.cancelInFlight()
+    const worker = this.ensureWorker()
     const id = ++this.seq
     this.latestId = id
     this.inFlightId = id
