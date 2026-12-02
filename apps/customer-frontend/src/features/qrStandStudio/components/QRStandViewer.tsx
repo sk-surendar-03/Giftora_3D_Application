@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useImperativeHandle, forwardRef } from 'react';
+import React, { useEffect, useRef, useState, useImperativeHandle, forwardRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { CameraPreset, StandDesign } from '../types/studio';
 import { generateStandGeometry, type StandPartGeometries } from '../geometry/standGeometry';
 import { createStandMaterial } from '../geometry/materials';
+import { ViewportLoader, ViewportUpdating } from '../../../components/customiser/ViewportLoader';
 
 export interface QRStandViewerHandle {
   capturePreview: () => string | null;
@@ -14,12 +15,15 @@ interface QRStandViewerProps {
   design: StandDesign;
   cameraPreset?: CameraPreset;
   wireframe?: boolean;
+  /** the design shown is about to be replaced (the user is still typing) */
+  updating?: boolean;
 }
 
 export const QRStandViewer = forwardRef<QRStandViewerHandle, QRStandViewerProps>(({
   design,
   cameraPreset = 'iso',
   wireframe = false,
+  updating = false,
 }, ref) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
@@ -28,6 +32,7 @@ export const QRStandViewer = forwardRef<QRStandViewerHandle, QRStandViewerProps>
   const controlsRef = useRef<OrbitControls | null>(null);
   const meshesGroupRef = useRef<THREE.Group | null>(null);
   const partsRef = useRef<StandPartGeometries | null>(null);
+  const [ready, setReady] = useState(false);
 
   useImperativeHandle(ref, () => ({
     capturePreview: () => {
@@ -163,6 +168,8 @@ export const QRStandViewer = forwardRef<QRStandViewerHandle, QRStandViewerProps>
       controlsRef.current.target.copy(parts.bounds.center);
       controlsRef.current.update();
     }
+    // the first model is on screen once it has been drawn
+    requestAnimationFrame(() => requestAnimationFrame(() => setReady(true)));
   }, [design, wireframe]);
 
   // Handle camera presets
@@ -199,6 +206,8 @@ export const QRStandViewer = forwardRef<QRStandViewerHandle, QRStandViewerProps>
 
   return (
     <div className="relative w-full aspect-[4/3] max-h-[540px] min-h-[220px] rounded-card overflow-hidden bg-surface border border-line shadow-xl">
+      <ViewportLoader loading={!ready} />
+      <ViewportUpdating show={ready && updating} />
       <div ref={containerRef} className="w-full h-full" />
     </div>
   );

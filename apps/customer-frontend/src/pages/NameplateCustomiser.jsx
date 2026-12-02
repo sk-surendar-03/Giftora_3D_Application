@@ -12,6 +12,7 @@ import Button from '../components/ui/Button'
 import NameplateFactsCard from '../components/customiser/NameplateFactsCard'
 import NameplateCustomizationSummary from '../components/customiser/NameplateCustomizationSummary'
 import DraftControlsBar from '../components/customiser/DraftControlsBar'
+import useSettledValue from '../hooks/useSettledValue'
 import { useDraftPersistence } from '../features/customizerDraft/useDraftPersistence'
 import {
   loadProductDraft,
@@ -81,6 +82,8 @@ export default function NameplateCustomiser() {
     }
     return createDefaultNameplateDesign()
   })
+  // the 3D model follows the design once typing pauses, so the view does not stall on every key
+  const [shownDesign, designPending] = useSettledValue(design, 250)
   const [quantity, setQuantity] = useState(1)
   const [shippingOptions, setShippingOptions] = useState([])
   const [shippingMethod, setShippingMethod] = useState(null)
@@ -186,7 +189,9 @@ export default function NameplateCustomiser() {
   const totalRupees = totalCents / 100
 
   // Bounding envelope validation (max 260 x 140 mm)
+  // not while the 3D model is still catching up with the last change (the order is built from the model)
   const canAdd = design.widthMm <= 260 && design.heightMm <= 140
+  const addRef = useRef(null)
 
   function resetCustomization() {
     setDesign(createDefaultNameplateDesign())
@@ -194,6 +199,8 @@ export default function NameplateCustomiser() {
     if (shippingOptions.length > 0) setShippingMethod(shippingOptions[0])
     manualDeleteDraft()
   }
+
+  addRef.current = handleAddToCart
 
   function handleApplyTemplate(templateId) {
     const tpl = TEMPLATES_LIBRARY.find((t) => t.id === templateId)
@@ -213,6 +220,11 @@ export default function NameplateCustomiser() {
       return
     }
     if (!canAdd) return
+    // the order is built from the 3D model: wait until it has caught up with the last change
+    if (designPending) {
+      setTimeout(() => addRef.current?.(), 300)
+      return
+    }
 
     const exportGroup = canvasRef.current?.getExportGroup()
     if (!exportGroup) return
@@ -350,7 +362,8 @@ export default function NameplateCustomiser() {
           <div className="aspect-[4/3] max-h-[540px] min-h-[220px] w-full rounded-card overflow-hidden border border-line bg-surface">
             <NameplateCanvas
               ref={canvasRef}
-              design={design}
+              design={shownDesign}
+              updating={designPending}
               cameraPreset={cameraPreset}
               projection={projection}
               showBuildPlate={showBuildPlate}

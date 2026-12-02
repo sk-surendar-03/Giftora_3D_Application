@@ -8,6 +8,7 @@ import { CameraProjection, CameraViewPreset, NameplateDesign, PrintProfile } fro
 import { GeometryMeasurementSummary } from '../geometry/validation'
 import { detectSoftwareWebGL } from '../geometry/materials'
 import { NameplateMesh } from './NameplateMesh'
+import { ViewportLoader, ViewportUpdating } from '../../../components/customiser/ViewportLoader'
 
 export interface NameplateCanvasHandle {
   capturePngDataUrl: () => string | null
@@ -21,6 +22,8 @@ interface NameplateCanvasProps {
   showBuildPlate?: boolean
   explodedPreview?: boolean
   onMeasurements?: (summary: GeometryMeasurementSummary) => void
+  /** the design shown is about to be replaced (the user is still typing) */
+  updating?: boolean
 }
 
 const StudioEnvironment: React.FC = () => {
@@ -102,12 +105,14 @@ export const NameplateCanvas = React.forwardRef<NameplateCanvasHandle, Nameplate
       showBuildPlate = true,
       explodedPreview = false,
       onMeasurements,
+      updating = false,
     },
     ref
   ) => {
     const canvasElementRef = useRef<HTMLCanvasElement | null>(null)
     const exportGroupRef = useRef<THREE.Group | null>(null)
     const [contextLost, setContextLost] = useState(false)
+    const [ready, setReady] = useState(false)
     const isSoftwareGl = typeof window !== 'undefined' ? detectSoftwareWebGL() : false
 
     useImperativeHandle(ref, () => ({
@@ -135,6 +140,8 @@ export const NameplateCanvas = React.forwardRef<NameplateCanvasHandle, Nameplate
 
     return (
       <div className="relative w-full h-full min-h-0 overflow-hidden bg-[#0D0D0D]">
+        <ViewportLoader loading={!ready} />
+        <ViewportUpdating show={ready && updating} />
         <Canvas
           shadows={!isSoftwareGl}
           dpr={[1, 2]}
@@ -147,6 +154,8 @@ export const NameplateCanvas = React.forwardRef<NameplateCanvasHandle, Nameplate
           }}
           onCreated={({ gl }) => {
             canvasElementRef.current = gl.domElement
+            // the first model is drawn after two frames; until then the loading screen covers the view
+            requestAnimationFrame(() => requestAnimationFrame(() => setReady(true)))
             gl.domElement.addEventListener('webglcontextlost', (e) => {
               e.preventDefault()
               setContextLost(true)

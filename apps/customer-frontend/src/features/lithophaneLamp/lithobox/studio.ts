@@ -85,6 +85,8 @@ const MARKUP = `
       </aside>
       <section class="stage">
         <div id="viewport"></div>
+        <!-- Giftora: the same loading screen as the other studios, until the first model is drawn -->
+        <div id="stageLoader" class="stage-loader" role="status" aria-live="polite"><div class="sl-ring"></div><div class="sl-title" id="slTitle"></div><div class="sl-sub" id="slSub"></div><div class="sl-bar"><i id="slBar"></i></div></div>
         <!-- phone only: folds the preview to a thin strip -->
         <button type="button" id="foldPreview" class="fold" aria-expanded="true"><span class="fold-label" data-i18n="ui.preview"></span><span class="chev" aria-hidden="true"></span></button>
         <div class="viewbar">
@@ -129,7 +131,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
   style.dataset.lithobox = '';
   // Giftora: the stylesheet is scoped to the host (@scope), nothing global; the shop's header and footer stay.
   // Checkboxes get the browser's own margins back (the shop's stylesheet resets them; Lithobox's page does not)
-  style.textContent = '@scope (.lbs-root) {' + css + 'input[type=checkbox],input[type=radio]{margin:3px 3px 3px 4px}.exports #parts,.exports #exportStl,.exports #export3mf,.exports #moreExports,.exports #downloadNote{display:none}#orderLink{text-decoration:none}#info{display:none}@media (max-width:760px){#orderLink{flex:1 1 40%;text-align:center}}}';
+  style.textContent = '@scope (.lbs-root) {' + css + 'input[type=checkbox],input[type=radio]{margin:3px 3px 3px 4px}.exports #parts,.exports #exportStl,.exports #export3mf,.exports #moreExports,.exports #downloadNote{display:none}#orderLink{text-decoration:none}.stage{position:relative}.stage-loader{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(10,11,14,.95);color:#fff}.stage-loader[hidden],.no-3d .stage-loader{display:none}.sl-ring{width:56px;height:56px;border-radius:50%;border:2px solid rgba(217,174,78,.2);border-top-color:#d9ae4e;animation:lbspin 1s linear infinite;margin-bottom:18px}.sl-title{font-weight:600;font-size:17px;letter-spacing:-.01em}.sl-sub{font-size:13px;opacity:.65;margin-top:6px}.sl-bar{width:192px;height:4px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:16px;overflow:hidden}.sl-bar i{display:block;height:100%;background:#d9ae4e;transition:width .7s ease-out}@keyframes lbspin{to{transform:rotate(360deg)}}#info{display:none}@media (max-width:760px){#orderLink{flex:1 1 40%;text-align:center}}}';
   document.head.append(style);
   host.classList.add('lbs-root');
   host.innerHTML = MARKUP;
@@ -198,8 +200,40 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
   if (!startViewer()) showNoViewer();
   const status = $('status');
 
+  // Giftora: loading screen (same steps as the Name Keychain's): up to the first drawn model, at least 0.7 s
+  const loaderEl = $('stageLoader');
+  const loaderSteps: [string, string][] = [
+    ['Initializing 3D engine…', 'Loading the 3D kernel & font definitions'],
+    ['Generating 3D model…', 'Computing solid layers & extrusions'],
+    ['Preparing solid preview…', 'Finalizing mesh buffers & rendering solid'],
+  ];
+  const loaderStart = performance.now();
+  let loaderStep = 0;
+  let loaderTimer: ReturnType<typeof setTimeout> | undefined;
+  function paintLoader(): void {
+    $('slTitle').textContent = loaderSteps[loaderStep][0];
+    $('slSub').textContent = loaderSteps[loaderStep][1];
+    $('slBar').style.width = `${((loaderStep + 1) / loaderSteps.length) * 100}%`;
+    if (loaderStep < loaderSteps.length - 1) {
+      loaderTimer = setTimeout(() => {
+        loaderStep += 1;
+        paintLoader();
+      }, loaderStep === 0 ? 1100 : 1300);
+    }
+  }
+  function hideLoader(): void {
+    if (loaderEl.hidden) return;
+    const wait = Math.max(0, 700 - (performance.now() - loaderStart));
+    setTimeout(() => {
+      clearTimeout(loaderTimer);
+      loaderEl.hidden = true;
+    }, wait);
+  }
+  paintLoader();
+
   // Giftora: what the client's onResult callback does in main.ts, run when a finished build arrives
   function onBuilt(r: BuildResult, ms: number): void {
+    hideLoader();
     last = r;
     lastRes = PREVIEW_RES;
     if (printView) void showPrintView();
@@ -709,6 +743,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
         host.classList.add('busy');
       } else host.classList.remove('busy');
       if (s.error) {
+        hideLoader();
         status.textContent = t('status.error', { error: s.error });
         status.className = 'status error';
       }
@@ -747,6 +782,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
       }
     },
     destroy() {
+      clearTimeout(loaderTimer);
       destroyed = true; // Giftora: the i18n module keeps its listeners, so a screen that was closed ignores later language changes
       cleanup.forEach((fn) => fn());
       // Giftora: free the GL context (Lithobox's page lives as long as the tab)

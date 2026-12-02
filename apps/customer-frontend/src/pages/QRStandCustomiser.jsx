@@ -15,6 +15,7 @@ import Button from '../components/ui/Button'
 import QRStandFactsCard from '../components/customiser/QRStandFactsCard'
 import QRStandCustomizationSummary from '../components/customiser/QRStandCustomizationSummary'
 import DraftControlsBar from '../components/customiser/DraftControlsBar'
+import useSettledValue from '../hooks/useSettledValue'
 import { useDraftPersistence } from '../features/customizerDraft/useDraftPersistence'
 import {
   loadProductDraft,
@@ -36,6 +37,8 @@ export default function QRStandCustomiser() {
     return createDefaultQRStandDesign()
   })
 
+  // the 3D model follows the design once typing pauses, so the view does not stall on every key
+  const [shownDesign, designPending] = useSettledValue(design, 250)
   const [quantity, setQuantity] = useState(1)
   const [shippingOptions, setShippingOptions] = useState([])
   const [shippingMethod, setShippingMethod] = useState(null)
@@ -142,12 +145,20 @@ export default function QRStandCustomiser() {
     (primaryQr.fields.url || primaryQr.fields.upiVpa || primaryQr.fields.wifiSsid || primaryQr.fields.customText || primaryQr.fields.instagramHandle)
   )
 
+  const addRef = useRef(null)
+  addRef.current = handleAddToCart
+
   async function handleAddToCart() {
     if (!isAuthenticated) {
       navigate('/login', { state: { from: '/customise/qr-stand' } })
       return
     }
     if (!canAdd) return
+    // the order is built from the 3D model: wait until it has caught up with the last change
+    if (designPending) {
+      setTimeout(() => addRef.current?.(), 300)
+      return
+    }
 
     const parts = viewerRef.current?.getParts?.()
 
@@ -340,7 +351,8 @@ export default function QRStandCustomiser() {
           {/* 3D WebGL Canvas */}
           <QRStandViewer
             ref={viewerRef}
-            design={design}
+            design={shownDesign}
+            updating={designPending}
             cameraPreset={cameraPreset}
             wireframe={wireframe}
           />
