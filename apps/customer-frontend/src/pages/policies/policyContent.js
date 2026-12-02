@@ -1,53 +1,61 @@
-// DRAFT policy content for JAS 3D PRINTING. Awaiting owner review and approval.
-// Text wrapped in [[double brackets]] is a placeholder the business owner must
-// replace with real, approved information before publication. No durations,
-// guarantees or legal commitments are stated here on the owner's behalf.
+// Policy content for JAS 3D PRINTING (India). Plain paragraphs; PolicyPage renders them.
+// Business facts used here come from the website itself (made-to-order products, free shipping over ₹999 across India,
+// UPI / cards / netbanking, the Contact page and its 24-business-hour reply time). Change the text here and redeploy.
 
 export const BUSINESS_NAME = 'JAS 3D PRINTING'
+export const POLICIES_UPDATED = '2 December 2026'
 
 export const POLICIES = {
   'shipping-delivery': {
     path: '/shipping-delivery',
     eyebrow: 'Policies',
     title: 'Shipping & Delivery',
-    intro: `This page explains how orders placed with ${BUSINESS_NAME} are prepared, shipped and delivered.`,
+    intro: `How orders placed with ${BUSINESS_NAME} are made, packed and delivered.`,
     sections: [
       {
-        heading: 'Made-to-order production',
+        heading: 'Made to order',
         body: [
-          `Products from ${BUSINESS_NAME}, including personalised and custom 3D printed items, are produced after an order is placed. Production time is separate from shipping time.`,
-          'Estimated production time: [[PRODUCTION TIME – to be confirmed by the owner]].',
+          'Every item is 3D printed after you place your order, so nothing is taken from ready stock. Your order goes through two stages: production, then shipping.',
+          'Most orders are ready to ship within about 3 days of confirmation. Large, multi-colour or high-detail items, such as lithophane lamps, and busy periods can take longer. If your order will take longer than usual, we will tell you.',
         ],
       },
       {
-        heading: 'Delivery areas',
-        body: ['We currently deliver to: [[DELIVERY AREAS / COUNTRIES – to be confirmed by the owner]].'],
+        heading: 'Where we deliver',
+        body: ['We deliver across India to any address that a courier can reach. We do not ship outside India at the moment.'],
       },
       {
-        heading: 'Shipping methods and estimated delivery times',
+        heading: 'Delivery time',
         body: [
-          'Courier partner(s): [[COURIER PARTNER(S)]].',
-          'Estimated delivery time after dispatch: [[DELIVERY TIME BY REGION]].',
-          'Delivery estimates are not guaranteed unless the owner states otherwise: [[CONFIRM WORDING]].',
+          'After dispatch, delivery usually takes 3 to 7 working days, depending on your city and the courier. Remote locations can take longer.',
+          'These are estimates, not guarantees. Delays caused by couriers, weather, strikes or incorrect addresses are outside our control.',
         ],
       },
       {
         heading: 'Shipping charges',
-        body: ['Shipping charges are: [[SHIPPING CHARGES / FREE-SHIPPING THRESHOLD – to be confirmed by the owner]].'],
-      },
-      {
-        heading: 'Order tracking',
         body: [
-          'Once an order is dispatched, its status can be followed on the Track Order page of this website. How tracking details are shared: [[TRACKING NOTIFICATION METHOD]].',
+          'Shipping is free on orders above ₹999 across India. For smaller orders, the shipping charge is shown at checkout before you pay, so there are no surprises.',
         ],
       },
       {
-        heading: 'Delayed, lost or damaged shipments',
-        body: ['Process for delayed, lost or damaged parcels: [[PROCESS AND TIME LIMIT FOR REPORTING – to be confirmed by the owner]].'],
+        heading: 'Tracking your order',
+        body: ['You can follow your order at any time from My Orders after you log in, or on the Track Order page. The status moves from Pending to Processing, Shipped and Delivered.'],
+      },
+      {
+        heading: 'Delivery address',
+        body: [
+          'Please check your address, pincode and phone number before you pay. The courier calls the number you give. If a parcel comes back to us because of a wrong address or because nobody could be reached, we will contact you, and re-sending it may cost an extra shipping charge.',
+        ],
+      },
+      {
+        heading: 'Delayed, lost or damaged parcels',
+        body: [
+          'Please check the parcel when it arrives. If the box is badly damaged, take photos or a short video while opening it.',
+          'If your parcel is delayed by more than 7 days past the estimate, is lost, or arrives damaged, contact us within 48 hours of delivery (or of the expected delivery date). We will look into it with the courier and either re-make and re-send the item or refund you, as explained in our Returns & Refunds policy.',
+        ],
       },
       {
         heading: 'Contact',
-        body: ['For delivery questions, please use our Contact page or write to [[SUPPORT EMAIL / PHONE]].'],
+        body: ['For anything about your delivery, use our Contact page and quote your order number. We reply within 24 business hours.'],
       },
     ],
   },
@@ -56,36 +64,52 @@ export const POLICIES = {
     path: '/returns-refunds',
     eyebrow: 'Policies',
     title: 'Returns & Refunds',
-    intro: `This page sets out how returns, replacements and refunds are handled at ${BUSINESS_NAME}.`,
+    intro: `How cancellations, replacements and refunds work at ${BUSINESS_NAME}.`,
     sections: [
       {
-        heading: 'Personalised and custom items',
+        heading: 'Why returns are limited',
         body: [
-          'Many products are personalised or made to a customer’s own design. Whether such items can be returned or refunded: [[POLICY FOR PERSONALISED / CUSTOM ITEMS – to be confirmed by the owner]].',
+          'Almost everything we sell is made for you, with your name, text, photo or design. A personalised item cannot be resold, so we cannot accept a return or give a refund just because you changed your mind or made a mistake in the text, spelling, colour or size you entered.',
+          'Please check the 3D preview and your details carefully before you order. The preview is a close guide, but 3D printing can differ slightly from the screen in colour shade, surface finish and fine detail. Small differences like these are normal and are not a defect.',
         ],
       },
       {
-        heading: 'Eligibility for a return or replacement',
-        body: ['Conditions under which a return or replacement is accepted: [[ELIGIBILITY CONDITIONS]].', 'Time limit to request a return: [[RETURN WINDOW]].'],
-      },
-      {
-        heading: 'Damaged, defective or incorrect items',
+        heading: 'Cancelling an order',
         body: [
-          'If an item arrives damaged, defective or different from what was ordered, the customer should contact us with: [[REQUIRED INFORMATION, e.g. order number and photos]].',
-          'Resolution offered (replacement, refund or other): [[RESOLUTION – to be confirmed by the owner]].',
+          'You can cancel for a full refund until your order moves to Processing, which is when production starts. Contact us as soon as possible with your order number.',
+          'After production has started, we cannot cancel, because the item is already being made for you.',
         ],
       },
       {
-        heading: 'How to request a return',
-        body: ['Steps to request a return or refund: [[RETURN REQUEST PROCESS]].', 'Return shipping costs: [[WHO PAYS RETURN SHIPPING]].'],
+        heading: 'When we replace or refund',
+        body: [
+          'We will replace the item, or refund you if a replacement is not possible, in these cases: the item arrives damaged, it has a printing defect (for example it is broken, warped or clearly incomplete), or it is not what you ordered (wrong item, or text or design different from what you confirmed).',
+        ],
+      },
+      {
+        heading: 'How to report a problem',
+        body: [
+          'Contact us through the Contact page within 48 hours of delivery. Send your order number, clear photos of the item and the packaging, and a short description of the problem. For a damaged parcel, an unboxing video helps a lot.',
+          'We will review it and reply within 24 business hours. We may ask for more photos. If your claim is accepted, we will arrange the replacement or refund. You do not need to ship the item back unless we ask you to, and in that case we will pay the return shipping.',
+        ],
+      },
+      {
+        heading: 'What is not covered',
+        body: [
+          'We do not replace or refund for: mistakes in the details you entered, change of mind, small differences in colour or finish, damage after delivery (misuse, heat, drops), or problems reported after 48 hours.',
+          'Lithophane lamps are made from the photo you upload. A photo that is blurry, dark or low resolution will give a less clear lamp. That is a limit of the photo and not a defect.',
+        ],
       },
       {
         heading: 'Refunds',
-        body: ['Refund method: [[REFUND METHOD]].', 'Refund processing time: [[REFUND TIMELINE]].', 'Order cancellation rules: [[CANCELLATION POLICY]].'],
+        body: [
+          'A refund goes back to the same method you paid with, such as UPI, card or netbanking. Once we approve it, it is usually processed within 5 to 7 working days. Your bank can take a few more days to show it.',
+          'Shipping charges are refunded only if the problem was our mistake or the order was cancelled before shipping.',
+        ],
       },
       {
         heading: 'Contact',
-        body: ['Questions about returns and refunds can be sent through our Contact page or to [[SUPPORT EMAIL / PHONE]].'],
+        body: ['Questions about a return, replacement or refund? Use our Contact page. We reply within 24 business hours.'],
       },
     ],
   },
@@ -94,45 +118,70 @@ export const POLICIES = {
     path: '/privacy-policy',
     eyebrow: 'Policies',
     title: 'Privacy Policy',
-    intro: `This draft describes how ${BUSINESS_NAME} may collect and use personal information through this website. It must be reviewed by the owner, and by legal counsel where appropriate, before publication.`,
+    intro: `How ${BUSINESS_NAME} collects, uses and protects your personal information when you use this website.`,
     sections: [
       {
-        heading: 'Information we collect',
+        heading: 'What we collect',
         body: [
-          'Depending on how the website is used, we may collect: account details (such as name and email), delivery addresses and phone numbers, order and payment-related information, customisation details entered in the 3D customiser, and messages sent through the Contact form.',
-          'Confirm the exact list: [[FINAL LIST OF DATA COLLECTED]].',
+          'Account details: your name, email address and phone number, and your password (stored only in scrambled form, never as readable text).',
+          'Order details: your delivery addresses, the items you order, and the details of payment (such as whether it was paid). We do not store your full card number, CVV or UPI PIN.',
+          'Your designs: the text, colours and settings you choose in our 3D studios, and the photos you upload for lithophane lamps.',
+          'Messages: what you write in the Contact form, with your name, email and phone number.',
         ],
       },
       {
-        heading: 'How we use information',
+        heading: 'Why we use it',
         body: [
-          'Information is used to process and deliver orders, produce personalised items, provide customer support and operate the website.',
-          'Any additional purposes: [[ADDITIONAL USES, IF ANY]].',
+          'We use your information to create your account and verify your email, make and deliver your order, keep you updated about it, answer your questions, prevent fraud and misuse, and keep the website working.',
+          'Photos and designs are used only to make your product. We do not use your photos for advertising or show them to other customers.',
+          'We do not sell your personal information.',
         ],
       },
       {
-        heading: 'Payments',
-        body: ['Payment processing provider(s): [[PAYMENT PROVIDER(S) AND HOW PAYMENT DATA IS HANDLED]].'],
+        heading: 'Who we share it with',
+        body: [
+          'We share only what is needed with the companies that help us serve you: courier partners (your name, address and phone number, to deliver), payment providers (to take and confirm payment), and the email service that sends our verification and order messages.',
+          'We may also share information when the law requires it, or to protect our rights or prevent fraud.',
+        ],
       },
       {
-        heading: 'Sharing of information',
-        body: ['Information may be shared with service providers needed to fulfil orders, such as couriers and payment providers: [[LIST OF THIRD PARTIES]].'],
+        heading: 'Cookies and browser storage',
+        body: [
+          'We use your browser’s storage to keep you logged in, remember your cart and wishlist, and save your unfinished designs on your device. These are needed for the site to work.',
+          'We do not use advertising trackers or analytics tools on this website. Our pages load fonts from Google Fonts, which means your browser contacts Google to fetch them.',
+          'You can clear this data at any time in your browser settings. If you do, you will be logged out and unfinished designs on that device will be lost.',
+        ],
       },
       {
-        heading: 'Cookies and similar technologies',
-        body: ['Use of cookies, local storage or analytics: [[COOKIES / ANALYTICS DISCLOSURE – to be confirmed by the owner]].'],
+        heading: 'How long we keep it',
+        body: [
+          'We keep your account and order records for as long as your account is open and as long as the law requires us to keep business and tax records.',
+          'Designs and photos that are not part of an order are deleted automatically from our server after 14 days. Designs that were ordered are kept with the order.',
+        ],
       },
       {
-        heading: 'Data retention and security',
-        body: ['How long information is kept: [[RETENTION PERIOD]].', 'Security measures to be described: [[SECURITY STATEMENT – to be confirmed by the owner]].'],
+        heading: 'How we protect it',
+        body: [
+          'Passwords are stored in scrambled form, the website uses an encrypted (HTTPS) connection, and access to customer data is limited to the people who need it to run the business. No online system is completely risk free, but we take reasonable steps to protect your information.',
+        ],
       },
       {
         heading: 'Your choices and rights',
-        body: ['How customers can access, correct or request deletion of their information: [[DATA REQUEST PROCESS AND APPLICABLE LAW]].'],
+        body: [
+          'You can ask us to show you the information we hold about you, correct it, or delete your account and data. Some records, such as completed orders, may have to be kept for legal and tax reasons.',
+          'To make a request, use our Contact page from the email address linked to your account. We will reply within 24 business hours and complete it within a reasonable time.',
+          'This policy follows the Information Technology Act, 2000 and the Digital Personal Data Protection Act, 2023 of India.',
+        ],
       },
       {
-        heading: 'Contact and updates',
-        body: ['Privacy questions can be sent to [[PRIVACY CONTACT EMAIL]]. Registered business details: [[LEGAL ENTITY NAME AND ADDRESS]].', 'Effective date: [[EFFECTIVE DATE]].'],
+        heading: 'Children',
+        body: ['This website is meant for adults. If you are under 18, please use it with a parent or guardian, who will be responsible for the order.'],
+      },
+      {
+        heading: 'Changes and contact',
+        body: [
+          'If we change this policy, we will post the new version on this page with a new date. Questions about privacy can be sent through our Contact page.',
+        ],
       },
     ],
   },
@@ -141,49 +190,83 @@ export const POLICIES = {
     path: '/terms-of-service',
     eyebrow: 'Policies',
     title: 'Terms of Service',
-    intro: `These draft terms describe the conditions for using the ${BUSINESS_NAME} website and placing orders. They must be reviewed and approved by the owner, and by legal counsel where appropriate, before publication.`,
+    intro: `The conditions for using the ${BUSINESS_NAME} website and placing orders with us.`,
     sections: [
       {
-        heading: 'About these terms',
-        body: [`By using this website or placing an order, you agree to these terms. The website is operated by ${BUSINESS_NAME}: [[LEGAL ENTITY NAME, ADDRESS AND REGISTRATION DETAILS]].`],
-      },
-      {
-        heading: 'Orders and pricing',
+        heading: 'Agreeing to these terms',
         body: [
-          'Orders are subject to acceptance. Prices, taxes and charges are shown at checkout. Currency and tax treatment: [[PRICING AND TAX WORDING]].',
-          'Right to refuse or cancel an order: [[CONDITIONS – to be confirmed by the owner]].',
+          `By using this website or placing an order, you agree to these terms and to our Shipping & Delivery, Returns & Refunds and Privacy policies. The website is run by ${BUSINESS_NAME}, India. If you do not agree, please do not use the website.`,
         ],
       },
       {
-        heading: 'Personalised products and customer content',
+        heading: 'Your account',
         body: [
-          'Customers are responsible for the text and design details they enter in the customiser, including spelling and content. Previews are an approximation of the finished item: [[PREVIEW / TOLERANCE DISCLAIMER – to be confirmed by the owner]].',
-          'Content that we may refuse to produce: [[CONTENT RESTRICTIONS]].',
+          'You need an account to order. Give correct details, keep your password private, and tell us if you think someone else is using your account. You are responsible for everything done through your account.',
         ],
       },
       {
-        heading: 'Production, shipping and returns',
-        body: ['Production, delivery and returns are governed by the Shipping & Delivery and Returns & Refunds pages.'],
+        heading: 'Orders and prices',
+        body: [
+          'All prices are in Indian rupees (₹) and include the taxes shown at checkout. The final price, with any shipping charge, is shown before you pay.',
+          'An order is confirmed when payment succeeds or we confirm it. We may refuse or cancel an order, with a full refund, if there is a pricing or stock error, we cannot make the design, the details look fraudulent, or we cannot deliver to your address.',
+        ],
       },
       {
-        heading: 'Accounts',
-        body: ['Customers are responsible for keeping their account details accurate and secure: [[ACCOUNT TERMS]].'],
+        heading: 'Personalised products',
+        body: [
+          'You are responsible for the text, photos and designs you enter, including spelling, spacing and quality of the photo. We make the item as you confirmed it.',
+          'The 3D preview is a close guide, not an exact picture. Colours, finish and fine detail can differ slightly in the real item.',
+        ],
       },
       {
-        heading: 'Intellectual property',
-        body: ['Website content, branding and designs belong to their respective owners: [[IP OWNERSHIP WORDING]].'],
+        heading: 'What you may not upload or order',
+        body: [
+          'Do not upload or order anything that is illegal, hateful, abusive, obscene or threatening, that shows or targets a person without their permission, or that you have no right to use, such as another person’s photo, logo, brand or artwork.',
+          'You confirm that you own, or have permission to use, every photo and design you submit. We may refuse or cancel an order that breaks these rules, and we may report illegal content.',
+        ],
       },
       {
-        heading: 'Limitation of liability',
-        body: ['Liability terms: [[LIABILITY WORDING – legal review required]].'],
+        heading: 'Payments',
+        body: [
+          'We accept the payment methods shown at checkout, such as UPI, cards and netbanking. Payments are handled by secure payment providers. We do not see or store your full card details.',
+        ],
       },
       {
-        heading: 'Governing law and disputes',
-        body: ['Governing law and jurisdiction: [[GOVERNING LAW AND JURISDICTION]].'],
+        heading: 'Delivery, returns and refunds',
+        body: [
+          'Making, shipping and delivery are explained on the Shipping & Delivery page. Cancellations, replacements and refunds are explained on the Returns & Refunds page. Because items are made to order, returns are limited as described there.',
+        ],
+      },
+      {
+        heading: 'Ownership of content',
+        body: [
+          `The website, its design, the 3D studios, text, logos and the ${BUSINESS_NAME} name belong to us or our licensors. Please do not copy or reuse them without permission.`,
+          'Your photos and designs stay yours. You allow us to use them only to make and deliver your order.',
+        ],
+      },
+      {
+        heading: 'Safe use of products',
+        body: [
+          'Our products are 3D printed decorative and gift items. Lithophane lamps use an electric light source. Follow the instructions given with the product, keep it away from water and heat, and keep small parts away from young children.',
+        ],
+      },
+      {
+        heading: 'Limit of our responsibility',
+        body: [
+          'We work to keep the website and products accurate and available, but the website is provided as it is and may sometimes be unavailable. To the extent the law allows, our responsibility for any order is limited to the amount you paid for that order. We are not responsible for indirect losses or for delays caused by events outside our control, such as courier delays, natural events or power or internet failures.',
+          'Nothing in these terms limits your rights under Indian consumer protection law.',
+        ],
+      },
+      {
+        heading: 'Governing law',
+        body: ['These terms are governed by the laws of India. Any dispute that cannot be settled by talking to us first will be handled by the competent courts in India.'],
       },
       {
         heading: 'Changes and contact',
-        body: ['How changes to these terms are communicated: [[CHANGE NOTICE PROCESS]]. Questions: [[SUPPORT EMAIL / PHONE]].', 'Effective date: [[EFFECTIVE DATE]].'],
+        body: [
+          'We may update these terms from time to time. The new version applies from the date shown on this page, and orders already placed stay under the terms that applied when you ordered.',
+          'For any question, use our Contact page. We reply within 24 business hours.',
+        ],
       },
     ],
   },

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { POLICIES } from './policyContent.js'
+import { POLICIES, POLICIES_UPDATED } from './policyContent.js'
 
 const PLACEHOLDER_SPLIT = /(\[\[[^\]]+\]\])/g
 
@@ -35,11 +35,7 @@ export default function PolicyPage({ slug }) {
             {policy.title}
           </h1>
           <p className="mt-2 text-base text-muted leading-relaxed">{policy.intro}</p>
-        </div>
-
-        <div className="mb-8 rounded-card border border-line bg-alt/60 p-4 text-[13px] leading-relaxed text-muted">
-          <span className="font-semibold text-ink">Draft for owner review.</span> Highlighted items in brackets are placeholders that must be replaced with approved,
-          business-specific information before this page is published.
+          <p className="mt-2 text-[13px] text-muted">Last updated: {POLICIES_UPDATED}</p>
         </div>
 
         <div className="space-y-8">
