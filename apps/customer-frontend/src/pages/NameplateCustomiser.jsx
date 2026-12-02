@@ -15,6 +15,7 @@ import NameplateCustomizationSummary from '../components/customiser/NameplateCus
 import DraftControlsBar from '../components/customiser/DraftControlsBar'
 import useSettledValue from '../hooks/useSettledValue'
 import { previewOrFallback } from '../utils/cartPreview'
+import { isPhoneDevice } from '../utils/device'
 import { flatNameplatePreview } from '../features/nameplateStudio/flatPreview'
 import { useDraftPersistence } from '../features/customizerDraft/useDraftPersistence'
 import {
@@ -241,7 +242,8 @@ export default function NameplateCustomiser() {
         shippingMethod,
         note: itemNote.trim() || undefined,
         // the 3D view's picture; a blank one (a phone short of memory) is replaced by a flat picture of the plate
-        capturePreview: () => previewOrFallback(() => canvasRef.current?.capturePngDataUrl(), () => flatNameplatePreview(design)),
+        // on a phone the flat picture is used straight away (reading the 3D view comes back blank there)
+        capturePreview: () => (isPhoneDevice() ? flatNameplatePreview(design) : null) || previewOrFallback(() => canvasRef.current?.capturePngDataUrl(), () => flatNameplatePreview(design)),
       })
     } catch {
       // handled in hook

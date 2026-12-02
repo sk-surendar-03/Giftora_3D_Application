@@ -170,6 +170,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
       const v = new Viewer($('viewport'));
       // the browser took the 3D view away (a phone that ran low on memory): say so and offer to try again
       v.onContextLost = () => {
+        if (destroyed) return; // closing the screen loses the 3D view on purpose
         v.stop();
         showNoViewer(true);
       };
@@ -818,6 +819,7 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
       destroyed = true; // Giftora: the i18n module keeps its listeners, so a screen that was closed ignores later language changes
       cleanup.forEach((fn) => fn());
       // Giftora: free the GL context (Lithobox's page lives as long as the tab)
+      (viewer as unknown as { onContextLost?: (() => void) | null }).onContextLost = null;
       const gl = (viewer as unknown as { renderer?: { setAnimationLoop(f: null): void; dispose(): void; forceContextLoss(): void } }).renderer;
       gl?.setAnimationLoop(null);
       gl?.dispose();

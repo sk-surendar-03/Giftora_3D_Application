@@ -1,5 +1,6 @@
 import useScrollActivePill from '../hooks/useScrollActivePill'
 import { previewOrFallback } from '../utils/cartPreview'
+import { isPhoneDevice } from '../utils/device'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Button from '../components/ui/Button'
@@ -69,17 +70,6 @@ const FILE_DETAIL_OPTIONS = ['fine', 'normal', 'draft'].map((value) => ({ value,
 
 let photoCounter = 0
 
-// A touch screen that is small, or a device that reports little memory: the order file is kept small there.
-function isPhone() {
-  try {
-    const small = Math.min(window.screen?.width || 9999, window.screen?.height || 9999) < 700
-    const touch = (navigator.maxTouchPoints || 0) > 0
-    const lowMemory = typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 4
-    return (touch && small) || lowMemory
-  } catch {
-    return false
-  }
-}
 
 function sessionStore() {
   try {
@@ -543,7 +533,7 @@ export default function LithophaneLampCreator() {
         shapeId,
         params: resolved,
         wantedQuality,
-        maxPanelBytes: isPhone() ? PHONE_MAX_PANEL_STL_BYTES : CLIENT_MAX_PANEL_STL_BYTES,
+        maxPanelBytes: isPhoneDevice() ? PHONE_MAX_PANEL_STL_BYTES : CLIENT_MAX_PANEL_STL_BYTES,
         // skip a file detail that is known to be over the order size limit instead of building it first
         estimateBytes: (quality) => estimatePanelBytes(genRef.current?.result?.lithobox, quality),
       })
@@ -559,16 +549,16 @@ export default function LithophaneLampCreator() {
         parts: built.result.parts,
         // The cart picture: the 3D view when it gives a real picture. If the browser has dropped the 3D view (a phone short of
         // memory) it comes back blank: then a picture of the customer's photo as the lamp will show it.
-        capturePreview: () =>
-          previewOrFallback(
-            () => previewRef.current?.capturePreview?.(),
-            () => {
-              if (!photo) return null
-              const canvas = document.createElement('canvas')
-              renderTonePreview(photo, transform, tone, canvas, 640)
-              return canvas.toDataURL('image/png')
-            }
-          ),
+        capturePreview: () => {
+          const flat = () => {
+            if (!photo) return null
+            const canvas = document.createElement('canvas')
+            renderTonePreview(photo, transform, tone, canvas, 640)
+            return canvas.toDataURL('image/png')
+          }
+          // on a phone the flat picture is used straight away (reading the 3D view comes back blank there)
+          return (isPhoneDevice() ? flat() : null) || previewOrFallback(() => previewRef.current?.capturePreview?.(), flat)
+        },
         meshAcknowledged: ack,
         quantity,
         shippingMethod: shippingId || undefined,
