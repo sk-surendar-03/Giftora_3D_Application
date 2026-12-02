@@ -22,6 +22,7 @@ import { wishlistRouter } from './modules/wishlist/wishlistRoutes.js'
 import { contactRouter } from './modules/contact/contactRoutes.js'
 import { adminInquiryRouter } from './modules/contact/adminInquiryRoutes.js'
 import { adminPushRouter } from './modules/push/pushRoutes.js'
+import { walletRouter, adminWalletRouter } from './modules/wallet/walletRoutes.js'
 
 const app = express()
 
@@ -53,6 +54,8 @@ app.use('/api/v1/checkout', checkoutRouter)
 app.use('/api/v1/orders', orderRouter)
 app.use('/api/v1/admin/orders', adminOrderRouter)
 app.use('/api/v1/admin/push', adminPushRouter)
+app.use('/api/v1/wallet', walletRouter)
+app.use('/api/v1/admin/wallet', adminWalletRouter)
 app.use('/api/v1/admin/customers', customerRouter)
 app.use('/api/v1/admin/reports', reportRouter)
 app.use('/api/v1/admin/inquiries', adminInquiryRouter)

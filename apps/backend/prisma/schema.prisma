@@ -77,6 +77,7 @@ model User {
   qrStandDesigns QrStandDesign[]
   lithophaneDesigns LithophaneDesign[]
   wishlistItems WishlistItem[]
+  wallet        Wallet?
 
   @@map("users")
 }
@@ -429,6 +430,13 @@ model Order {
   subtotalCents   Int
   shippingCents   Int         @default(0)
   totalCents      Int
+  // Wallet money applied to this order (the part of totalCents paid from the customer's wallet) and how much of it
+  // has been returned to the wallet (cancel / refund).
+  walletCents         Int     @default(0)
+  walletRefundedCents Int     @default(0)
+  // Credits this order earns, and where they are: NONE | PENDING (locked until delivery) | AVAILABLE | REVOKED.
+  creditsEarned       Int     @default(0)
+  creditsStatus       String  @default("NONE") @db.VarChar(12)
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
@@ -552,4 +560,46 @@ model AuthRateLimit {
 
   @@index([expiresAt])
   @@map("auth_rate_limits")
+}
+
+// Reward credits and wallet money (one wallet per customer). Credits earned on an order are PENDING until it is
+// delivered, then AVAILABLE; only available credits can be converted into wallet money (balanceCents), which pays for
+// orders on this website only. creditsDebt is credits owed back after a return of an order whose credits were already used.
+model Wallet {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  creditsPending   Int      @default(0)
+  creditsAvailable Int      @default(0)
+  creditsDebt      Int      @default(0)
+  balanceCents     Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  transactions WalletTransaction[]
+
+  @@map("wallets")
+}
+
+// The history: one row per change. Never edited, so any balance can be explained and corrected.
+model WalletTransaction {
+  id                String   @id @default(cuid())
+  walletId          String
+  wallet            Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  userId            String
+  // EARN_PENDING | EARN_AVAILABLE | EARN_REVERSED | CONVERT | ORDER_SPEND | ORDER_REFUND | ADMIN_ADJUST
+  type              String   @db.VarChar(20)
+  orderId           String?
+  pendingDelta      Int      @default(0)
+  availableDelta    Int      @default(0)
+  debtDelta         Int      @default(0)
+  balanceDeltaCents Int      @default(0)
+  note              String?  @db.VarChar(255)
+  createdBy         String?
+  createdAt         DateTime @default(now())
+
+  @@index([walletId, createdAt])
+  @@index([userId])
+  @@index([orderId])
+  @@map("wallet_transactions")
 }

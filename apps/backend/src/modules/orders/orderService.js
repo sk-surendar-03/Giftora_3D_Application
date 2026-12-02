@@ -16,6 +16,7 @@ import { priceForNameplate } from '../nameplateDesigner/nameplateDesignOptions.j
 import { priceForQrStand } from '../qrStandDesigner/qrStandDesignOptions.js'
 import { priceForLithophane } from '../lithophaneDesigner/lithophaneDesignOptions.js'
 import { resolveTrackingUrl } from './carrierTracking.js'
+import { planOrderWallet, recordOrderWallet, settleOrderOnStatusChange } from '../wallet/walletService.js'
 
 const CART_INCLUDE = { items: { include: { product: true, customDesign: true, standDesign: true, nameplateDesign: true, qrStandDesign: true, lithophaneDesign: true }, orderBy: { createdAt: 'asc' } } }
 const ORDER_INCLUDE = { items: { include: { customDesign: true, standDesign: true, nameplateDesign: true, qrStandDesign: true, lithophaneDesign: true } } }
@@ -70,7 +71,7 @@ export async function createOrder(userId, input) {
   return order
 }
 
-async function createOrderCore(userId, { addressId, idempotencyKey, customerNote }) {
+async function createOrderCore(userId, { addressId, idempotencyKey, customerNote, useWallet = false }) {
   if (idempotencyKey) {
     const existing = await prisma.order.findUnique({ where: { idempotencyKey }, include: ORDER_INCLUDE })
     if (existing) {
@@ -196,8 +197,14 @@ async function createOrderCore(userId, { addressId, idempotencyKey, customerNote
         const subtotalCents = cart.items.reduce((sum, item) => sum + (recomputedPrices.get(item.id) ?? item.unitPriceCents) * item.quantity, 0)
         const totalCents = subtotalCents + shippingCents
 
+        // Wallet money used (if the customer asked) and the credits this order will earn (locked until delivery).
+        const wallet = await planOrderWallet(tx, userId, { subtotalCents, totalCents, useWallet })
+
         const order = await tx.order.create({
           data: {
+            walletCents: wallet.walletCents,
+            creditsEarned: wallet.creditsEarned,
+            creditsStatus: wallet.creditsStatus,
             orderNumber: generateOrderNumber(),
             idempotencyKey: idempotencyKey ?? null,
             userId,
@@ -290,6 +297,9 @@ async function createOrderCore(userId, { addressId, idempotencyKey, customerNote
           },
           include: ORDER_INCLUDE,
         })
+
+        // Take the wallet money and lock the credits in the same transaction (a failure undoes the whole order).
+        await recordOrderWallet(tx, order)
 
         // Clear the cart only now that the order has actually been created
         // (same transaction ΓÇö both commit together or neither does).
@@ -463,10 +473,15 @@ export async function updateOrderStatus(orderId, input) {
     return serializeOrder(existing, { admin: true })
   }
 
-  const updated = await prisma.order.update({
-    where: { id: orderId },
-    data,
-    include: ADMIN_ORDER_INCLUDE,
+  // The status change and its credit / wallet effects commit together or not at all.
+  const updated = await prisma.$transaction(async (tx) => {
+    const result = await tx.order.update({
+      where: { id: orderId },
+      data,
+      include: ADMIN_ORDER_INCLUDE,
+    })
+    if (data.status) await settleOrderOnStatusChange(tx, order, data.status)
+    return result
   })
 
   return serializeOrder(updated, { admin: true })

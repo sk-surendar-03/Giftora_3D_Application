@@ -10,7 +10,7 @@ export async function create(req, res) {
   }
   const note = typeof customerNote === 'string' ? customerNote.trim().slice(0, 1000) : null
 
-  const order = await createOrder(req.user.id, { addressId, idempotencyKey, customerNote: note || null })
+  const order = await createOrder(req.user.id, { addressId, idempotencyKey, customerNote: note || null, useWallet: req.body?.useWallet === true })
   res.status(201).json({ order })
 }
 
