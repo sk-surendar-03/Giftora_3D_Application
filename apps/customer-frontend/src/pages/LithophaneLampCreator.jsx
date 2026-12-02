@@ -224,6 +224,15 @@ export default function LithophaneLampCreator() {
     }
   }, [])
 
+  // Take the photo away again: the lamp goes back to the sample picture, and the other sides' pictures go with it.
+  const removePhoto = useCallback(() => {
+    setPhoto(null)
+    setExtras([])
+    setSideMode('same')
+    setTransform({ ...DEFAULT_TRANSFORM })
+    setUploadError('')
+  }, [])
+
   const handleFaceFile = useCallback(async (index, file) => {
     if (!file) return
     setUploading(true)
@@ -778,6 +787,7 @@ export default function LithophaneLampCreator() {
             uploading={uploading}
             uploadError={uploadError}
             onFile={handleFile}
+            onRemovePhoto={removePhoto}
             extraPictures={
               photo ? (
                 <SidePictures

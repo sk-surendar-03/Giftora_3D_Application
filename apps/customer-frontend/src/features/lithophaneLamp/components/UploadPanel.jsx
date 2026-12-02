@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react'
 import { SectionTitle } from './controls'
 
-export default function UploadPanel({ photo, busy, error, onFile }) {
+export default function UploadPanel({ photo, busy, error, onFile, onRemove }) {
   const inputRef = useRef(null)
   const [dragging, setDragging] = useState(false)
 
@@ -38,6 +38,16 @@ export default function UploadPanel({ photo, busy, error, onFile }) {
         >
           {busy ? 'Reading photo…' : photo ? 'Choose another' : 'Choose photo'}
         </button>
+        {photo && onRemove ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onRemove}
+            className="ml-2 mt-3 inline-flex h-10 items-center justify-center rounded-control border border-line bg-surface px-4 text-[13px] font-semibold text-ink transition-colors hover:border-accent disabled:opacity-60"
+          >
+            Remove photo
+          </button>
+        ) : null}
         <input
           ref={inputRef}
           type="file"

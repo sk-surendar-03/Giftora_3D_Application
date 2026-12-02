@@ -167,7 +167,13 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
 
   function startViewer(): boolean {
     try {
-      viewer = new Viewer($('viewport'));
+      const v = new Viewer($('viewport'));
+      // the browser took the 3D view away (a phone that ran low on memory): say so and offer to try again
+      v.onContextLost = () => {
+        v.stop();
+        showNoViewer(true);
+      };
+      viewer = v;
       return true;
     } catch {
       return false;
@@ -175,14 +181,16 @@ export function mountStudio(host: HTMLElement, hooks: StudioHooks): Studio {
   }
 
   /** No 3D in this browser: explain how to turn it on; settings and downloads still work. */
-  function showNoViewer(): void {
+  function showNoViewer(lost = false): void {
     noViewer?.remove();
     const fam = browserFamily();
     const steps: string[] = [];
     for (let i = 1; i <= 4 && t(`ui.noWebgl.${fam}.${i}`) !== `ui.noWebgl.${fam}.${i}`; i++) steps.push(t(`ui.noWebgl.${fam}.${i}`));
     viewer = noViewer = new NoViewer(
       $('viewport'),
-      { title: t('ui.noWebglTitle'), body: t('ui.noWebgl'), howTitle: t('ui.noWebglHow'), steps, retry: t('ui.noWebglRetry') },
+      lost
+        ? { title: 'The 3D preview stopped', body: 'Your phone ran out of memory for 3D. Close a few other tabs or apps, then tap Try again. Your settings and pictures are kept.', howTitle: '', steps: [], retry: t('ui.noWebglRetry') }
+        : { title: t('ui.noWebglTitle'), body: t('ui.noWebgl'), howTitle: t('ui.noWebglHow'), steps, retry: t('ui.noWebglRetry') },
       () => {
         if (!startViewer()) return;
         noViewer?.remove();

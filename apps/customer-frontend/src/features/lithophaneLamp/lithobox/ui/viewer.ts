@@ -134,6 +134,7 @@ export class NoViewer implements ModelViewer {
       ol.append(li);
     }
     how.append(sum, ol);
+    how.hidden = x.steps.length === 0; // nothing to show when there are no steps
     const retry = document.createElement('button');
     retry.className = 'btn small';
     retry.textContent = x.retry;
@@ -181,12 +182,18 @@ export class Viewer implements ModelViewer {
   private environment: DeskEnvironmentHandle;
   /** The floor grid was sized for the print view's plates: size it again for the next model. */
   private regrid = false;
+  /** Giftora: called when the browser takes the 3D view away (a phone that ran low on memory shows a sad-face box otherwise). */
+  onContextLost: (() => void) | null = null;
 
   constructor(private host: HTMLElement) {
     this.renderer = createRenderer();
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.localClippingEnabled = true;
     host.appendChild(this.renderer.domElement);
+    this.renderer.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.onContextLost?.();
+    });
     // model space is Z-up millimetres
     this.camera.up.set(0, 0, 1);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -485,6 +492,12 @@ export class Viewer implements ModelViewer {
   }
 
   /** Re-centre the camera on the current model (and, when shown, the desk around it). */
+  /** Giftora: stops drawing and removes the canvas (the 3D view was lost, or is being replaced). */
+  stop(): void {
+    this.renderer.setAnimationLoop(null);
+    this.renderer.domElement.remove();
+  }
+
   frame(): void {
     const box = new THREE.Box3().setFromObject(this.root);
     if (box.isEmpty()) return;
