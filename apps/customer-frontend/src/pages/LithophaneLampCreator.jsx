@@ -27,6 +27,7 @@ import { buildBinaryStl, buildPartStlZip, buildThreeMf, downloadBytes } from '..
 import { useLampGenerator } from '../features/lithophaneLamp/hooks/useLampGenerator'
 import { useFullLamp } from '../features/lithophaneLamp/hooks/useFullLamp'
 import { PHASE_LABELS, useAddLampToCart } from '../features/lithophaneLamp/hooks/useAddLampToCart'
+import { estimatePanelBytes } from '../features/lithophaneLamp/engine/panelEstimate'
 import {
   buildLampDesignConfig,
   computeImageDigest,
@@ -485,6 +486,8 @@ export default function LithophaneLampCreator() {
         params: resolved,
         wantedQuality,
         maxPanelBytes: CLIENT_MAX_PANEL_STL_BYTES,
+        // skip a file detail that is known to be over the order size limit instead of building it first
+        estimateBytes: (quality) => estimatePanelBytes(genRef.current?.result?.lithobox, quality),
       })
       const imageDigest = await computeImageDigest(built.grid)
       await addLamp.addToCart({
@@ -567,8 +570,14 @@ export default function LithophaneLampCreator() {
         error: addLamp.error || orderError || null,
         enabled: orderEnabled,
         reason: orderReason,
-        busy: addLamp.busy || Boolean(downloadBusy),
-        phaseLabel: downloadBusy ? 'Building the file…' : PHASE_LABELS[addLamp.phase] || 'Adding to cart...',
+        // the full-detail lamp file is built first (it can take a while): show it, so the button never looks idle
+        busy: addLamp.busy || Boolean(downloadBusy) || full.status === 'generating',
+        phaseLabel:
+          full.status === 'generating'
+            ? `Building your lamp file… ${Math.round((full.progress || 0) * 100)}%`
+            : downloadBusy
+              ? 'Building the file…'
+              : PHASE_LABELS[addLamp.phase] || 'Adding to cart...',
         signedIn: isAuthenticated,
         onAdd: handleAddToCart,
       }}

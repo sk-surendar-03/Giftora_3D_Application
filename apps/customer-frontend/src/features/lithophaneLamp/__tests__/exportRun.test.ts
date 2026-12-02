@@ -157,3 +157,27 @@ for (const id of ALL) {
     assert.ok(preview.triangleCount <= file.result.triangleCount)
   })
 }
+
+test('a file detail that is clearly over the order limit is skipped without being built', async () => {
+  const built: string[] = []
+  const deps = {
+    makeGrid: () => grid,
+    generate: async (_id: LampShapeId, p: LampParams) => {
+      built.push(String(p.quality))
+      return fakeResult(p.quality === 'draft' ? 100 : 10_000_000)
+    },
+  }
+  const limit = 30 * 1024 * 1024
+  // fine and normal are expected to be far over the limit, draft is not: only draft is ever built
+  const expected = (q: string) => (q === 'draft' ? 1_000_000 : 400 * 1024 * 1024)
+  const out = await generateFullResult(deps, 'cylinder', defaultParams('cylinder'), 'fine', { maxPanelBytes: limit, estimateBytes: expected })
+  assert.deepEqual(built, ['draft'])
+  assert.equal(out.quality, 'draft')
+  assert.equal(out.lowered, true)
+
+  // a close call is built anyway: the real size decides
+  built.length = 0
+  const close = (q: string) => (q === 'draft' ? 1_000_000 : limit * 1.05)
+  await generateFullResult({ ...deps, generate: async (_i: LampShapeId, p: LampParams) => { built.push(String(p.quality)); return fakeResult(100) } }, 'cylinder', defaultParams('cylinder'), 'normal', { maxPanelBytes: limit, estimateBytes: close })
+  assert.deepEqual(built, ['normal'])
+})

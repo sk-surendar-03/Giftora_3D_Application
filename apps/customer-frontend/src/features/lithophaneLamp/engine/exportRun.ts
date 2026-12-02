@@ -64,6 +64,9 @@ export interface FullGenerateDeps {
 export interface FullGenerateOptions {
   // Largest panel STL an order may carry. Omit for a plain download.
   maxPanelBytes?: number
+  // Panel STL size (bytes) expected at a detail, from the live preview. A detail that would clearly not fit is
+  // skipped without being built (the last detail is always built).
+  estimateBytes?: (quality: ExportQuality) => number | null
   onProgress?: (fraction: number, label: string) => void
 }
 
@@ -102,6 +105,11 @@ export async function generateFullResult(
 
   for (let i = start; i < EXPORT_QUALITY_LADDER.length; i++) {
     const quality = EXPORT_QUALITY_LADDER[i]
+    if (options.maxPanelBytes !== undefined && options.estimateBytes && i < EXPORT_QUALITY_LADDER.length - 1) {
+      const expected = options.estimateBytes(quality)
+      // a margin: the estimate is rough, so only a clear miss is skipped
+      if (expected !== null && expected > options.maxPanelBytes * 1.15) continue
+    }
     const attempt = { ...params, quality }
     const result = await deps.generate(shapeId, attempt, grid, progress)
     const bytes = stlBytesForTriangles(panelTriangleCount(result))

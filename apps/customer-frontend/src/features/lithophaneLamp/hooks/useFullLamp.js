@@ -74,7 +74,7 @@ export function useFullLamp({ photo, transform, tone }) {
   )
 
   const generate = useCallback(
-    async ({ shapeId, params, wantedQuality = 'normal', maxPanelBytes }) => {
+    async ({ shapeId, params, wantedQuality = 'normal', maxPanelBytes, estimateBytes }) => {
       if (!photo) throw new Error('Add a photo first.')
       const key = fullLampKey({ shapeId, params, wantedQuality, maxPanelBytes, photo, transform, tone })
       if (cached && cached.key === key) return cached.value
@@ -95,6 +95,7 @@ export function useFullLamp({ photo, transform, tone }) {
           wantedQuality,
           {
             maxPanelBytes,
+            estimateBytes,
             onProgress: (fraction, label) => {
               if (aliveRef.current) setState((s) => ({ ...s, progress: fraction, label }))
             },
