@@ -1,12 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { LampGeneratorClient } from '../engine/workerClient'
 import { createLampWorker } from '../engine/createLampWorker'
-import { buildThicknessSource } from '../engine/browserImage'
+import { DEFAULT_TRANSFORM, buildThicknessSource } from '../engine/browserImage'
 import { FullGenerateError, generateFullResult } from '../engine/exportRun'
 
 // Builds the lamp at file detail (for a download or an order) in its own short-lived worker, so the
 // live preview keeps running untouched. The last result is kept, so STL, 3MF and the cart reuse one
 // build while nothing has changed.
+
+// The photo's grid, with a picture of its own for each other face that has one.
+export function gridWithFaces(photo, transform, tone, extras, width) {
+  const grid = buildThicknessSource(photo, transform, tone, width).grid
+  if (extras && extras.some(Boolean)) {
+    // the other faces are centred and uncropped except for the same crop shape as the first picture
+    const own = { ...DEFAULT_TRANSFORM, cropAspect: transform.cropAspect }
+    grid.more = extras.map((e) => (e ? buildThicknessSource(e, own, tone, width).grid : null))
+  }
+  return grid
+}
 
 function oneShotGenerate(shapeId, params, grid, onProgress, track) {
   return new Promise((resolve, reject) => {
@@ -28,7 +39,7 @@ function oneShotGenerate(shapeId, params, grid, onProgress, track) {
   })
 }
 
-export function fullLampKey({ shapeId, params, wantedQuality, maxPanelBytes, photo, transform, tone }) {
+export function fullLampKey({ shapeId, params, wantedQuality, maxPanelBytes, photo, transform, tone, extras }) {
   return JSON.stringify([
     shapeId,
     params,
@@ -37,10 +48,11 @@ export function fullLampKey({ shapeId, params, wantedQuality, maxPanelBytes, pho
     photo ? [photo.id ?? null, photo.name, photo.source?.width, photo.source?.height] : null,
     transform,
     tone,
+    extras && extras.some(Boolean) ? extras.map((e) => (e ? [e.id ?? null, e.name, e.source?.width, e.source?.height] : null)) : null,
   ])
 }
 
-export function useFullLamp({ photo, transform, tone }) {
+export function useFullLamp({ photo, transform, tone, extras }) {
   const [state, setState] = useState({ status: 'idle', progress: 0, label: '', error: null })
   const [cached, setCached] = useState(null)
   const activeRef = useRef(null)
@@ -76,7 +88,7 @@ export function useFullLamp({ photo, transform, tone }) {
   const generate = useCallback(
     async ({ shapeId, params, wantedQuality = 'normal', maxPanelBytes, estimateBytes }) => {
       if (!photo) throw new Error('Add a photo first.')
-      const key = fullLampKey({ shapeId, params, wantedQuality, maxPanelBytes, photo, transform, tone })
+      const key = fullLampKey({ shapeId, params, wantedQuality, maxPanelBytes, photo, transform, tone, extras })
       if (cached && cached.key === key) return cached.value
 
       cancel()
@@ -84,7 +96,7 @@ export function useFullLamp({ photo, transform, tone }) {
       try {
         const value = await generateFullResult(
           {
-            makeGrid: (width) => buildThicknessSource(photo, transform, tone, width).grid,
+            makeGrid: (width) => gridWithFaces(photo, transform, tone, extras, width),
             generate: (id, p, grid, onProgress) =>
               oneShotGenerate(id, p, grid, onProgress, (handle) => {
                 activeRef.current = handle

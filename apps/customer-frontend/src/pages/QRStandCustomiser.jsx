@@ -1,3 +1,4 @@
+import useScrollActivePill from '../hooks/useScrollActivePill'
 import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
@@ -28,6 +29,7 @@ function createDefaultQRStandDesign() {
 }
 
 export default function QRStandCustomiser() {
+  useScrollActivePill()
   const [design, setDesign] = useState(() => {
     const saved = loadProductDraft('qrstand')
     if (saved?.data) {
@@ -205,7 +207,7 @@ export default function QRStandCustomiser() {
           </svg>
           Nameplate
         </Link>
-        <span ref={(el) => el?.scrollIntoView?.({ inline: "center", block: "nearest" })} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-accent bg-accent/10 px-4 text-[13px] font-semibold text-accent">
+        <span data-active-pill className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-accent bg-accent/10 px-4 text-[13px] font-semibold text-accent">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <rect x="3" y="3" width="7" height="7" />
             <rect x="14" y="3" width="7" height="7" />

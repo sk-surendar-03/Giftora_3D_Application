@@ -1,3 +1,4 @@
+import useScrollActivePill from '../hooks/useScrollActivePill'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FEATURES } from '../config/features'
@@ -55,6 +56,7 @@ const TEMPLATE_NAMES = Object.fromEntries(TEMPLATE_CATALOG.map((template) => [te
 // templates, materials, colours, sizes and fonts all come from the server,
 // which validates every design against the same lists.
 export default function Customiser() {
+  useScrollActivePill()
   const { data: options, isLoading, error, retry } = useDesignOptions()
 
   if (isLoading) {
@@ -363,7 +365,7 @@ function CustomiserWorkspace({ options }) {
         >
           ← 3D Studios Hub
         </Link>
-        <span ref={(el) => el?.scrollIntoView?.({ inline: "center", block: "nearest" })} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-accent bg-accent/10 px-4 py-1.5 text-[13px] font-semibold text-accent">
+        <span data-active-pill className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-accent bg-accent/10 px-4 py-1.5 text-[13px] font-semibold text-accent">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2L2 7l10 5 10-5-10-5ZM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
           Name Keychain
         </span>

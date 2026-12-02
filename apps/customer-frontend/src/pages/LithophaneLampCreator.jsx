@@ -1,3 +1,4 @@
+import useScrollActivePill from '../hooks/useScrollActivePill'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Button from '../components/ui/Button'
@@ -25,8 +26,9 @@ import {
 } from '../features/lithophaneLamp/engine/exportRun'
 import { buildBinaryStl, buildPartStlZip, buildThreeMf, downloadBytes } from '../features/lithophaneLamp/engine/export'
 import { useLampGenerator } from '../features/lithophaneLamp/hooks/useLampGenerator'
-import { useFullLamp } from '../features/lithophaneLamp/hooks/useFullLamp'
+import { gridWithFaces, useFullLamp } from '../features/lithophaneLamp/hooks/useFullLamp'
 import { PHASE_LABELS, useAddLampToCart } from '../features/lithophaneLamp/hooks/useAddLampToCart'
+import SidePictures from '../features/lithophaneLamp/components/SidePictures'
 import { estimatePanelBytes } from '../features/lithophaneLamp/engine/panelEstimate'
 import {
   buildLampDesignConfig,
@@ -146,6 +148,7 @@ function shippingLabel(method) {
 const rupees = (cents) => `₹${Math.round(cents / 100).toLocaleString('en-IN')}`
 
 export default function LithophaneLampCreator() {
+  useScrollActivePill()
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
 
@@ -159,6 +162,9 @@ export default function LithophaneLampCreator() {
   const [transform, setTransform] = useState({ ...DEFAULT_TRANSFORM })
   const [tone, setTone] = useState({ ...DEFAULT_TONE })
   const [grid, setGrid] = useState(null)
+  // several faces (a polygon's sides, a round lamp's pictures): the same photo on each, or a picture of its own
+  const [sideMode, setSideMode] = useState('same')
+  const [extras, setExtras] = useState([])
 
   const [previewReport, setPreviewReport] = useState(null)
   const [downloadBusy, setDownloadBusy] = useState(null)
@@ -179,6 +185,16 @@ export default function LithophaneLampCreator() {
 
   const shape = getShapeDefinition(shapeId)
   const resolved = useMemo(() => resolveParams(shapeId, params).params, [shapeId, params])
+  const sideCount =
+    shapeId === 'polygon'
+      ? Math.max(1, Number(resolved.sides) || 6)
+      : shapeId === 'cylinder'
+        ? Math.max(1, Math.min(4, Number(resolved.pictureCount) || 1))
+        : 1
+  const extraPhotos = useMemo(
+    () => (sideMode === 'different' && sideCount > 1 ? Array.from({ length: sideCount - 1 }, (_, i) => extras[i] ?? null) : []),
+    [sideMode, sideCount, extras]
+  )
   const wantedQuality = normalizeExportQuality(resolved.quality)
 
   // The live preview: the same lamp at the light preview detail. Its settings only change when the
@@ -207,6 +223,25 @@ export default function LithophaneLampCreator() {
       setUploading(false)
     }
   }, [])
+
+  const handleFaceFile = useCallback(async (index, file) => {
+    if (!file) return
+    setUploading(true)
+    setUploadError('')
+    try {
+      const loaded = await loadPhotoFile(file)
+      setExtras((prev) => {
+        const next = [...prev]
+        next[index] = { ...loaded, id: ++photoCounter }
+        return next
+      })
+    } catch (err) {
+      setUploadError(err instanceof PhotoLoadError ? err.message : 'We could not use that photo. Please try another one.')
+    } finally {
+      setUploading(false)
+    }
+  }, [])
+  const clearFace = useCallback((index) => setExtras((prev) => prev.map((e, i) => (i === index ? null : e))), [])
 
   useEffect(() => {
     if (!photo) {
@@ -291,19 +326,19 @@ export default function LithophaneLampCreator() {
     }
     const handle = setTimeout(() => {
       try {
-        setGrid(buildThicknessSource(photo, transform, tone, PREVIEW_SAMPLE_WIDTH).grid)
+        setGrid(gridWithFaces(photo, transform, tone, extraPhotos, PREVIEW_SAMPLE_WIDTH))
       } catch {
         setUploadError('Your browser could not process that photo.')
       }
     }, 150)
     return () => clearTimeout(handle)
-  }, [photo, transform, tone])
+  }, [photo, transform, tone, extraPhotos])
 
   const gen = useLampGenerator(shapeId, liveParams, grid, Boolean(grid))
   const genRef = useRef(gen)
   genRef.current = gen
 
-  const full = useFullLamp({ photo, transform, tone })
+  const full = useFullLamp({ photo, transform, tone, extras: extraPhotos })
   const fullBuild = full.current({ shapeId, params: resolved, wantedQuality })
 
   // The real 3D check of the light preview, shortly after it settles (kept off the typing path).
@@ -679,7 +714,7 @@ export default function LithophaneLampCreator() {
             </svg>
             QR Stand
           </Link>
-          <span ref={(el) => el?.scrollIntoView?.({ inline: "center", block: "nearest" })} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-accent bg-accent/10 px-4 text-[13px] font-semibold text-accent">
+          <span data-active-pill className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-accent bg-accent/10 px-4 text-[13px] font-semibold text-accent">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="12" cy="12" r="5" />
               <line x1="12" y1="1" x2="12" y2="3" />
@@ -743,6 +778,21 @@ export default function LithophaneLampCreator() {
             uploading={uploading}
             uploadError={uploadError}
             onFile={handleFile}
+            extraPictures={
+              photo ? (
+                <SidePictures
+                  shapeId={shapeId}
+                  count={sideCount}
+                  mode={sideMode}
+                  onMode={setSideMode}
+                  extras={extras}
+                  busy={uploading}
+                  onFile={handleFaceFile}
+                  onClear={clearFace}
+                  onCount={(n) => setParams((p) => ({ ...p, pictureCount: n }))}
+                />
+              ) : null
+            }
             transform={transform}
             tone={tone}
             setTransform={setTransform}
@@ -789,7 +839,7 @@ export default function LithophaneLampCreator() {
         >
           ← 3D Studios Hub
         </Link>
-        <span ref={(el) => el?.scrollIntoView?.({ inline: "center", block: "nearest" })} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-accent bg-accent/10 px-4 text-[13px] font-semibold text-accent">
+        <span data-active-pill className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-accent bg-accent/10 px-4 text-[13px] font-semibold text-accent">
           Lithophane Lamp Creator
         </span>
       </div>

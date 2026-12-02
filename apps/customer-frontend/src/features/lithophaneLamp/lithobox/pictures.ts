@@ -12,13 +12,15 @@ import type { ThicknessGrid } from '../types'
 /** Grayscale grids of the photo for every picture slot at a resolution, cropped to the slot's picture area. */
 export function pictureGrids(slots: PanelSlot[], params: ParamValues, photo: ThicknessGrid, fit: 'cover' | 'contain', resolution: number): Record<string, Luminance> {
   const out: Record<string, Luminance> = {}
-  for (const { id, width, height } of photoSlots(slots, params)) {
+  photoSlots(slots, params).forEach(({ id, width, height }, index) => {
     const { cols, rows } = sampleSize(width, height, resolution)
-    const sampler = makeSampler(photo, width, height, fit)
+    // the first face shows the photo; the others their own picture when there is one, else the same photo
+    const source = index === 0 ? photo : (photo.more?.[index - 1] ?? photo)
+    const sampler = makeSampler(source, width, height, fit)
     const data = new Float32Array(cols * rows)
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) data[y * cols + x] = 1 - sampler.at((x + 0.5) / cols, (y + 0.5) / rows)
     out[id] = { cols, rows, data }
-  }
+  })
   // several photos round one wrap make one picture (the same as src/main.ts)
   for (const s of slots) {
     const ids = Array.from({ length: s.pictures ?? 0 }, (_, i) => `${s.id}${i + 1}`)

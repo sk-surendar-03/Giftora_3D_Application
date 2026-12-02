@@ -19,7 +19,7 @@ const partName = (id) => (id.startsWith('litho-') ? 'lithophane' : PART_NAMES[id
 export default function CylinderStudio({
   shapeId, previewRef, previewProps, params, setParams, onShape, onReset,
   photo, uploading, uploadError, onFile, transform, tone, setTransform, setTone,
-  download, cartHref, onSave, onOpen, building, error,
+  download, cartHref, onSave, onOpen, building, error, extraPictures,
 }) {
   const hostRef = useRef(null)
   const studioRef = useRef(null)
@@ -76,6 +76,7 @@ export default function CylinderStudio({
         ? createPortal(
             <>
               <UploadPanel photo={photo} busy={uploading} error={uploadError} onFile={onFile} />
+              {extraPictures}
               {photo ? <ImageEditor photo={photo} transform={transform} tone={tone} onTransform={setTransform} onTone={setTone} /> : null}
             </>,
             picturesHost

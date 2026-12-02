@@ -94,6 +94,9 @@ export interface ThicknessGrid {
   width: number
   height: number
   data: Float32Array
+  // Pictures for the 2nd, 3rd... face of a lamp with several (a polygon's sides, a wrap's strips): more[0] is the
+  // 2nd. A face without its own picture (null / missing) shows this grid's picture, the first.
+  more?: (ThicknessGrid | null)[]
 }
 
 export type LampPartName = 'lithophane' | 'base' | 'lid' | 'frame' | 'shade' | 'loop' | 'lamp' | 'holder' | 'back' | 'text' | 'power'

@@ -137,12 +137,24 @@ export async function computeImageDigest(thicknessGrid, subtle = globalThis.cryp
   if (!(width > 0 && height > 0) || !data || data.length !== width * height) {
     throw new Error('The edited photo is not ready yet.')
   }
-  const dataBytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
-  const bytes = new Uint8Array(8 + dataBytes.length)
-  const header = new DataView(bytes.buffer)
-  header.setUint32(0, width, true)
-  header.setUint32(4, height, true)
-  bytes.set(dataBytes, 8)
+  // A lamp with a picture of its own on other faces fingerprints those too (a lamp with one picture hashes as before).
+  const grids = [{ width, height, data }]
+  for (const g of thicknessGrid.more ?? []) grids.push(g ?? { width: 0, height: 0, data: new Float32Array(0) })
+  const parts = grids.map((g) => {
+    const dataBytes = new Uint8Array(g.data.buffer, g.data.byteOffset, g.data.byteLength)
+    const part = new Uint8Array(8 + dataBytes.length)
+    const header = new DataView(part.buffer)
+    header.setUint32(0, g.width, true)
+    header.setUint32(4, g.height, true)
+    part.set(dataBytes, 8)
+    return part
+  })
+  const bytes = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
+  let at = 0
+  for (const p of parts) {
+    bytes.set(p, at)
+    at += p.length
+  }
   const digest = await subtle.digest('SHA-256', bytes)
   return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, '0'))

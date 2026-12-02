@@ -123,6 +123,9 @@ export class LampGeneratorClient {
     this.inFlightId = id
     // Copy so the caller keeps its grid; the copy is transferred to the worker.
     const data = new Float32Array(job.thickness.data)
+    // pictures for the other faces travel the same way (copied, then transferred)
+    const more = job.thickness.more?.map((g) => (g ? { width: g.width, height: g.height, data: new Float32Array(g.data) } : null))
+    const transfer = [data.buffer, ...(more ?? []).flatMap((g) => (g ? [g.data.buffer] : []))]
     this.opts.onStart?.(id)
     worker.postMessage(
       {
@@ -130,9 +133,9 @@ export class LampGeneratorClient {
         id,
         shapeId: job.shapeId,
         params: job.params,
-        thickness: { width: job.thickness.width, height: job.thickness.height, data },
+        thickness: { width: job.thickness.width, height: job.thickness.height, data, ...(more ? { more } : {}) },
       },
-      [data.buffer]
+      transfer
     )
   }
 
