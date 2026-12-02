@@ -15,6 +15,7 @@ import {
   DEFAULT_TRANSFORM,
   PhotoLoadError,
   buildThicknessSource,
+  renderTonePreview,
   loadPhotoFile,
 } from '../features/lithophaneLamp/engine/browserImage'
 import {
@@ -555,7 +556,24 @@ export default function LithophaneLampCreator() {
         imageDigest,
         lighting: { puckType: 'warm_white' },
         parts: built.result.parts,
-        capturePreview: () => previewRef.current?.capturePreview?.() ?? null,
+        // The cart picture: the 3D view when it can be read. If the browser has dropped the 3D view (a phone short of
+        // memory) or it comes back empty, a picture of the customer's photo as the lamp will show it.
+        capturePreview: () => {
+          try {
+            const shot = previewRef.current?.capturePreview?.()
+            if (shot && shot.length > 3000) return shot
+          } catch {
+            /* fall back to the photo below */
+          }
+          try {
+            if (!photo) return null
+            const canvas = document.createElement('canvas')
+            renderTonePreview(photo, transform, tone, canvas, 640)
+            return canvas.toDataURL('image/png')
+          } catch {
+            return null
+          }
+        },
         meshAcknowledged: ack,
         quantity,
         shippingMethod: shippingId || undefined,
