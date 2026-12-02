@@ -137,6 +137,11 @@ function ProfileDropdown({ user, updateUser, onLogout }) {
                   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                   My Orders
                 </Link>
+                <Link to="/wallet" onClick={() => setOpen(false)}
+                  className="flex items-center gap-2 py-1.5 text-sm text-ink hover:text-accent">
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 0V6a2 2 0 0 1 2-2h11"/><circle cx="16.5" cy="13.5" r="1.2"/></svg>
+                  My Wallet
+                </Link>
                 <Link to="/addresses" onClick={() => setOpen(false)}
                   className="flex items-center gap-2 py-1.5 text-sm text-ink hover:text-accent">
                   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
@@ -421,6 +426,15 @@ export default function Header() {
                     className="block py-2 text-sm text-ink font-medium hover:text-accent"
                   >
                     Track Orders / My Orders
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/wallet"
+                    onClick={() => setMenuOpen(false)}
+                    className="block py-2 text-sm text-ink font-medium hover:text-accent"
+                  >
+                    My Wallet
                   </Link>
                 </li>
                 <li>

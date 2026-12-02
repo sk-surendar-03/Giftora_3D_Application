@@ -7,6 +7,7 @@ import OrderAddressSummary from '../components/orders/OrderAddressSummary.jsx'
 import OrderStatusBadge from '../components/orders/OrderStatusBadge.jsx'
 import OrderStatusTimeline from '../components/orders/OrderStatusTimeline.jsx'
 import { resolveTrackingUrl } from '../utils/carrierTracking.js'
+import OrderWalletRows, { OrderCreditsNote } from '../components/wallet/OrderWalletRows.jsx'
 
 function formatPrice(cents) {
   return `₹${(cents / 100).toFixed(2)}`
@@ -191,6 +192,8 @@ export default function OrderDetails() {
               <span className="text-[16px] font-semibold text-ink">Total</span>
               <span className="text-[20px] font-bold text-accent">{formatPrice(order.totalCents)}</span>
             </div>
+            <OrderWalletRows order={order} />
+            <OrderCreditsNote order={order} />
           </div>
         </section>
 

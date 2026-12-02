@@ -15,6 +15,7 @@ import CustomerDetail from './app/customers/CustomerDetail.jsx'
 import Inquiries from './app/inquiries/Inquiries.jsx'
 import Reports from './app/reports/Reports.jsx'
 import Settings from './app/settings/Settings.jsx'
+import WalletSettings from './app/wallet/WalletSettings.jsx'
 import CustomizationHub from './app/customization/CustomizationHub.jsx'
 import CustomizationSettings from './app/customization/CustomizationSettings.jsx'
 import StandCustomizationSettings from './app/customization/StandCustomizationSettings.jsx'
@@ -47,6 +48,7 @@ function App() {
           <Route path="/inquiries" element={<Inquiries />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/rewards" element={<WalletSettings />} />
           <Route path="/customization" element={<CustomizationHub />} />
           <Route path="/customization/name-keychain" element={<CustomizationSettings />} />
           <Route path="/customization/keychain" element={<CustomizationSettings />} />

@@ -4,6 +4,9 @@ import { useAuth } from '../features/auth/useAuth.js'
 import { useAddresses } from '../features/addresses/useAddresses.js'
 import { useCheckoutReview } from '../features/checkout/useCheckoutReview.js'
 import { createOrder } from '../features/orders/ordersApi.js'
+import { useWallet } from '../features/wallet/useWallet.js'
+import { creditsForPurchase, maxWalletUseCents } from '../features/wallet/walletMath.js'
+import WalletCheckoutOption from '../components/wallet/WalletCheckoutOption.jsx'
 import CustomizationDetails from '../components/product/CustomizationDetails.jsx'
 import DesignPreviewImage from '../components/design/DesignPreviewImage.jsx'
 import StandPreviewImage from '../components/design/StandPreviewImage.jsx'
@@ -36,6 +39,18 @@ export default function Checkout() {
   }, [addresses, selectedAddressId])
 
   const review = useCheckoutReview(selectedAddressId)
+
+  // Wallet: the customer may pay part of the order from their wallet balance. These numbers are an estimate for the
+  // screen; the server works out the real amounts when the order is placed.
+  const wallet = useWallet({ enabled: isAuthenticated })
+  const [useWalletMoney, setUseWalletMoney] = useState(false)
+  const walletSettings = wallet.data?.settings ?? null
+  const walletBalanceCents = wallet.data?.wallet?.balanceCents ?? 0
+  const orderTotalCents = review.data?.totalCents ?? 0
+  const orderSubtotalCents = review.data?.subtotalCents ?? 0
+  const walletMaxUseCents = maxWalletUseCents(orderTotalCents, walletBalanceCents, walletSettings)
+  const walletUseCents = useWalletMoney ? walletMaxUseCents : 0
+  const earnCredits = creditsForPurchase(Math.max(0, orderSubtotalCents - walletUseCents), walletSettings)
 
   if (!isAuthenticated) {
     return (
@@ -88,7 +103,7 @@ export default function Checkout() {
   async function handlePlaceOrder() {
     setConfirmState({ submitting: true, error: null })
     try {
-      const order = await createOrder(selectedAddressId, idempotencyKey, customerNote)
+      const order = await createOrder(selectedAddressId, idempotencyKey, customerNote, walletUseCents > 0)
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('giftora:cart-updated', { detail: { id: null, items: [], subtotalCents: 0, totalCents: 0 } }))
       }
@@ -335,9 +350,25 @@ export default function Checkout() {
                   </div>
                 </div>
 
+                <WalletCheckoutOption
+                  settings={walletSettings}
+                  balanceCents={walletBalanceCents}
+                  maxUseCents={walletMaxUseCents}
+                  checked={useWalletMoney}
+                  onChange={setUseWalletMoney}
+                  earnCredits={earnCredits}
+                />
+
+                {walletUseCents > 0 && (
+                  <div className="mt-4 flex justify-between text-[14px] text-muted">
+                    <span>Wallet balance used</span>
+                    <span className="font-semibold text-[#17683f]">− {formatPrice(walletUseCents)}</span>
+                  </div>
+                )}
+
                 <div className="mt-4 pt-2 flex justify-between items-baseline font-sans">
                   <span className="text-[16px] font-semibold text-ink">Total to Pay</span>
-                  <span className="text-[22px] font-bold text-accent">{formatPrice(review.data.totalCents)}</span>
+                  <span className="text-[22px] font-bold text-accent">{formatPrice(review.data.totalCents - walletUseCents)}</span>
                 </div>
 
                 <div className="mt-6">

@@ -771,6 +771,23 @@ export default function OrderDetail() {
                 <span>Total</span>
                 <span className="text-brand">{formatPrice(order.totalCents)}</span>
               </div>
+              {order.walletCents > 0 && (
+                <>
+                  <div className="flex justify-between text-sm text-muted">
+                    <span>Paid from wallet</span>
+                    <span className="text-ink">− {formatPrice(order.walletCents)}</span>
+                  </div>
+                  <div className="flex justify-between text-base font-bold text-ink">
+                    <span>Customer pays</span>
+                    <span className="text-brand">{formatPrice(Math.max(0, order.totalCents - order.walletCents))}</span>
+                  </div>
+                </>
+              )}
+              {order.creditsEarned > 0 && (
+                <p className="m-0 text-xs text-muted">
+                  Credits for this order: {order.creditsEarned} ({String(order.creditsStatus).toLowerCase()})
+                </p>
+              )}
             </div>
           </div>
 

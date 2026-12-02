@@ -1,7 +1,7 @@
 import api from '../../services/api'
 
-export async function createOrder(addressId, idempotencyKey, customerNote) {
-  const { data } = await api.post('/orders', { addressId, idempotencyKey, customerNote: customerNote || null })
+export async function createOrder(addressId, idempotencyKey, customerNote, useWallet = false) {
+  const { data } = await api.post('/orders', { addressId, idempotencyKey, customerNote: customerNote || null, useWallet })
   return data.order
 }
 

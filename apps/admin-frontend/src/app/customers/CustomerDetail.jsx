@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import Banner from '../../components/Banner.jsx'
 import { fetchCustomer, setCustomerActive } from '../../features/customers/customersApi.js'
+import CustomerWalletCard from '../../components/CustomerWalletCard.jsx'
 
 function extractError(err) {
   return err.response?.data?.error ?? err.message ?? 'Something went wrong.'
@@ -143,6 +144,8 @@ export default function CustomerDetail() {
         </div>
 
         <div className="space-y-6">
+          <CustomerWalletCard userId={id} />
+
           <div className="rounded-lg border border-line bg-surface p-5">
             <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">Summary</h2>
             <dl className="mt-3 space-y-2 text-sm">

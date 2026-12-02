@@ -4,6 +4,7 @@ import { fetchOrder } from '../features/orders/ordersApi.js'
 import OrderItemsList from '../components/orders/OrderItemsList.jsx'
 import OrderAddressSummary from '../components/orders/OrderAddressSummary.jsx'
 import Button from '../components/ui/Button'
+import OrderWalletRows, { OrderCreditsNote } from '../components/wallet/OrderWalletRows.jsx'
 
 function formatPrice(cents) {
   return `₹${(cents / 100).toFixed(2)}`
@@ -167,6 +168,8 @@ export default function OrderSuccess() {
               <span className="text-[16px] font-semibold text-ink">Total</span>
               <span className="text-[20px] font-bold text-accent">{formatPrice(order.totalCents)}</span>
             </div>
+            <OrderWalletRows order={order} />
+            <OrderCreditsNote order={order} />
           </div>
         </section>
 

@@ -71,6 +71,13 @@ const NAV_GROUPS = [
         ),
       },
       {
+        to: '/rewards',
+        label: 'Rewards & Wallet',
+        icon: (
+          <path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 0V6a2 2 0 0 1 2-2h11 M16.5 13.5h.01" />
+        ),
+      },
+      {
         to: '/inquiries',
         label: 'Customer Inquiries',
         icon: (

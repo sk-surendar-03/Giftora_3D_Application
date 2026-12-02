@@ -19,6 +19,7 @@ import TrackOrder from '../pages/TrackOrder'
 import Login from '../pages/Login'
 import Register from '../pages/Register'
 import MyOrders from '../pages/MyOrders'
+import Wallet from '../pages/Wallet'
 import OrderDetails from '../pages/OrderDetails'
 import Wishlist from '../pages/Wishlist'
 import Contact from '../pages/Contact'
@@ -69,6 +70,7 @@ export default function AppRoutes() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/my-orders" element={<MyOrders />} />
+          <Route path="/wallet" element={<Wallet />} />
           <Route path="/orders/:orderId" element={<OrderDetails />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/shipping-delivery" element={<PolicyPage slug="shipping-delivery" />} />
