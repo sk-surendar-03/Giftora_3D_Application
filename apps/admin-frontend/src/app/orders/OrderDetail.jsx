@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import Banner from '../../components/Banner.jsx'
 import { useToast } from '../../components/Toast.jsx'
 import AdminDesignPreview from '../../components/AdminDesignPreview.jsx'
-import { fetchOrder, updateOrderStatus, fetchOrderItemStlBlob, fetchOrderItemBaseStlBlob, fetchOrderItem3mfBlob, fetchOrderItemPhotoBlob } from '../../features/orders/ordersApi.js'
+import { fetchOrder, retryOrderRefund, updateOrderStatus, fetchOrderItemStlBlob, fetchOrderItemBaseStlBlob, fetchOrderItem3mfBlob, fetchOrderItemPhotoBlob } from '../../features/orders/ordersApi.js'
 import { CARRIER_PRESETS, computeTrackingUrl } from '../../utils/carrierTracking.js'
 import PhotoLampPackage from './PhotoLampPackage.jsx'
 import { describeLampCreatorDesign } from './photoLampFiles.js'
@@ -338,6 +338,7 @@ export default function OrderDetail() {
   const [trackingUrl, setTrackingUrl] = useState('')
   const [customUrlEdited, setCustomUrlEdited] = useState(false)
   const [updating, setUpdating] = useState(false)
+  const [retryingRefund, setRetryingRefund] = useState(false)
   const [successMessage, setSuccessMessage] = useState(null)
   const [downloadingStlId, setDownloadingStlId] = useState(null)
   const [downloadingBaseStlId, setDownloadingBaseStlId] = useState(null)
@@ -372,6 +373,23 @@ export default function OrderDetail() {
   }
 
   useEffect(load, [id])
+
+  async function handleRetryRefund() {
+    setError(null)
+    setSuccessMessage(null)
+    setRetryingRefund(true)
+    try {
+      const { order: updated, refund } = await retryOrderRefund(id)
+      setOrder(updated)
+      if (refund?.ok) setSuccessMessage('The refund was sent to the customer.')
+      else if (refund?.error) setError(`The refund failed: ${refund.error}`)
+      else setSuccessMessage('Nothing to refund: the payment is already refunded or was never paid.')
+    } catch (err) {
+      setError(extractError(err))
+    } finally {
+      setRetryingRefund(false)
+    }
+  }
 
   async function handleUpdateStatus() {
     setError(null)
@@ -792,7 +810,7 @@ export default function OrderDetail() {
             </div>
           </div>
 
-          <PaymentInfo payment={order.payment} />
+          <PaymentInfo payment={order.payment} orderStatus={order.status} onRetryRefund={handleRetryRefund} retrying={retryingRefund} />
 
           {/* Delivery Address */}
           <div className="rounded-card border border-line bg-surface p-6">

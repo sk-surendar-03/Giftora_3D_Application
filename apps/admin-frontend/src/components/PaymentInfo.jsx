@@ -14,9 +14,11 @@ const STATUS_LABEL = {
 }
 
 /** The online payment for an order: how it was paid, the Razorpay ids, refunds, and any problem that needs the admin. */
-export default function PaymentInfo({ payment }) {
+export default function PaymentInfo({ payment, orderStatus, onRetryRefund, retrying = false }) {
   if (!payment) return null
   const refundFailed = typeof payment.failureReason === 'string' && payment.failureReason.startsWith('Refund failed')
+  // A cancelled or refunded order whose money is still held: the refund has not happened (or failed) and can be retried.
+  const canRetry = Boolean(onRetryRefund) && payment.provider === 'razorpay' && payment.status === 'SUCCEEDED' && (orderStatus === 'CANCELLED' || orderStatus === 'REFUNDED')
   const row = (label, value) =>
     value ? (
       <div className="flex justify-between gap-4 text-sm">
@@ -40,9 +42,19 @@ export default function PaymentInfo({ payment }) {
       </dl>
       {refundFailed && (
         <p className="mt-3 rounded-md border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
-          {payment.failureReason}. The money has not gone back to the customer yet. Refund it from the Razorpay dashboard (Payments, then the
-          payment id above), or change the order status again to retry.
+          {payment.failureReason}. The money has not gone back to the customer yet. Tap Retry refund below, or refund it from the Razorpay
+          dashboard (Payments, then the payment id above).
         </p>
+      )}
+      {canRetry && (
+        <button
+          type="button"
+          disabled={retrying}
+          onClick={onRetryRefund}
+          className="mt-3 rounded-md border border-line px-4 py-2 text-sm font-medium text-ink hover:bg-bg disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {retrying ? 'Refunding…' : 'Retry refund'}
+        </button>
       )}
     </div>
   )

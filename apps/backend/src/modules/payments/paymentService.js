@@ -1,6 +1,6 @@
 import { prisma } from '../../config/db.js'
 import { HttpError } from '../../utils/httpError.js'
-import { createRazorpayClient, verifyPaymentSignature, verifyWebhookSignature } from './razorpayClient.js'
+import { createRazorpayClient, describeRazorpayError, verifyPaymentSignature, verifyWebhookSignature } from './razorpayClient.js'
 
 // Online payment through Razorpay.
 //
@@ -210,12 +210,13 @@ export async function refundOrderPayment(orderId) {
     await getClient().refundPayment(payment.providerRef, { amountCents: remaining, notes: { orderId } })
     return { ok: true, amountCents: remaining }
   } catch (err) {
-    console.error('[payments] refund failed for order', orderId, '-', err?.message || err)
+    const why = describeRazorpayError(err)
+    console.error('[payments] refund failed for order', orderId, '-', why)
     await prisma.payment.update({
       where: { id: payment.id },
-      data: { status: 'SUCCEEDED', refundedCents: alreadyRefunded, failureReason: `Refund failed: ${err?.message || 'unknown error'}`.slice(0, 255) },
+      data: { status: 'SUCCEEDED', refundedCents: alreadyRefunded, failureReason: `Refund failed: ${why}`.slice(0, 255) },
     })
-    return { ok: false, error: err?.message || 'refund failed' }
+    return { ok: false, error: why }
   }
 }
 

@@ -26,6 +26,13 @@ export function verifyWebhookSignature(rawBody, signature, webhookSecret) {
   return safeEqual(hmacHex(webhookSecret, rawBody), signature)
 }
 
+/** An error message that also says which field / reason Razorpay named, so a problem can be found without guessing. */
+export function describeRazorpayError(err) {
+  const d = err?.details ?? {}
+  const extra = [d.code && `code ${d.code}`, d.field && `field ${d.field}`, d.reason && `reason ${d.reason}`, d.step && `step ${d.step}`, d.source && `source ${d.source}`].filter(Boolean)
+  return `${err?.message || 'unknown error'}${extra.length ? ` (${extra.join(', ')})` : ''}`
+}
+
 export function createRazorpayClient({ keyId, keySecret, fetchImpl = fetch }) {
   const auth = `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`
 
@@ -46,6 +53,7 @@ export function createRazorpayClient({ keyId, keySecret, fetchImpl = fetch }) {
       const err = new Error(data?.error?.description || `Razorpay error ${res.status}`)
       err.status = res.status
       err.code = data?.error?.code
+      err.details = { code: data?.error?.code, field: data?.error?.field, source: data?.error?.source, step: data?.error?.step, reason: data?.error?.reason }
       throw err
     }
     return data
@@ -56,6 +64,6 @@ export function createRazorpayClient({ keyId, keySecret, fetchImpl = fetch }) {
     fetchPayment: (paymentId) => call('GET', `/payments/${encodeURIComponent(paymentId)}`),
     capturePayment: (paymentId, amountCents) => call('POST', `/payments/${encodeURIComponent(paymentId)}/capture`, { amount: amountCents, currency: 'INR' }),
     fetchOrderPayments: (orderId) => call('GET', `/orders/${encodeURIComponent(orderId)}/payments`),
-    refundPayment: (paymentId, { amountCents, notes }) => call('POST', `/payments/${encodeURIComponent(paymentId)}/refund`, { amount: amountCents, notes }),
+    refundPayment: (paymentId, { amountCents, notes }) => call('POST', `/payments/${encodeURIComponent(paymentId)}/refund`, { amount: amountCents, speed: 'normal', notes }),
   }
 }

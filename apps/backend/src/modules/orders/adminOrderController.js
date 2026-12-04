@@ -2,6 +2,7 @@ import { OrderStatus, OrderItemType } from '@prisma/client'
 import { prisma } from '../../config/db.js'
 import { HttpError } from '../../utils/httpError.js'
 import { listOrdersForAdmin, getOrderForAdmin, updateOrderStatus } from './orderService.js'
+import { refundOrderPayment } from '../payments/paymentService.js'
 import { getPreviewForOrderItem, getStlForOrderItem, getThreeMfForOrderItem } from '../customizer/designService.js'
 import { getStlForStandOrderItem, getPreviewForStandOrderItem, getThreeMfForStandOrderItem } from '../standDesigner/standDesignService.js'
 import { getStlForNameplateOrderItem, getPreviewForNameplateOrderItem, getThreeMfForNameplateOrderItem } from '../nameplateDesigner/nameplateDesignService.js'
@@ -90,6 +91,17 @@ export async function updateStatus(req, res) {
     trackingUrl,
   })
   res.json({ order })
+}
+
+// Tries again to send the money paid online back to the customer, for a cancelled or refunded order whose refund failed.
+export async function retryRefund(req, res) {
+  const existing = await getOrderForAdmin(req.params.id)
+  if (existing.status !== 'CANCELLED' && existing.status !== 'REFUNDED') {
+    throw new HttpError(400, 'Only a cancelled or refunded order can have its payment refunded.')
+  }
+  const refund = await refundOrderPayment(req.params.id)
+  const order = await getOrderForAdmin(req.params.id)
+  res.json({ order, refund })
 }
 
 // Looked up by BOTH the order id and the item id, so a file can only be

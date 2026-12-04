@@ -16,6 +16,12 @@ export async function updateOrderStatus(id, payload) {
   return data.order
 }
 
+/** Tries the refund again. Returns { order, refund } where refund is { ok, amountCents } or { ok: false, error }. */
+export async function retryOrderRefund(id) {
+  const { data } = await api.post(`/admin/orders/${id}/retry-refund`)
+  return data
+}
+
 export async function fetchOrderItemStlBlob(orderId, itemId, signal) {
   const { data } = await api.get(`/admin/orders/${orderId}/items/${itemId}/stl`, {
     responseType: 'blob',

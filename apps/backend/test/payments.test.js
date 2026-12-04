@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
 import { prisma } from '../src/config/db.js'
-import { verifyPaymentSignature, verifyWebhookSignature, createRazorpayClient } from '../src/modules/payments/razorpayClient.js'
+import { verifyPaymentSignature, verifyWebhookSignature, createRazorpayClient, describeRazorpayError } from '../src/modules/payments/razorpayClient.js'
 import {
   paymentGateway,
   expiryMinutes,
@@ -516,6 +516,52 @@ test('if Razorpay cannot be asked, an unpaid order is left alone for the next ch
     const result = await expireUnpaidOrders(new Date(w.payments[0].createdAt.getTime() + 60 * 60 * 1000))
     assert.deepEqual(result, { checked: 1, cancelled: 0, confirmed: 0 })
     assert.equal(w.orders.get('o1').status, 'PENDING')
+  } finally {
+    console.error = quiet
+    w.restore()
+  }
+})
+
+test('a Razorpay error says which field and reason it named, so the cause can be found', async () => {
+  const fetchImpl = async () => ({ ok: false, status: 400, text: async () => '{"error":{"code":"BAD_REQUEST_ERROR","description":"invalid request sent","field":"amount","reason":"input_validation_failed","step":"payment_refund"}}' })
+  const client = createRazorpayClient({ keyId: 'k', keySecret: 's', fetchImpl })
+  await assert.rejects(client.refundPayment('pay_1', { amountCents: 100 }), (e) => {
+    const text = describeRazorpayError(e)
+    return /invalid request sent/.test(text) && /field amount/.test(text) && /reason input_validation_failed/.test(text) && /code BAD_REQUEST_ERROR/.test(text)
+  })
+  assert.equal(describeRazorpayError(new Error('plain')), 'plain')
+})
+
+test('the refund request is sent as a normal-speed refund of the remaining amount', async () => {
+  const bodies = []
+  const fetchImpl = async (url, init) => (bodies.push({ url, body: JSON.parse(init.body) }), { ok: true, text: async () => '{"id":"rfnd_1"}' })
+  const client = createRazorpayClient({ keyId: 'k', keySecret: 's', fetchImpl })
+  await client.refundPayment('pay_9', { amountCents: 4900, notes: { orderId: 'o1' } })
+  assert.equal(bodies[0].url, 'https://api.razorpay.com/v1/payments/pay_9/refund')
+  assert.deepEqual(bodies[0].body, { amount: 4900, speed: 'normal', notes: { orderId: 'o1' } })
+})
+
+test('a refund that failed can be retried, and then goes through exactly once', async () => {
+  const flaky = fakeClient({ refundFails: true })
+  const w = await setup({ client: flaky })
+  const quiet = console.error
+  console.error = () => {}
+  try {
+    newOrder(w)
+    await startPaymentForOrder(w.orders.get('o1'))
+    await verifyAndConfirm('u1', goodBody())
+    w.orders.get('o1').status = 'CANCELLED'
+    const first = await refundOrderPayment('o1')
+    assert.equal(first.ok, false)
+    assert.deepEqual([w.payments[0].status, w.payments[0].refundedCents], ['SUCCEEDED', 0]) // still held, so a retry is allowed
+    // Razorpay recovers: the same function now succeeds
+    flaky.client.refundPayment = async (id, a) => (flaky.calls.refund.push([id, a.amountCents]), { id: 'rfnd_ok' })
+    const second = await refundOrderPayment('o1')
+    assert.deepEqual(second, { ok: true, amountCents: 50000 })
+    assert.deepEqual(w.payments[0].status, 'REFUNDED')
+    assert.equal(flaky.calls.refund.length, 1)
+    assert.match((await refundOrderPayment('o1')).skipped, /already refunded|nothing to refund/) // a third try does nothing
+    assert.equal(flaky.calls.refund.length, 1)
   } finally {
     console.error = quiet
     w.restore()
