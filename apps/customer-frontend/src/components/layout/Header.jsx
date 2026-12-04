@@ -75,7 +75,7 @@ function ProfileDropdown({ user, updateUser, onLogout }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[50px] w-[min(320px,calc(100vw-36px))] rounded-xl border border-border bg-surface shadow-xl z-50 overflow-hidden">
+        <div className="absolute right-0 top-[50px] w-[min(320px,calc(100vw-36px))] rounded-xl border border-border bg-surface shadow-xl z-50 overflow-hidden max-[760px]:fixed max-[760px]:left-[18px] max-[760px]:right-[18px] max-[760px]:top-[72px] max-[760px]:w-auto max-[760px]:max-h-[calc(100dvh-90px)] max-[760px]:overflow-y-auto">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-alt">
             <div>
