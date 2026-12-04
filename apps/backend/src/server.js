@@ -5,6 +5,7 @@ import { getOtpSecret } from './config/otpSecret.js'
 import { cleanupExpiredRegistrationOtps } from './modules/auth/registrationOtpService.js'
 import { cleanupExpiredRateLimits } from './modules/auth/persistentRateLimiter.js'
 import { cleanupAbandonedLithophaneDesigns, megabytes, MIN_DAYS } from './modules/lithophaneDesigner/lithophaneCleanup.js'
+import { expireUnpaidOrders, paymentGateway } from './modules/payments/paymentService.js'
 
 // Fail-fast startup validation: ensure mandatory OTP_SECRET is configured
 getOtpSecret()
@@ -46,6 +47,15 @@ if (Number.isFinite(lampCleanupDays) && lampCleanupDays >= MIN_DAYS) {
   lampCleanupTimer.unref()
 }
 
+// Online payment: orders not paid within PAYMENT_EXPIRY_MINUTES are cancelled (wallet money returned). Only when Razorpay is on.
+let paymentExpiryTimer
+if (paymentGateway() === 'razorpay') {
+  paymentExpiryTimer = setInterval(() => {
+    expireUnpaidOrders().catch((err) => console.error('[payments] expiry check failed:', err.message))
+  }, 5 * 60 * 1000)
+  paymentExpiryTimer.unref()
+}
+
 const server = app.listen(port, () => {
   console.log(`Backend API listening on http://localhost:${port}`)
 })
@@ -53,6 +63,7 @@ const server = app.listen(port, () => {
 async function shutdown() {
   clearInterval(cleanupInterval)
   clearInterval(lampCleanupTimer)
+  clearInterval(paymentExpiryTimer)
   clearTimeout(lampCleanupFirst)
   await prisma.$disconnect()
   server.close(() => process.exit(0))

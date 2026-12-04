@@ -24,10 +24,14 @@ import { adminInquiryRouter } from './modules/contact/adminInquiryRoutes.js'
 import { adminPushRouter } from './modules/push/pushRoutes.js'
 import { walletRouter, adminWalletRouter } from './modules/wallet/walletRoutes.js'
 import { referralRouter, adminReferralRouter } from './modules/referral/referralRoutes.js'
+import { paymentRouter, razorpayWebhook } from './modules/payments/paymentRoutes.js'
 
 const app = express()
 
 app.use(cors({ origin: process.env.CORS_ORIGINS?.split(',') ?? '*', credentials: true }))
+// Razorpay's webhook is signed over the exact raw bytes, so it must be read before express.json() touches the body.
+app.post('/api/v1/payments/razorpay/webhook', express.raw({ type: '*/*', limit: '1mb' }), razorpayWebhook)
+
 app.use(express.json())
 
 app.get('/api/v1/health', (req, res) => {
@@ -58,6 +62,7 @@ app.use('/api/v1/admin/push', adminPushRouter)
 app.use('/api/v1/wallet', walletRouter)
 app.use('/api/v1/admin/wallet', adminWalletRouter)
 app.use('/api/v1/referral', referralRouter)
+app.use('/api/v1/payments', paymentRouter)
 app.use('/api/v1/admin/referrals', adminReferralRouter)
 app.use('/api/v1/admin/customers', customerRouter)
 app.use('/api/v1/admin/reports', reportRouter)

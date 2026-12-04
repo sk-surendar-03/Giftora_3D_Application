@@ -498,6 +498,12 @@ model Payment {
   order           Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
   provider        String
   providerRef     String?
+  // Razorpay: the id of the payment order we created, how it was paid, when, how much has been refunded, and why it failed.
+  gatewayOrderId  String?       @unique @db.VarChar(64)
+  method          String?       @db.VarChar(30)
+  paidAt          DateTime?
+  refundedCents   Int           @default(0)
+  failureReason   String?       @db.VarChar(255)
   amountCents     Int
   status          PaymentStatus @default(PENDING)
   createdAt       DateTime      @default(now())

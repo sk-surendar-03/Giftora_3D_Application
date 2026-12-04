@@ -1,6 +1,7 @@
 import { HttpError } from '../../utils/httpError.js'
 import { isNonEmptyString } from '../../utils/validation.js'
 import { createOrder, listOrders, getOrder } from './orderService.js'
+import { startPaymentForOrder } from '../payments/paymentService.js'
 
 export async function create(req, res) {
   const { addressId, idempotencyKey, customerNote } = req.body ?? {}
@@ -11,7 +12,9 @@ export async function create(req, res) {
   const note = typeof customerNote === 'string' ? customerNote.trim().slice(0, 1000) : null
 
   const order = await createOrder(req.user.id, { addressId, idempotencyKey, customerNote: note || null, useWallet: req.body?.useWallet === true })
-  res.status(201).json({ order })
+  // With online payment on, also return what the pay window needs (null when payment is confirmed by hand).
+  const payment = await startPaymentForOrder(order)
+  res.status(201).json({ order, payment })
 }
 
 export async function list(req, res) {

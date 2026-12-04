@@ -18,9 +18,10 @@ import { priceForLithophane } from '../lithophaneDesigner/lithophaneDesignOption
 import { resolveTrackingUrl } from './carrierTracking.js'
 import { planOrderWallet, recordOrderWallet, settleOrderOnStatusChange } from '../wallet/walletService.js'
 import { considerOrderForReferral, settleReferralOnStatusChange } from '../referral/referralService.js'
+import { onOrderCancelledOrRefunded } from '../payments/paymentService.js'
 
 const CART_INCLUDE = { items: { include: { product: true, customDesign: true, standDesign: true, nameplateDesign: true, qrStandDesign: true, lithophaneDesign: true }, orderBy: { createdAt: 'asc' } } }
-const ORDER_INCLUDE = { items: { include: { customDesign: true, standDesign: true, nameplateDesign: true, qrStandDesign: true, lithophaneDesign: true } } }
+const ORDER_INCLUDE = { items: { include: { customDesign: true, standDesign: true, nameplateDesign: true, qrStandDesign: true, lithophaneDesign: true } }, payment: { select: { status: true, provider: true, method: true, amountCents: true, refundedCents: true, paidAt: true, failureReason: true } } }
 
 /**
  * Shapes an order for the API: each custom-design line carries a `design`
@@ -353,7 +354,7 @@ export async function getOrder(userId, orderId) {
 // status-update responses include the full design record (admin view).
 const USER_SELECT = { select: { id: true, name: true, email: true } }
 const ADMIN_ORDER_LIST_INCLUDE = { items: true, user: USER_SELECT }
-const ADMIN_ORDER_INCLUDE = { items: { include: { customDesign: true, standDesign: true, nameplateDesign: true, qrStandDesign: true } }, user: USER_SELECT }
+const ADMIN_ORDER_INCLUDE = { items: { include: { customDesign: true, standDesign: true, nameplateDesign: true, qrStandDesign: true } }, user: USER_SELECT, payment: true }
 
 /**
  * Unlike `listOrders`/`getOrder` above (scoped to the calling customer),
@@ -494,6 +495,9 @@ export async function updateOrderStatus(orderId, input) {
     }
     return result
   })
+
+  // A cancelled or refunded order: money paid online goes back to the customer's bank (recorded on the payment, never throws).
+  if (data.status === 'CANCELLED' || data.status === 'REFUNDED') await onOrderCancelledOrRefunded(orderId)
 
   return serializeOrder(updated, { admin: true })
 }
