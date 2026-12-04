@@ -5,6 +5,7 @@ import OrderItemsList from '../components/orders/OrderItemsList.jsx'
 import OrderAddressSummary from '../components/orders/OrderAddressSummary.jsx'
 import Button from '../components/ui/Button'
 import OrderWalletRows, { OrderCreditsNote } from '../components/wallet/OrderWalletRows.jsx'
+import { OrderPaymentNote } from '../components/payments/PayNowBanner.jsx'
 
 function formatPrice(cents) {
   return `₹${(cents / 100).toFixed(2)}`
@@ -170,6 +171,7 @@ export default function OrderSuccess() {
             </div>
             <OrderWalletRows order={order} />
             <OrderCreditsNote order={order} />
+            <OrderPaymentNote order={order} />
           </div>
         </section>
 

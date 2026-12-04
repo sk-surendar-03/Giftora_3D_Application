@@ -215,19 +215,56 @@ test('an order fully paid by the wallet is marked Paid with no online payment', 
   }
 })
 
-test('if Razorpay cannot be reached, the order is cancelled and the customer is told', async () => {
+test('if Razorpay cannot be reached, the order is kept for "Pay now" and the payment can be started later', async () => {
   const bad = fakeClient()
-  bad.client.createOrder = async () => {
-    throw new Error('network down')
+  let down = true
+  const realCreate = bad.client.createOrder
+  bad.client.createOrder = async (a) => {
+    if (down) throw new Error('network down')
+    return realCreate(a)
   }
   const w = await setup({ client: bad })
   const quiet = console.error
   console.error = () => {}
   try {
-    await assert.rejects(startPaymentForOrder(newOrder(w)), (e) => e.status === 502 && /could not start your payment/i.test(e.message))
-    assert.deepEqual(w.cancelled, ['o1'])
+    const order = newOrder(w)
+    await assert.rejects(startPaymentForOrder(order), (e) => e.status === 502 && /order is saved/i.test(e.message))
+    assert.deepEqual(w.cancelled, []) // never cancelled: the customer keeps their order
+    assert.equal(w.orders.get('o1').status, 'PENDING')
+    assert.equal(w.payments.length, 1)
+    assert.equal(w.payments[0].gatewayOrderId, null)
+    assert.equal(w.payments[0].amountCents, 50000)
+    down = false
+    const info = await startPaymentForOrder(order) // "Pay now" a moment later
+    assert.equal(info.gatewayOrderId, 'order_rzp1')
+    assert.equal(w.payments.length, 1) // the same payment record, not a second one
+    assert.equal(w.payments[0].gatewayOrderId, 'order_rzp1')
+  } finally {
+    console.error = quiet
+    w.restore()
+  }
+})
+
+test('an order that never got a Razorpay payment is cancelled by the timeout without asking Razorpay', async () => {
+  const bad = fakeClient()
+  bad.client.createOrder = async () => {
+    throw new Error('network down')
+  }
+  let asked = 0
+  bad.client.fetchOrderPayments = async () => {
+    asked++
+    return { items: [] }
+  }
+  const w = await setup({ client: bad })
+  const quiet = console.error
+  console.error = () => {}
+  try {
+    const order = newOrder(w)
+    await assert.rejects(startPaymentForOrder(order), (e) => e.status === 502)
+    const result = await expireUnpaidOrders(new Date(w.payments[0].createdAt.getTime() + 31 * 60 * 1000))
+    assert.deepEqual(result, { checked: 1, cancelled: 1, confirmed: 0 })
     assert.equal(w.orders.get('o1').status, 'CANCELLED')
-    assert.equal(w.payments.length, 0)
+    assert.equal(asked, 0)
   } finally {
     console.error = quiet
     w.restore()

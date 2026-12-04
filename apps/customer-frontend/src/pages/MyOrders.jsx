@@ -2,6 +2,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../features/auth/useAuth.js'
 import { useOrders } from '../features/orders/useOrders.js'
 import OrderStatusBadge from '../components/orders/OrderStatusBadge.jsx'
+import { isAwaitingPayment } from '../components/payments/PayNowBanner.jsx'
 import Button from '../components/ui/Button'
 
 function formatPrice(cents) {
@@ -122,6 +123,11 @@ export default function MyOrders() {
                   <div className="flex flex-wrap items-center gap-3">
                     <p className="font-mono text-[15px] font-bold text-accent m-0">{order.orderNumber}</p>
                     <OrderStatusBadge status={order.status} />
+                    {isAwaitingPayment(order) && (
+                      <span className="inline-flex items-center rounded-full border border-accent/50 bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
+                        Payment pending · Pay now
+                      </span>
+                    )}
                     {order.trackingNumber && (
                       <span className="inline-flex items-center gap-1 rounded bg-soft px-2 py-0.5 text-xs font-mono font-medium text-ink border border-line">
                         <svg className="h-3 w-3 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

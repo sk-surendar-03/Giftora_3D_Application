@@ -13,8 +13,16 @@ export async function create(req, res) {
 
   const order = await createOrder(req.user.id, { addressId, idempotencyKey, customerNote: note || null, useWallet: req.body?.useWallet === true })
   // With online payment on, also return what the pay window needs (null when payment is confirmed by hand).
-  const payment = await startPaymentForOrder(order)
-  res.status(201).json({ order, payment })
+  // If the payment could not be opened (Razorpay unreachable) the order still exists: tell the website so it can show "Pay now".
+  let payment = null
+  let paymentError = null
+  try {
+    payment = await startPaymentForOrder(order)
+  } catch (err) {
+    if (!(err instanceof HttpError)) throw err
+    paymentError = err.message
+  }
+  res.status(201).json({ order, payment, paymentError })
 }
 
 export async function list(req, res) {

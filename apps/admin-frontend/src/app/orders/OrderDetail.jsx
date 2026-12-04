@@ -7,6 +7,7 @@ import { fetchOrder, updateOrderStatus, fetchOrderItemStlBlob, fetchOrderItemBas
 import { CARRIER_PRESETS, computeTrackingUrl } from '../../utils/carrierTracking.js'
 import PhotoLampPackage from './PhotoLampPackage.jsx'
 import { describeLampCreatorDesign } from './photoLampFiles.js'
+import PaymentInfo from '../../components/PaymentInfo.jsx'
 
 const STATUS_OPTIONS = ['PENDING', 'PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED']
 
@@ -790,6 +791,8 @@ export default function OrderDetail() {
               )}
             </div>
           </div>
+
+          <PaymentInfo payment={order.payment} />
 
           {/* Delivery Address */}
           <div className="rounded-card border border-line bg-surface p-6">

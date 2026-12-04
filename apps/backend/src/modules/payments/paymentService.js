@@ -7,7 +7,8 @@ import { createRazorpayClient, verifyPaymentSignature, verifyWebhookSignature } 
 //   PAYMENT_GATEWAY=manual (default)  nothing here runs: orders stay Pending and the admin confirms payment by hand.
 //   PAYMENT_GATEWAY=razorpay          needs RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET (webhooks also need RAZORPAY_WEBHOOK_SECRET).
 //
-// How it works: placing an order creates it as Pending (wallet money taken, as before) and a Razorpay payment for the rest.
+// How it works: placing an order creates it as Pending (wallet money taken, as before) and a Razorpay payment for the rest. If Razorpay
+// cannot be reached at that moment the order is still kept (Pending, with "Pay now" to retry) so the customer never loses it.
 // The order becomes Paid only after the payment is confirmed: by the signature the pay window returns, or by Razorpay's own
 // webhook. The amount always comes from the order on our server, never from the browser. An order that is not paid within
 // PAYMENT_EXPIRY_MINUTES (default 30) is cancelled, which returns any wallet money and removes the pending credits.
@@ -82,15 +83,16 @@ export async function startPaymentForOrder(order) {
   if (payment?.status === 'SUCCEEDED') return { gateway: 'razorpay', paid: true, orderId: order.id, orderNumber: order.orderNumber }
   if (payment && payment.provider === 'razorpay' && payment.gatewayOrderId && payment.status !== 'REFUNDED') return details(payment, order)
 
-  let created
+  // Record that this order is waiting for a payment BEFORE calling Razorpay, so a Razorpay problem never loses the order:
+  // it stays Pending, shows "Pay now", and is cancelled by the normal timeout if it is never paid.
+  payment ??= await prisma.payment.create({ data: { orderId: order.id, provider: 'razorpay', amountCents: due, status: 'PENDING' } })
   try {
-    created = await getClient().createOrder({ amountCents: due, receipt: order.orderNumber, notes: { orderId: order.id, orderNumber: order.orderNumber } })
+    const created = await getClient().createOrder({ amountCents: due, receipt: order.orderNumber, notes: { orderId: order.id, orderNumber: order.orderNumber } })
+    payment = await prisma.payment.update({ where: { id: payment.id }, data: { gatewayOrderId: created.id, amountCents: due } })
   } catch (err) {
     console.error('[payments] Razorpay order could not be created for', order.orderNumber, '-', err?.message || err)
-    await cancelOrder(order.id).catch((e) => console.error('[payments] could not cancel', order.orderNumber, '-', e?.message || e))
-    throw new HttpError(502, 'We could not start your payment. Please try again in a moment.')
+    throw new HttpError(502, 'Your order is saved, but we could not open the payment yet. Please tap Pay now in My Orders to try again.')
   }
-  payment = await prisma.payment.create({ data: { orderId: order.id, provider: 'razorpay', gatewayOrderId: created.id, amountCents: due, status: 'PENDING' } })
   return details(payment, order)
 }
 
@@ -241,6 +243,13 @@ export async function expireUnpaidOrders(now = new Date()) {
       const order = await prisma.order.findUnique({ where: { id: row.orderId } })
       if (!order || order.status !== 'PENDING') {
         await prisma.payment.updateMany({ where: { id: row.id, status: 'PENDING' }, data: { status: 'FAILED', failureReason: 'Order is no longer pending' } })
+        continue
+      }
+      if (!row.gatewayOrderId) {
+        // Razorpay never created a payment for this order (it was unreachable), so no money can have arrived.
+        await cancelOrder(order.id)
+        await prisma.payment.updateMany({ where: { id: row.id, status: 'PENDING' }, data: { status: 'FAILED', failureReason: 'Not paid in time' } })
+        result.cancelled++
         continue
       }
       // Ask Razorpay first: a payment may have gone through without us hearing about it.

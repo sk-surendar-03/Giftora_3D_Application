@@ -5,6 +5,8 @@ import { useAddresses } from '../features/addresses/useAddresses.js'
 import { useCheckoutReview } from '../features/checkout/useCheckoutReview.js'
 import { createOrder } from '../features/orders/ordersApi.js'
 import { useWallet } from '../features/wallet/useWallet.js'
+import { payForOrder } from '../features/payments/payForOrder.js'
+import { usePaymentGateway } from '../features/payments/usePaymentGateway.js'
 import { creditsForPurchase, maxWalletUseCents } from '../features/wallet/walletMath.js'
 import WalletCheckoutOption from '../components/wallet/WalletCheckoutOption.jsx'
 import CustomizationDetails from '../components/product/CustomizationDetails.jsx'
@@ -21,7 +23,7 @@ function formatPrice(cents) {
 }
 
 export default function Checkout() {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
   const navigate = useNavigate()
   const { addresses, isLoading: addressesLoading, loadError: addressesError } = useAddresses()
   const [selectedAddressId, setSelectedAddressId] = useState(null)
@@ -42,6 +44,7 @@ export default function Checkout() {
 
   // Wallet: the customer may pay part of the order from their wallet balance. These numbers are an estimate for the
   // screen; the server works out the real amounts when the order is placed.
+  const gateway = usePaymentGateway() // 'razorpay' when online payment is on
   const wallet = useWallet({ enabled: isAuthenticated })
   const [useWalletMoney, setUseWalletMoney] = useState(false)
   const walletSettings = wallet.data?.settings ?? null
@@ -103,9 +106,21 @@ export default function Checkout() {
   async function handlePlaceOrder() {
     setConfirmState({ submitting: true, error: null })
     try {
-      const order = await createOrder(selectedAddressId, idempotencyKey, customerNote, walletUseCents > 0)
+      const { order, payment, paymentError } = await createOrder(selectedAddressId, idempotencyKey, customerNote, walletUseCents > 0)
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('giftora:cart-updated', { detail: { id: null, items: [], subtotalCents: 0, totalCents: 0 } }))
+      }
+      if (paymentError) {
+        // The order is saved but the payment window could not be prepared: the order page offers "Pay now".
+        navigate(`/orders/${order.id}`, { replace: true, state: { paymentNotice: 'start-failed' } })
+        return
+      }
+      if (payment && !payment.paid) {
+        setConfirmState({ submitting: true, error: null, paying: true })
+        const result = await payForOrder({ orderId: order.id, payment, user })
+        if (result.status === 'paid') navigate(`/order-success/${order.id}`, { replace: true })
+        else navigate(`/orders/${order.id}`, { replace: true, state: { paymentNotice: result.status } })
+        return
       }
       navigate(`/order-success/${order.id}`, { replace: true })
     } catch (err) {
@@ -379,9 +394,15 @@ export default function Checkout() {
                     disabled={!review.data.canConfirm || confirmState.submitting}
                     onClick={handlePlaceOrder}
                   >
-                    {confirmState.submitting ? 'Placing order…' : 'Place Order'}
+                    {confirmState.paying ? 'Complete your payment…' : confirmState.submitting ? 'Placing order…' : gateway === 'razorpay' ? 'Place Order & Pay' : 'Place Order'}
                   </Button>
                 </div>
+
+                {gateway === 'razorpay' && (
+                  <p className="mt-3 text-center text-xs text-muted">
+                    You will pay securely with UPI, card or netbanking. An order that is not paid within about 30 minutes is cancelled automatically.
+                  </p>
+                )}
 
                 {!review.data.canConfirm && (
                   <p className="mt-3 text-center text-xs text-danger font-medium">Please resolve the issues above to proceed.</p>

@@ -8,6 +8,7 @@ import OrderStatusBadge from '../components/orders/OrderStatusBadge.jsx'
 import OrderStatusTimeline from '../components/orders/OrderStatusTimeline.jsx'
 import { resolveTrackingUrl } from '../utils/carrierTracking.js'
 import OrderWalletRows, { OrderCreditsNote } from '../components/wallet/OrderWalletRows.jsx'
+import PayNowBanner, { OrderPaymentNote } from '../components/payments/PayNowBanner.jsx'
 
 function formatPrice(cents) {
   return `₹${(cents / 100).toFixed(2)}`
@@ -22,6 +23,7 @@ export default function OrderDetails() {
   const location = useLocation()
   const { isAuthenticated, isLoading: authLoading } = useAuth()
   const [state, setState] = useState({ data: null, isLoading: true, error: null })
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     if (!isAuthenticated) return
@@ -40,7 +42,7 @@ export default function OrderDetails() {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [orderId, isAuthenticated])
+  }, [orderId, isAuthenticated, reloadKey])
 
   if (authLoading) {
     return (
@@ -102,6 +104,8 @@ export default function OrderDetails() {
           </div>
           <OrderStatusBadge status={order.status} />
         </div>
+
+        <PayNowBanner order={order} initialNotice={location.state?.paymentNotice} onPaid={() => setReloadKey((k) => k + 1)} />
 
         {/* Manufacturing & Dispatch Progress */}
         <section className="mb-8 rounded-card border border-line bg-surface p-6">
@@ -194,6 +198,7 @@ export default function OrderDetails() {
             </div>
             <OrderWalletRows order={order} />
             <OrderCreditsNote order={order} />
+            <OrderPaymentNote order={order} />
           </div>
         </section>
 
