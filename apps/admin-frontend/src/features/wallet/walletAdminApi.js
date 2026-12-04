@@ -20,3 +20,13 @@ export async function adjustCustomerWallet(userId, { credits, balanceCents, note
   const { data } = await api.post(`/admin/wallet/customers/${userId}/adjust`, { credits, balanceCents, note })
   return data.wallet
 }
+
+export async function fetchReferrals(status) {
+  const { data } = await api.get('/admin/referrals', { params: status ? { status } : {} })
+  return data.referrals
+}
+
+export async function voidReferral(id, reason) {
+  const { data } = await api.post(`/admin/referrals/${id}/void`, { reason })
+  return data.referral
+}

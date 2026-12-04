@@ -65,6 +65,9 @@ model User {
   isActive        Boolean   @default(true)
   isEmailVerified Boolean   @default(true)
   emailVerifiedAt DateTime?
+  // Referral: this customer's own code to share (made the first time they open the Referral page) and who referred them.
+  referralCode     String?   @unique @db.VarChar(12)
+  referredByUserId String?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -79,6 +82,7 @@ model User {
   wishlistItems WishlistItem[]
   wallet        Wallet?
 
+  @@index([referredByUserId])
   @@map("users")
 }
 
@@ -537,6 +541,8 @@ model RegistrationOtp {
   name            String
   phone           String
   passwordHash    String
+  // The referral code the person arrived with (optional); applied when the account is created.
+  referralCode    String?  @db.VarChar(12)
   otpHash         String
   failedAttempts  Int      @default(0)
   resendCount     Int      @default(0)
@@ -602,4 +608,25 @@ model WalletTransaction {
   @@index([userId])
   @@index([orderId])
   @@map("wallet_transactions")
+}
+
+// One row per referred friend. JOINED (signed up) → ORDERED (placed a qualifying first order) → REWARDED (that order was
+// delivered, both sides got credits). VOID when cancelled, returned, or voided by an admin.
+model Referral {
+  id              String    @id @default(cuid())
+  referrerId      String
+  referredId      String    @unique
+  code            String    @db.VarChar(12)
+  status          String    @default("JOINED") @db.VarChar(12)
+  orderId         String?
+  referrerCredits Int       @default(0)
+  friendCredits   Int       @default(0)
+  voidReason      String?   @db.VarChar(255)
+  rewardedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([referrerId])
+  @@index([status])
+  @@map("referrals")
 }

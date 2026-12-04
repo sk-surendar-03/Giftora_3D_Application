@@ -3,7 +3,7 @@
 // UPI / cards / netbanking, the Contact page and its 24-business-hour reply time). Change the text here and redeploy.
 
 export const BUSINESS_NAME = 'JAS 3D PRINTING'
-export const POLICIES_UPDATED = '2 December 2026'
+export const POLICIES_UPDATED = '4 December 2026'
 
 export const POLICIES = {
   'shipping-delivery': {
@@ -127,6 +127,7 @@ export const POLICIES = {
           'Order details: your delivery addresses, the items you order, and the details of payment (such as whether it was paid). We do not store your full card number, CVV or UPI PIN.',
           'Your designs: the text, colours and settings you choose in our 3D studios, and the photos you upload for lithophane lamps.',
           'Messages: what you write in the Contact form, with your name, email and phone number.',
+          'Referrals: your personal referral code, the referral code you used when you signed up, and which friends you referred.',
         ],
       },
       {
@@ -141,6 +142,7 @@ export const POLICIES = {
         heading: 'Who we share it with',
         body: [
           'We share only what is needed with the companies that help us serve you: courier partners (your name, address and phone number, to deliver), payment providers (to take and confirm payment), and the email service that sends our verification and order messages.',
+          'If you refer a friend, they never see your details, and you only see their first name and the first letter of their last name. We do not share your phone number, email or address with other customers.',
           'We may also share information when the law requires it, or to protect our rights or prevent fraud.',
         ],
       },
@@ -223,6 +225,15 @@ export const POLICIES = {
         body: [
           'Do not upload or order anything that is illegal, hateful, abusive, obscene or threatening, that shows or targets a person without their permission, or that you have no right to use, such as another person’s photo, logo, brand or artwork.',
           'You confirm that you own, or have permission to use, every photo and design you submit. We may refuse or cancel an order that breaks these rules, and we may report illegal content.',
+        ],
+      },
+      {
+        heading: 'Reward credits, wallet and referrals',
+        body: [
+          'You earn reward credits on orders, as shown on the Wallet page. Credits are for use on this website only, have no cash value, and cannot be withdrawn or transferred. Credits from an order become available after it is delivered. If an order is cancelled or returned, its credits are removed, and any wallet money you used on it is returned to your wallet.',
+          'Wallet money, made by converting credits, can pay for part of an order, up to the limit shown at checkout.',
+          'If you refer a friend, you and your friend each earn the credits shown on the Refer & Earn page once your friend\u2019s first order, of at least the minimum value shown there, has been delivered. Only new customers qualify, and referring yourself, or someone with your phone number or delivery address, does not earn rewards.',
+          'We may change the reward amounts and rules at any time for future orders, and may cancel credits earned through misuse, fake accounts or returned orders.',
         ],
       },
       {

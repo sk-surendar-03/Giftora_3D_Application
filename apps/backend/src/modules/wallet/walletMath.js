@@ -12,6 +12,12 @@ export const DEFAULT_WALLET_SETTINGS = Object.freeze({
   creditsPerRupee: 10,
   minConvertCredits: 500,
   maxWalletPercent: 50,
+  // Referral rewards (credits). A monthly cap of 0 means no limit.
+  referralEnabled: true,
+  referralReferrerCredits: 100,
+  referralFriendCredits: 100,
+  referralMinOrderRupees: 500,
+  referralMonthlyCap: 10,
 })
 
 const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max
@@ -26,6 +32,11 @@ export function normalizeWalletSettings(value) {
     creditsPerRupee: isInt(v.creditsPerRupee, 1, 10000) ? v.creditsPerRupee : d.creditsPerRupee,
     minConvertCredits: isInt(v.minConvertCredits, 1, 10_000_000) ? v.minConvertCredits : d.minConvertCredits,
     maxWalletPercent: isInt(v.maxWalletPercent, 0, 100) ? v.maxWalletPercent : d.maxWalletPercent,
+    referralEnabled: typeof v.referralEnabled === 'boolean' ? v.referralEnabled : d.referralEnabled,
+    referralReferrerCredits: isInt(v.referralReferrerCredits, 0, 100000) ? v.referralReferrerCredits : d.referralReferrerCredits,
+    referralFriendCredits: isInt(v.referralFriendCredits, 0, 100000) ? v.referralFriendCredits : d.referralFriendCredits,
+    referralMinOrderRupees: isInt(v.referralMinOrderRupees, 0, 1_000_000) ? v.referralMinOrderRupees : d.referralMinOrderRupees,
+    referralMonthlyCap: isInt(v.referralMonthlyCap, 0, 1000) ? v.referralMonthlyCap : d.referralMonthlyCap,
   }
 }
 
@@ -38,6 +49,11 @@ export function validateWalletSettingsInput(input) {
   if (v.creditsPerRupee !== undefined && !isInt(v.creditsPerRupee, 1, 10000)) problems.push('Credits per ₹1 must be a whole number from 1 to 10000.')
   if (v.minConvertCredits !== undefined && !isInt(v.minConvertCredits, 1, 10_000_000)) problems.push('Minimum credits to convert must be a whole number of at least 1.')
   if (v.maxWalletPercent !== undefined && !isInt(v.maxWalletPercent, 0, 100)) problems.push('Maximum wallet share must be a whole number from 0 to 100.')
+  if (v.referralEnabled !== undefined && typeof v.referralEnabled !== 'boolean') problems.push('referralEnabled must be true or false.')
+  if (v.referralReferrerCredits !== undefined && !isInt(v.referralReferrerCredits, 0, 100000)) problems.push('Referrer credits must be a whole number from 0 to 100000.')
+  if (v.referralFriendCredits !== undefined && !isInt(v.referralFriendCredits, 0, 100000)) problems.push('Friend credits must be a whole number from 0 to 100000.')
+  if (v.referralMinOrderRupees !== undefined && !isInt(v.referralMinOrderRupees, 0, 1_000_000)) problems.push('Minimum first order must be a whole number of rupees.')
+  if (v.referralMonthlyCap !== undefined && !isInt(v.referralMonthlyCap, 0, 1000)) problems.push('Monthly cap must be a whole number from 0 to 1000 (0 means no limit).')
   return problems
 }
 

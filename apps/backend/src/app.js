@@ -23,6 +23,7 @@ import { contactRouter } from './modules/contact/contactRoutes.js'
 import { adminInquiryRouter } from './modules/contact/adminInquiryRoutes.js'
 import { adminPushRouter } from './modules/push/pushRoutes.js'
 import { walletRouter, adminWalletRouter } from './modules/wallet/walletRoutes.js'
+import { referralRouter, adminReferralRouter } from './modules/referral/referralRoutes.js'
 
 const app = express()
 
@@ -56,6 +57,8 @@ app.use('/api/v1/admin/orders', adminOrderRouter)
 app.use('/api/v1/admin/push', adminPushRouter)
 app.use('/api/v1/wallet', walletRouter)
 app.use('/api/v1/admin/wallet', adminWalletRouter)
+app.use('/api/v1/referral', referralRouter)
+app.use('/api/v1/admin/referrals', adminReferralRouter)
 app.use('/api/v1/admin/customers', customerRouter)
 app.use('/api/v1/admin/reports', reportRouter)
 app.use('/api/v1/admin/inquiries', adminInquiryRouter)

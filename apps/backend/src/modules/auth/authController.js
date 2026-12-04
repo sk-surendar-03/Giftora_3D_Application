@@ -8,8 +8,8 @@ import {
 } from './registrationOtpService.js'
 
 export async function registerRequest(req, res) {
-  const { name, email, password, phone } = req.body ?? {}
-  const result = await initiateRegistration({ name, email, phone, password })
+  const { name, email, password, phone, referralCode } = req.body ?? {}
+  const result = await initiateRegistration({ name, email, phone, password, referralCode })
   res.status(200).json(result)
 }
 

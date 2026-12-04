@@ -7,6 +7,7 @@ import { getOtpSecret } from '../../config/otpSecret.js'
 import { sendRegistrationOtpEmail } from '../email/emailService.js'
 import { signAccessToken } from './jwt.js'
 import { toPublicUser } from './authService.js'
+import { linkReferral, normalizeReferralCode } from '../referral/referralService.js'
 
 const OTP_EXPIRY_MS = 5 * 60 * 1000 // 5 minutes
 const RESEND_COOLDOWN_MS = 60 * 1000 // 60 seconds
@@ -39,7 +40,7 @@ export function generateNumericOtp() {
  * stages pending record in registration_otps, and sends OTP via Gmail SMTP.
  * Does NOT create a customer account in the main users table.
  */
-export async function initiateRegistration({ name, email, phone, password }) {
+export async function initiateRegistration({ name, email, phone, password, referralCode }) {
   // Input validation
   if (!isNonEmptyString(name, 100)) throw new HttpError(400, 'Name is required.')
   if (!isValidEmail(email)) throw new HttpError(400, 'A valid email is required.')
@@ -51,6 +52,7 @@ export async function initiateRegistration({ name, email, phone, password }) {
   const cleanEmail = email.toLowerCase().trim()
   const cleanName = name.trim()
   const cleanPhone = phone.trim()
+  const cleanReferralCode = normalizeReferralCode(referralCode)
 
   // Ensure customer account does not already exist
   const existingUser = await prisma.user.findUnique({ where: { email: cleanEmail } })
@@ -76,6 +78,7 @@ export async function initiateRegistration({ name, email, phone, password }) {
       name: cleanName,
       phone: cleanPhone,
       passwordHash,
+      referralCode: cleanReferralCode,
       otpHash,
       failedAttempts: 0,
       resendCount: 0,
@@ -89,6 +92,7 @@ export async function initiateRegistration({ name, email, phone, password }) {
       name: cleanName,
       phone: cleanPhone,
       passwordHash,
+      referralCode: cleanReferralCode,
       otpHash,
       failedAttempts: 0,
       resendCount: 0,
@@ -383,6 +387,15 @@ export async function verifyRegistrationOtp({ email, otp }) {
         emailVerifiedAt: now,
       },
     })
+
+    // Remember who referred this person (best effort: it must never stop an account from being created)
+    if (currentRecord.referralCode) {
+      try {
+        await linkReferral(tx, user, currentRecord.referralCode)
+      } catch (err) {
+        console.error('[referral] could not link a referral at sign-up -', err?.message || err)
+      }
+    }
 
     // Consume the OTP permanently by deleting the staging record
     await tx.registrationOtp.delete({ where: { id: currentRecord.id } })

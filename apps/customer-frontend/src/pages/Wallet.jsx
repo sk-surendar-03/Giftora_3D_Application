@@ -108,6 +108,10 @@ export default function Wallet() {
           </p>
         </div>
 
+        <p className="mb-6 text-[14px] text-muted">
+          Want more credits? <Link to="/referral" className="font-semibold text-accent hover:underline">Refer a friend</Link> and you both earn.
+        </p>
+
         {!settings.enabled && (
           <div className="mb-6 rounded-card border border-line bg-alt/60 p-4 text-[13.5px] text-muted">
             Earning and converting credits is paused right now. Your balance is safe and is shown below.

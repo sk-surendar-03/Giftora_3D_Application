@@ -142,6 +142,11 @@ function ProfileDropdown({ user, updateUser, onLogout }) {
                   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 0V6a2 2 0 0 1 2-2h11"/><circle cx="16.5" cy="13.5" r="1.2"/></svg>
                   My Wallet
                 </Link>
+                <Link to="/referral" onClick={() => setOpen(false)}
+                  className="flex items-center gap-2 py-1.5 text-sm text-ink hover:text-accent">
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M20 12v8H4v-8M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7ZM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7Z"/></svg>
+                  Refer &amp; Earn
+                </Link>
                 <Link to="/addresses" onClick={() => setOpen(false)}
                   className="flex items-center gap-2 py-1.5 text-sm text-ink hover:text-accent">
                   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
@@ -435,6 +440,15 @@ export default function Header() {
                     className="block py-2 text-sm text-ink font-medium hover:text-accent"
                   >
                     My Wallet
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/referral"
+                    onClick={() => setMenuOpen(false)}
+                    className="block py-2 text-sm text-ink font-medium hover:text-accent"
+                  >
+                    Refer &amp; Earn
                   </Link>
                 </li>
                 <li>

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { FEATURES } from '../config/features'
 import ScrollToTop from '../components/common/ScrollToTop.jsx'
+import ReferralCapture from '../components/common/ReferralCapture.jsx'
 import MainLayout from '../layouts/MainLayout'
 import Home from '../pages/Home'
 import Products from '../pages/Products'
@@ -20,6 +21,7 @@ import Login from '../pages/Login'
 import Register from '../pages/Register'
 import MyOrders from '../pages/MyOrders'
 import Wallet from '../pages/Wallet'
+import Referral from '../pages/Referral'
 import OrderDetails from '../pages/OrderDetails'
 import Wishlist from '../pages/Wishlist'
 import Contact from '../pages/Contact'
@@ -43,6 +45,7 @@ export default function AppRoutes() {
   return (
     <>
       <ScrollToTop />
+      <ReferralCapture />
       <Routes>
         <Route element={<MainLayout />}>
           <Route path="/" element={<Home />} />
@@ -71,6 +74,7 @@ export default function AppRoutes() {
           <Route path="/register" element={<Register />} />
           <Route path="/my-orders" element={<MyOrders />} />
           <Route path="/wallet" element={<Wallet />} />
+          <Route path="/referral" element={<Referral />} />
           <Route path="/orders/:orderId" element={<OrderDetails />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/shipping-delivery" element={<PolicyPage slug="shipping-delivery" />} />

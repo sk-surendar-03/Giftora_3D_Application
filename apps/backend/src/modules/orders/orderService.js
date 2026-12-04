@@ -17,6 +17,7 @@ import { priceForQrStand } from '../qrStandDesigner/qrStandDesignOptions.js'
 import { priceForLithophane } from '../lithophaneDesigner/lithophaneDesignOptions.js'
 import { resolveTrackingUrl } from './carrierTracking.js'
 import { planOrderWallet, recordOrderWallet, settleOrderOnStatusChange } from '../wallet/walletService.js'
+import { considerOrderForReferral, settleReferralOnStatusChange } from '../referral/referralService.js'
 
 const CART_INCLUDE = { items: { include: { product: true, customDesign: true, standDesign: true, nameplateDesign: true, qrStandDesign: true, lithophaneDesign: true }, orderBy: { createdAt: 'asc' } } }
 const ORDER_INCLUDE = { items: { include: { customDesign: true, standDesign: true, nameplateDesign: true, qrStandDesign: true, lithophaneDesign: true } } }
@@ -301,6 +302,13 @@ async function createOrderCore(userId, { addressId, idempotencyKey, customerNote
         // Take the wallet money and lock the credits in the same transaction (a failure undoes the whole order).
         await recordOrderWallet(tx, order)
 
+        // A referred friend's first order may qualify for the referral reward (never blocks the order).
+        try {
+          await considerOrderForReferral(tx, order)
+        } catch (err) {
+          console.error('[referral] could not check a new order -', err?.message || err)
+        }
+
         // Clear the cart only now that the order has actually been created
         // (same transaction ΓÇö both commit together or neither does).
         await tx.cartItem.deleteMany({ where: { cartId: cart.id } })
@@ -480,7 +488,10 @@ export async function updateOrderStatus(orderId, input) {
       data,
       include: ADMIN_ORDER_INCLUDE,
     })
-    if (data.status) await settleOrderOnStatusChange(tx, order, data.status)
+    if (data.status) {
+      await settleOrderOnStatusChange(tx, order, data.status)
+      await settleReferralOnStatusChange(tx, order, data.status)
+    }
     return result
   })
 

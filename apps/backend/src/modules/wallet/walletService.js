@@ -28,6 +28,11 @@ export async function updateWalletSettings(input, db = prisma) {
   return next
 }
 
+// Runs `fn` in a transaction. When `db` is already a transaction client (the self-test script), it just uses it.
+function inTx(db, fn) {
+  return typeof db.$transaction === 'function' ? db.$transaction(fn) : fn(db)
+}
+
 export async function ensureWallet(tx, userId) {
   const found = await tx.wallet.findUnique({ where: { userId } })
   if (found) return found
@@ -142,6 +147,28 @@ export async function settleOrderOnStatusChange(tx, order, nextStatus) {
   }
 }
 
+// ───────────────────────── bonus credits (referrals) ─────────────────────────
+
+/** Gives credits that are usable at once (any credits owed back from an earlier return are paid off first). */
+export async function grantAvailableCredits(tx, userId, { credits, type, note = null, orderId = null }) {
+  if (!(credits > 0)) return
+  const wallet = await ensureWallet(tx, userId)
+  const payDebt = Math.min(wallet.creditsDebt, credits)
+  const available = credits - payDebt
+  await tx.wallet.update({ where: { id: wallet.id }, data: { creditsAvailable: { increment: available }, creditsDebt: { decrement: payDebt } } })
+  await log(tx, wallet, { type, orderId, available, debt: -payDebt, note })
+}
+
+/** Takes credits back. What has already been used cannot go below zero: the rest is owed against the next credits earned. */
+export async function reverseAvailableCredits(tx, userId, { credits, type, note = null, orderId = null }) {
+  if (!(credits > 0)) return
+  const wallet = await ensureWallet(tx, userId)
+  const take = Math.min(credits, wallet.creditsAvailable)
+  const owed = credits - take
+  await tx.wallet.update({ where: { id: wallet.id }, data: { creditsAvailable: { decrement: take }, creditsDebt: { increment: owed } } })
+  await log(tx, wallet, { type, orderId, available: -take, debt: owed, note })
+}
+
 // ───────────────────────── customer ─────────────────────────
 
 export async function getWalletSummary(userId, { take = 50 } = {}) {
@@ -162,8 +189,8 @@ export async function getWalletSummary(userId, { take = 50 } = {}) {
 }
 
 /** Turns available credits into wallet money. */
-export async function convertCredits(userId, credits) {
-  return prisma.$transaction(async (tx) => {
+export async function convertCredits(userId, credits, db = prisma) {
+  return inTx(db, async (tx) => {
     const settings = await getWalletSettings(tx)
     const wallet = await ensureWallet(tx, userId)
     const check = checkConversion(credits, wallet.creditsAvailable, settings)
@@ -188,14 +215,14 @@ export async function getWalletForAdmin(userId) {
 }
 
 /** A manual change by an admin. A written reason is required and the history keeps who did it. */
-export async function adjustWallet(adminId, userId, { credits = 0, balanceCents = 0, note }) {
+export async function adjustWallet(adminId, userId, { credits = 0, balanceCents = 0, note }, db = prisma) {
   const reason = typeof note === 'string' ? note.trim() : ''
   if (reason.length < 3) throw new HttpError(400, 'Please write a reason for this change.')
   if (!Number.isInteger(credits) || !Number.isInteger(balanceCents)) throw new HttpError(400, 'Credits and amount must be whole numbers.')
   if (credits === 0 && balanceCents === 0) throw new HttpError(400, 'Enter credits or an amount to add or remove.')
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } })
+  const user = await db.user.findUnique({ where: { id: userId }, select: { id: true } })
   if (!user) throw new HttpError(404, 'Customer not found.')
-  return prisma.$transaction(async (tx) => {
+  return inTx(db, async (tx) => {
     const wallet = await ensureWallet(tx, userId)
     const moved = await tx.wallet.updateMany({
       where: {

@@ -15,8 +15,8 @@ export function AuthProvider({ children }) {
         saveSession(data.token, data.user)
         setUser(data.user)
       },
-      async registerRequest(name, email, password, phone) {
-        const { data } = await api.post('/auth/register-request', { name, email, password, phone })
+      async registerRequest(name, email, password, phone, referralCode) {
+        const { data } = await api.post('/auth/register-request', { name, email, password, phone, ...(referralCode ? { referralCode } : {}) })
         return data
       },
       async registerVerify(email, otp) {

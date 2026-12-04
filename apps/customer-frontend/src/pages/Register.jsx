@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
+import ReferralCodeField from '../components/referral/ReferralCodeField.jsx'
+import { clearRememberedReferralCode, getRememberedReferralCode, normalizeCode } from '../features/referral/referralStorage.js'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../features/auth/useAuth.js'
 import Button from '../components/ui/Button'
@@ -17,6 +19,7 @@ export default function Register() {
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
+  const [referralCode, setReferralCode] = useState(() => getRememberedReferralCode())
 
   // OTP state
   const [otp, setOtp] = useState('')
@@ -71,7 +74,7 @@ export default function Register() {
 
     setSubmitting(true)
     try {
-      await registerRequest(name.trim(), email.trim(), password, phone.trim())
+      await registerRequest(name.trim(), email.trim(), password, phone.trim(), normalizeCode(referralCode) || undefined)
       setStep('otp')
       setOtp('')
       setExpiresIn(300)
@@ -103,6 +106,7 @@ export default function Register() {
     setSubmitting(true)
     try {
       await registerVerify(email.trim(), otp.trim())
+      clearRememberedReferralCode()
       navigate('/', { replace: true })
     } catch (err) {
       const msg = err.response?.data?.error ?? 'Invalid verification code. Please try again.'
@@ -228,6 +232,8 @@ export default function Register() {
               />
               <span className="mt-1 block text-[11.5px] text-muted">Minimum 8 characters.</span>
             </div>
+
+            <ReferralCodeField value={referralCode} onChange={setReferralCode} />
 
             {error && (
               <p className="rounded-control bg-[#fbe6e2] p-3 text-[13px] text-danger font-medium">{error}</p>
