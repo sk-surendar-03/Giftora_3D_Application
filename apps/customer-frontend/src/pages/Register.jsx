@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import ReferralCodeField from '../components/referral/ReferralCodeField.jsx'
 import { clearRememberedReferralCode, getRememberedReferralCode, normalizeCode } from '../features/referral/referralStorage.js'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { useAuth } from '../features/auth/useAuth.js'
 import Button from '../components/ui/Button'
 
@@ -10,6 +10,7 @@ const PHONE_RE = /^[0-9]{10}$/
 export default function Register() {
   const { registerRequest, registerVerify, registerResend } = useAuth()
   const navigate = useNavigate()
+  const fromReferral = Boolean(useLocation().state?.fromReferral)
 
   // Step state: 'form' | 'otp'
   const [step, setStep] = useState('form')
@@ -165,6 +166,13 @@ export default function Register() {
               : 'Enter the 6-digit verification code sent to your email address.'}
           </p>
         </div>
+
+        {fromReferral && step === 'form' && (
+          <div className="mb-5 flex items-center justify-between gap-3 rounded-control border border-accent/30 bg-accent/10 px-3.5 py-2.5 text-[13px]">
+            <span className="text-ink">A friend invited you. Sign up to get your welcome reward.</span>
+            <Link to="/" className="shrink-0 font-semibold text-accent hover:underline">Skip for now</Link>
+          </div>
+        )}
 
         {/* STEP 1: Registration Form */}
         {step === 'form' && (
