@@ -117,17 +117,43 @@ export default function DraftsMenu() {
   )
 }
 
+/**
+ * Phone menu: one "My Drafts" row that opens the list only when tapped, so a long list of drafts never pushes the other
+ * menu links down.
+ */
 export function DraftsDrawerSection({ onNavigate }) {
   const drafts = useSavedDrafts()
+  const [open, setOpen] = useState(false)
   if (drafts.length === 0) return null
   return (
     <li>
-      <p className="py-1 text-[11px] font-bold uppercase tracking-wider text-muted">My drafts ({drafts.length})</p>
-      <ul>
-        {drafts.map((d) => (
-          <DraftRow key={d.productType} d={d} onNavigate={onNavigate} />
-        ))}
-      </ul>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full cursor-pointer items-center justify-between border-0 bg-transparent p-0 py-2 text-left text-sm font-medium text-ink hover:text-accent"
+      >
+        <span>My Drafts ({drafts.length})</span>
+        <svg
+          className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      {open && (
+        <ul className="pb-1">
+          {drafts.map((d) => (
+            <DraftRow key={d.productType} d={d} onNavigate={onNavigate} />
+          ))}
+        </ul>
+      )}
     </li>
   )
 }
