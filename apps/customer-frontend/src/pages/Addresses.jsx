@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAddresses } from '../features/addresses/useAddresses.js'
 import Button from '../components/ui/Button'
+import BrandLoader from '../components/common/BrandLoader.jsx'
 
 const PHONE_RE = /^[0-9]{10}$/
 const POSTAL_RE = /^[0-9]{6}$/
@@ -279,9 +280,7 @@ export default function Addresses() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-3xl px-[18px] py-24 text-center text-sm text-muted">
-        Loading your addresses…
-      </div>
+      <BrandLoader title="Loading your addresses…" />
     )
   }
 

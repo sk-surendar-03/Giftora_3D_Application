@@ -34,6 +34,7 @@ import { useDesignOptions } from '../features/customDesign/useDesignOptions.js'
 import { clearDraft, loadDraft, restoreChoices } from '../features/customDesign/designDraft.js'
 import { useDraftPersistence } from '../features/customizerDraft/useDraftPersistence.js'
 import DraftControlsBar from '../components/customiser/DraftControlsBar.jsx'
+import BrandLoader from '../components/common/BrandLoader.jsx'
 
 const EXAMPLE_NAMES = ['Jasvel', 'Alex', 'Priya', 'Arjun', 'Meera', 'Ravi', 'Ananya', 'Kiran', 'Divya', 'Rahul', 'Nisha', 'Vikram', 'Pooja']
 const DEFAULT_EXAMPLE_TEXT = EXAMPLE_NAMES[Math.floor(Math.random() * EXAMPLE_NAMES.length)]
@@ -60,7 +61,7 @@ export default function Customiser() {
   const { data: options, isLoading, error, retry } = useDesignOptions()
 
   if (isLoading) {
-    return <div className="mx-auto max-w-6xl px-4 py-24 text-center text-sm text-muted">Loading customizer…</div>
+    return <BrandLoader title="Loading the customizer…" />
   }
 
   if (error || !options) {

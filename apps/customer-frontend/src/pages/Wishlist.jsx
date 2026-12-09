@@ -4,6 +4,7 @@ import { useWishlist } from '../features/wishlist/WishlistContext.jsx'
 import useProducts from '../features/products/useProducts.js'
 import ProductCard from '../components/product/ProductCard.jsx'
 import Button from '../components/ui/Button.jsx'
+import BrandLoader from '../components/common/BrandLoader.jsx'
 
 export default function Wishlist() {
   const { wishlistProductIds, isLoading: wishlistLoading, error: wishlistError } = useWishlist()
@@ -57,10 +58,7 @@ export default function Wishlist() {
 
         {/* Loading State */}
         {isLoading && (
-          <div className="py-24 text-center">
-            <div className="inline-block h-8 w-8 animate-spin rounded-full border-2 border-accent border-t-transparent mb-4" />
-            <p className="text-[15px] text-muted">Loading your saved items…</p>
-          </div>
+          <BrandLoader title="Loading your saved items…" />
         )}
 
         {/* Error State */}

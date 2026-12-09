@@ -27,13 +27,14 @@ import Wishlist from '../pages/Wishlist'
 import Contact from '../pages/Contact'
 import PolicyPage from '../pages/policies/PolicyPage'
 import NotFound from '../pages/NotFound'
+import BrandLoader from '../components/common/BrandLoader.jsx'
 
 const LithophaneLampCreator = lazy(() => import('../pages/LithophaneLampCreator'))
 
 // The Photo Lamp pages now open the new Lithophane Lamp Creator. The old Photo Lamp studio stays in the
 // code (and its backend) for existing orders and as a fallback if the lamp feature flag is turned off.
 const lampCreatorPage = (
-  <Suspense fallback={<div className="px-4 py-24 text-center text-sm text-muted">Loading…</div>}>
+  <Suspense fallback={<BrandLoader title="Loading…" />}>
     <LithophaneLampCreator />
   </Suspense>
 )

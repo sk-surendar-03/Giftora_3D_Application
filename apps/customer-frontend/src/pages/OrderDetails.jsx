@@ -9,6 +9,7 @@ import OrderStatusTimeline from '../components/orders/OrderStatusTimeline.jsx'
 import { resolveTrackingUrl } from '../utils/carrierTracking.js'
 import OrderWalletRows, { OrderCreditsNote } from '../components/wallet/OrderWalletRows.jsx'
 import PayNowBanner, { OrderPaymentNote } from '../components/payments/PayNowBanner.jsx'
+import BrandLoader from '../components/common/BrandLoader.jsx'
 
 function formatPrice(cents) {
   return `₹${(cents / 100).toFixed(2)}`
@@ -46,9 +47,7 @@ export default function OrderDetails() {
 
   if (authLoading) {
     return (
-      <div className="bg-bg text-ink min-h-[70vh] flex items-center justify-center text-[15px] text-muted">
-        Checking authentication…
-      </div>
+      <BrandLoader title="Checking your account…" />
     )
   }
 
@@ -58,9 +57,7 @@ export default function OrderDetails() {
 
   if (state.isLoading) {
     return (
-      <div className="bg-bg text-ink min-h-[70vh] flex items-center justify-center text-[15px] text-muted">
-        Loading order details…
-      </div>
+      <BrandLoader title="Loading order details…" />
     )
   }
 

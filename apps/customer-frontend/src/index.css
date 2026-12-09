@@ -201,3 +201,18 @@ h4,
   border-color: #D9AE4E;
   box-shadow: 0 0 0 3px color-mix(in srgb, #D9AE4E 22%, transparent), 0 0 14px rgba(217,174,78,0.15);
 }
+
+/* ── Brand loader (logo with a turning gold ring) ───────────── */
+@keyframes brand-slide {
+  0%   { transform: translateX(-120%); }
+  100% { transform: translateX(320%); }
+}
+@keyframes brand-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(217,174,78,0)); }
+  50%      { filter: drop-shadow(0 0 10px rgba(217,174,78,0.45)); }
+}
+.brand-bar-slide { animation: brand-slide 1.4s ease-in-out infinite; }
+.brand-glow { animation: brand-glow 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .brand-bar-slide, .brand-glow { animation: none; }
+}

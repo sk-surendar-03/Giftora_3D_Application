@@ -6,6 +6,7 @@ import OrderAddressSummary from '../components/orders/OrderAddressSummary.jsx'
 import Button from '../components/ui/Button'
 import OrderWalletRows, { OrderCreditsNote } from '../components/wallet/OrderWalletRows.jsx'
 import { OrderPaymentNote } from '../components/payments/PayNowBanner.jsx'
+import BrandLoader from '../components/common/BrandLoader.jsx'
 
 function formatPrice(cents) {
   return `₹${(cents / 100).toFixed(2)}`
@@ -66,10 +67,7 @@ export default function OrderSuccess() {
 
   if (state.isLoading) {
     return (
-      <div className="bg-bg text-ink min-h-[70vh] flex flex-col items-center justify-center gap-3 text-sm text-muted">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-accent" />
-        <span>Confirming your order details…</span>
-      </div>
+      <BrandLoader title="Confirming your order details…" />
     )
   }
 

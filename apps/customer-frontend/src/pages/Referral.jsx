@@ -4,6 +4,7 @@ import { useAuth } from '../features/auth/useAuth.js'
 import { useReferral } from '../features/referral/useReferral.js'
 import { buildReferralLink, buildShareMessage, whatsappShareUrl } from '../features/referral/shareLink.js'
 import Button from '../components/ui/Button'
+import BrandLoader from '../components/common/BrandLoader.jsx'
 
 const STATUS = {
   JOINED: { label: 'Signed up', note: 'Waiting for their first order', tone: 'text-muted' },
@@ -31,9 +32,9 @@ export default function Referral() {
   const referral = useReferral({ enabled: isAuthenticated })
   const [copied, setCopied] = useState(null)
 
-  if (authLoading) return <div className="bg-bg text-ink min-h-[70vh] flex items-center justify-center text-sm text-muted">Checking account access…</div>
+  if (authLoading) return <BrandLoader title="Checking your account…" />
   if (!isAuthenticated) return <Navigate to="/login" state={{ from: '/referral' }} replace />
-  if (referral.isLoading) return <div className="bg-bg text-ink min-h-[70vh] flex items-center justify-center text-sm text-muted">Loading…</div>
+  if (referral.isLoading) return <BrandLoader title="Loading your referral page…" />
   if (referral.error || !referral.data) {
     return (
       <div className="bg-bg text-ink min-h-[70vh] flex items-center justify-center px-4 text-center text-sm text-danger">

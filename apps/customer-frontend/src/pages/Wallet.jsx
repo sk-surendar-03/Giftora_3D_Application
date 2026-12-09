@@ -5,6 +5,7 @@ import { useWallet } from '../features/wallet/useWallet.js'
 import { convertCredits } from '../features/wallet/walletApi.js'
 import { convertibleCredits, creditsToCents } from '../features/wallet/walletMath.js'
 import Button from '../components/ui/Button'
+import BrandLoader from '../components/common/BrandLoader.jsx'
 
 function rupees(cents) {
   return `₹${(cents / 100).toFixed(2)}`
@@ -66,11 +67,11 @@ export default function Wallet() {
   }, [maxConvert])
 
   if (authLoading) {
-    return <div className="bg-bg text-ink min-h-[70vh] flex items-center justify-center text-sm text-muted">Checking account access…</div>
+    return <BrandLoader title="Checking your account…" />
   }
   if (!isAuthenticated) return <Navigate to="/login" state={{ from: '/wallet' }} replace />
   if (wallet.isLoading) {
-    return <div className="bg-bg text-ink min-h-[70vh] flex items-center justify-center text-sm text-muted">Loading your wallet…</div>
+    return <BrandLoader title="Loading your wallet…" />
   }
   if (wallet.error || !settings || !w) {
     return (

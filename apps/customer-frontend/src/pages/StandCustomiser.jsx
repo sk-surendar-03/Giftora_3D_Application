@@ -16,6 +16,7 @@ import api from '../services/api'
 import Button from '../components/ui/Button'
 import StandFactsCard from '../components/customiser/StandFactsCard'
 import StandCustomizationSummary from '../components/customiser/StandCustomizationSummary'
+import BrandLoader from '../components/common/BrandLoader.jsx'
 
 // Route entry: hidden behind the `standCustomiser` feature flag until launch.
 export default function StandCustomiser() {
@@ -302,7 +303,7 @@ function StandCustomiserWorkspace() {
                 frameTrigger={frameTrigger}
               />
             ) : (
-              <div className="flex items-center justify-center h-full text-muted">Loading 3D preview...</div>
+              <BrandLoader variant="inline" title="Loading 3D preview…" className="h-full" />
             )}
           </div>
 

@@ -6,6 +6,7 @@ import { disposeProductModel, parseProductModel } from '../../features/products/
 import { isWebGLAvailable } from '../../features/customiser/webgl'
 import ThreeErrorBoundary from '../customiser/ThreeErrorBoundary'
 import PreviewUnavailable from '../customiser/PreviewUnavailable'
+import BrandLoader from '../../components/common/BrandLoader.jsx'
 
 // Interactive viewer for a product's uploaded STL / 3MF model. The file is
 // fetched as binary through the API (never used as an <img> source) and parsed
@@ -38,9 +39,7 @@ export default function ProductModelViewer({ model }) {
   return (
     <div className="relative aspect-square w-full overflow-hidden rounded-card border border-line bg-soft">
       {state.status === 'loading' && (
-        <div className="absolute inset-0 flex items-center justify-center text-[13px] text-muted" role="status">
-          Loading 3D model…
-        </div>
+        <BrandLoader variant="overlay" title="Loading 3D model…" />
       )}
       {state.status === 'ready' && (
         <ThreeErrorBoundary fallback={<PreviewUnavailable message="This 3D model could not be displayed." />}>

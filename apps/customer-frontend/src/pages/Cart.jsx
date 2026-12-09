@@ -14,6 +14,7 @@ import LithophaneDetails from '../components/design/LithophaneDetails.jsx'
 import LithophanePreviewImage from '../components/design/LithophanePreviewImage.jsx'
 import Button from '../components/ui/Button'
 import { resolveImageUrl } from '../utils/imageUrl.js'
+import BrandLoader from '../components/common/BrandLoader.jsx'
 
 function formatPrice(cents) {
   return `₹${(cents / 100).toFixed(2)}`
@@ -45,7 +46,7 @@ export default function Cart() {
   }
 
   if (isLoading) {
-    return <div className="bg-bg text-ink min-h-[70vh] flex items-center justify-center text-[15px] text-muted">Loading your cart…</div>
+    return <BrandLoader title="Loading your cart…" />
   }
 
   if (loadError) {

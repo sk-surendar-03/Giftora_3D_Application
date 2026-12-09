@@ -6,6 +6,7 @@ import ProductModel from '../../features/customiser/ProductModel'
 import ThreeErrorBoundary from './ThreeErrorBoundary'
 import PreviewUnavailable from './PreviewUnavailable'
 import { isWebGLAvailable } from '../../features/customiser/webgl'
+import BrandLoader from '../../components/common/BrandLoader.jsx'
 
 const INITIAL_CAMERA_POSITION = [0, 0.3, 4]
 const MIN_DISTANCE = 2.2
@@ -217,31 +218,12 @@ export default function Viewport3D({
 
           {/* Initial 3D engine initialization & model generation loading overlay */}
           {isInitialLoading && (
-            <div className="absolute inset-0 z-30 flex flex-col items-center justify-center p-6 text-center bg-[#0a0b0e]/95 backdrop-blur-md">
-              <div className="relative mb-5 flex h-14 w-14 items-center justify-center">
-                {/* Outer spinning ring */}
-                <div className="absolute inset-0 rounded-full border-2 border-accent/20 border-t-accent animate-spin" />
-                {/* Inner pulsing core */}
-                <div className="h-6 w-6 rounded-full bg-accent/20 flex items-center justify-center">
-                  <div className="h-2.5 w-2.5 rounded-full bg-accent animate-pulse" />
-                </div>
-              </div>
-
-              <h3 className="font-display text-[17px] font-semibold text-ink m-0 tracking-tight">
-                {loadingPhases[phaseIndex].title}
-              </h3>
-              <p className="font-sans text-[13px] text-muted max-w-xs mt-1.5 mb-4">
-                {loadingPhases[phaseIndex].subtitle}
-              </p>
-
-              {/* Progress track */}
-              <div className="h-1 w-48 overflow-hidden rounded-full bg-line/60">
-                <div
-                  className="h-full bg-accent transition-all duration-700 ease-out"
-                  style={{ width: `${((phaseIndex + 1) / loadingPhases.length) * 100}%` }}
-                />
-              </div>
-            </div>
+            <BrandLoader
+              variant="overlay"
+              title={loadingPhases[phaseIndex].title}
+              subtitle={loadingPhases[phaseIndex].subtitle}
+              progress={(phaseIndex + 1) / loadingPhases.length}
+            />
           )}
 
           {/* Error overlay with retry option */}
@@ -272,9 +254,7 @@ export default function Viewport3D({
 
           {/* Canvas loading fallback if WebGL context creation takes a moment */}
           {!ready && !isInitialLoading && !isError && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-paper/80">
-              <span className="text-xs font-medium text-muted">Preparing 3D viewport…</span>
-            </div>
+            <BrandLoader variant="overlay" title="Preparing 3D viewport…" />
           )}
 
           {/* Drag to rotate hint badge */}

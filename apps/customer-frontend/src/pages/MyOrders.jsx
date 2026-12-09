@@ -4,6 +4,7 @@ import { useOrders } from '../features/orders/useOrders.js'
 import OrderStatusBadge from '../components/orders/OrderStatusBadge.jsx'
 import { isAwaitingPayment } from '../components/payments/PayNowBanner.jsx'
 import Button from '../components/ui/Button'
+import BrandLoader from '../components/common/BrandLoader.jsx'
 
 function formatPrice(cents) {
   return `₹${(cents / 100).toFixed(2)}`
@@ -25,9 +26,7 @@ export default function MyOrders() {
 
   if (authLoading) {
     return (
-      <div className="bg-bg text-ink min-h-[70vh] flex items-center justify-center text-sm text-muted">
-        Checking account access…
-      </div>
+      <BrandLoader title="Checking your account…" />
     )
   }
 
@@ -37,9 +36,7 @@ export default function MyOrders() {
 
   if (isLoading) {
     return (
-      <div className="bg-bg text-ink min-h-[70vh] flex items-center justify-center text-sm text-muted">
-        Loading your orders…
-      </div>
+      <BrandLoader title="Loading your orders…" />
     )
   }
 

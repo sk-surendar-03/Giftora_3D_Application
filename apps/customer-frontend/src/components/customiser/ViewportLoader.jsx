@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
+import BrandLoader from '../common/BrandLoader.jsx'
 
-// The loading screen of the Name Keychain 3D view, shared by the other studios so they all load the same way:
-// a centered overlay with a spinner, a step title and a progress bar while the first model is built, and a small
-// "Updating 3D model…" pill while an already shown model is rebuilt.
+// The loading screen of the 3D views (the shop's branded loader: logo, turning ring, a step title and a progress bar while
+// the first model is built), and a small "Updating…" pill while an already shown model is rebuilt.
 const PHASES = [
   { title: 'Getting things ready…', subtitle: 'Loading the 3D tools' },
   { title: 'Building your 3D model…', subtitle: 'Shaping it from your choices' },
@@ -38,29 +38,7 @@ export function ViewportLoader({ loading, phases = PHASES, minMs = 700 }) {
 
   if (!shown) return null
   const step = phases[Math.min(phase, phases.length - 1)]
-  return (
-    <div
-      className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#0a0b0e]/95 p-6 text-center backdrop-blur-md"
-      role="status"
-      aria-live="polite"
-      data-testid="viewport-loader"
-    >
-      <div className="relative mb-5 flex h-14 w-14 items-center justify-center">
-        <div className="absolute inset-0 animate-spin rounded-full border-2 border-accent/20 border-t-accent" />
-        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/20">
-          <div className="h-2.5 w-2.5 animate-pulse rounded-full bg-accent" />
-        </div>
-      </div>
-      <h3 className="m-0 font-display text-[17px] font-semibold tracking-tight text-ink">{step.title}</h3>
-      <p className="mb-4 mt-1.5 max-w-xs font-sans text-[13px] text-muted">{step.subtitle}</p>
-      <div className="h-1 w-48 overflow-hidden rounded-full bg-line/60">
-        <div
-          className="h-full bg-accent transition-all duration-700 ease-out"
-          style={{ width: `${((Math.min(phase, phases.length - 1) + 1) / phases.length) * 100}%` }}
-        />
-      </div>
-    </div>
-  )
+  return <BrandLoader variant="overlay" title={step.title} subtitle={step.subtitle} progress={(Math.min(phase, phases.length - 1) + 1) / phases.length} testId="viewport-loader" />
 }
 
 export function ViewportUpdating({ show }) {

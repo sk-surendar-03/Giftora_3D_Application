@@ -12,9 +12,29 @@
       rel="stylesheet"
     />
     <title>JAS 3D PRINTING | Industrial 3D Custom Printing</title>
+    <style>
+      /* The first screen, shown while the shop's code downloads (React replaces it as soon as the page starts). */
+      html, body { background: #000; margin: 0; }
+      #boot-loader { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: system-ui, sans-serif; color: #fff; }
+      #boot-loader .mark { position: relative; width: 84px; height: 84px; margin-bottom: 20px; }
+      #boot-loader .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(217,174,78,.2); border-top-color: #d9ae4e; animation: boot-spin 1s linear infinite; }
+      #boot-loader img { position: absolute; inset: 9%; width: 82%; height: 82%; border-radius: 50%; object-fit: contain; }
+      #boot-loader .name { font-weight: 600; font-size: 18px; letter-spacing: -.01em; }
+      #boot-loader .bar { width: 192px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.12); margin-top: 16px; overflow: hidden; }
+      #boot-loader .bar i { display: block; width: 34%; height: 100%; border-radius: 4px; background: #d9ae4e; animation: boot-slide 1.4s ease-in-out infinite; }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+      @keyframes boot-slide { 0% { transform: translateX(-120%); } 100% { transform: translateX(320%); } }
+      @media (prefers-reduced-motion: reduce) { #boot-loader .ring, #boot-loader .bar i { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot-loader" role="status" aria-live="polite">
+        <div class="mark"><span class="ring"></span><img src="/jas-logo.png" alt="" /></div>
+        <div class="name">JAS 3D PRINTING</div>
+        <div class="bar"><i></i></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
