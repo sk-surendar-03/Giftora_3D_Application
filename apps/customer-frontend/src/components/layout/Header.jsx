@@ -229,7 +229,7 @@ export default function Header() {
             className="flex min-w-0 items-center gap-2.5 max-[480px]:gap-1.5 text-decoration-none group"
           >
             <img
-              src="/jas-logo.png"
+              src="/jas-logo-192.webp"
               alt="JAS 3D PRINTING Emblem"
               className="h-10 w-10 max-[480px]:h-8 max-[480px]:w-8 shrink-0 rounded-full object-contain border border-border"
               onError={(e) => {

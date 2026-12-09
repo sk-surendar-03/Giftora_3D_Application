@@ -87,8 +87,8 @@ const MARKUP = `
         <div id="viewport"></div>
         <!-- Giftora: the same loading screen as the other studios, until the first model is drawn -->
         <!-- Giftora: shown over the lamp while it is rebuilt after a change (the lamp stays visible underneath) -->
-        <div id="stageBusy" class="stage-busy" role="status" aria-live="polite" hidden><div class="sl-brand"><div class="sl-ring"></div><img class="sl-logo" src="/jas-logo.png" alt="" draggable="false"></div><div class="sl-title">Updating your lamp…</div><div class="sl-sub">This takes a few seconds</div></div>
-        <div id="stageLoader" class="stage-loader" role="status" aria-live="polite"><div class="sl-brand"><div class="sl-ring"></div><img class="sl-logo" src="/jas-logo.png" alt="" draggable="false"></div><div class="sl-title" id="slTitle"></div><div class="sl-sub" id="slSub"></div><div class="sl-bar"><i id="slBar"></i></div></div>
+        <div id="stageBusy" class="stage-busy" role="status" aria-live="polite" hidden><div class="sl-brand"><div class="sl-ring"></div><img class="sl-logo" src="/jas-logo-192.webp" alt="" draggable="false"></div><div class="sl-title">Updating your lamp…</div><div class="sl-sub">This takes a few seconds</div></div>
+        <div id="stageLoader" class="stage-loader" role="status" aria-live="polite"><div class="sl-brand"><div class="sl-ring"></div><img class="sl-logo" src="/jas-logo-192.webp" alt="" draggable="false"></div><div class="sl-title" id="slTitle"></div><div class="sl-sub" id="slSub"></div><div class="sl-bar"><i id="slBar"></i></div></div>
         <!-- phone only: folds the preview to a thin strip -->
         <button type="button" id="foldPreview" class="fold" aria-expanded="true"><span class="fold-label" data-i18n="ui.preview"></span><span class="chev" aria-hidden="true"></span></button>
         <div class="viewbar">

@@ -14,7 +14,7 @@ export const CUSTOMIZATION_PRODUCTS = [
     badgeColor: 'emerald',
     manageRoute: '/customization/name-keychain',
     customerRoute: 'https://www.jasvel3dmakers.co.in/customise',
-    thumbnail: '/hero-products.png',
+    thumbnail: '/hero-products.webp',
     stats: [
       { label: 'Pricing Model', value: 'Per-character + Base' },
       { label: 'Colors', value: 'Admin Palette' },
@@ -34,7 +34,7 @@ export const CUSTOMIZATION_PRODUCTS = [
     badgeTone: 'amber',
     manageRoute: '/customization/phone-pen-stand',
     customerRoute: 'https://www.jasvel3dmakers.co.in/customise/stand',
-    thumbnail: '/hero-2.png',
+    thumbnail: '/hero-2.webp',
     stats: [
       { label: 'Categories', value: '5 Studio Styles' },
       { label: 'Pricing Model', value: 'Base + Volume (cm³)' },
@@ -54,7 +54,7 @@ export const CUSTOMIZATION_PRODUCTS = [
     badgeColor: 'amber',
     manageRoute: '/customization/nameplate',
     customerRoute: 'https://www.jasvel3dmakers.co.in/customise/nameplate',
-    thumbnail: '/hero-3.png',
+    thumbnail: '/hero-3.webp',
     stats: [
       { label: 'Plate Types', value: '10 Archetypes' },
       { label: 'Pricing Model', value: 'Base + Volume (cm³)' },
@@ -73,7 +73,7 @@ export const CUSTOMIZATION_PRODUCTS = [
     badgeColor: 'sky',
     manageRoute: '/customization/qr-stand',
     customerRoute: 'https://www.jasvel3dmakers.co.in/customise/qr-stand',
-    thumbnail: '/hero-qr-stand.png',
+    thumbnail: '/hero-qr-stand.webp',
     stats: [
       { label: 'Templates', value: '12 Studio Styles' },
       { label: 'Pricing Model', value: 'Base + Volume (cm³)' },
@@ -92,7 +92,7 @@ export const CUSTOMIZATION_PRODUCTS = [
     badgeColor: 'amber',
     manageRoute: '/customization/photo-lamp',
     customerRoute: 'https://www.jasvel3dmakers.co.in/lithophane-lamp',
-    thumbnail: '/hero-photo-lamp.png',
+    thumbnail: '/hero-photo-lamp.webp',
     stats: [
       { label: 'Archetypes', value: '9 Lamp Shapes' },
       { label: 'Pricing Model', value: 'Base + Volume (cm³) + Add-ons' },

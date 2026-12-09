@@ -3,10 +3,10 @@ import { useState, useEffect, useCallback } from 'react'
 import Button from '../ui/Button'
 
 const SLIDES = [
-  { src: '/hero-products.png', alt: 'Jasvel 3D Prints — personalised spiritual gifts and figurines' },
-  { src: '/hero-2.png',       alt: 'JAS 3D — personalised desk sets and spiritual figurines' },
-  { src: '/hero-3.png',       alt: 'JAS 3D — divine figurines in marble finish' },
-  { src: '/hero-4.png',       alt: 'JAS 3D — premium black and gold decorative pieces' },
+  { src: '/hero-products.webp', alt: 'Jasvel 3D Prints — personalised spiritual gifts and figurines' },
+  { src: '/hero-2.webp',       alt: 'JAS 3D — personalised desk sets and spiritual figurines' },
+  { src: '/hero-3.webp',       alt: 'JAS 3D — divine figurines in marble finish' },
+  { src: '/hero-4.webp',       alt: 'JAS 3D — premium black and gold decorative pieces' },
 ]
 const INTERVAL = 3500
 
@@ -42,6 +42,11 @@ export default function Hero() {
         <img
           key={slide.src}
           src={slide.src}
+          // a smaller picture for phones, the full one for wide screens
+          srcSet={`${slide.src.replace('.webp', '-800.webp')} 800w, ${slide.src} 1600w`}
+          sizes="100vw"
+          decoding="async"
+          fetchPriority={i === 0 ? 'high' : 'auto'}
           alt={slide.alt}
           className="block w-full h-auto min-[761px]:max-h-[680px] min-[761px]:object-cover min-[761px]:object-center"
           style={{

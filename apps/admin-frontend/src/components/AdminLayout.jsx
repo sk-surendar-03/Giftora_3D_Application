@@ -161,7 +161,7 @@ export default function AdminLayout() {
           {/* Sidebar Logo */}
           <Link to="/" className="flex items-center gap-3 px-2.5 pb-4 mb-2 border-b border-line">
             <img
-              src="/jas-logo.png"
+              src="/jas-logo-192.webp"
               alt="JAS 3D PRINTING"
               className="h-8 w-8 rounded-full object-contain border border-line shrink-0"
               onError={(e) => { e.target.style.display = 'none' }}

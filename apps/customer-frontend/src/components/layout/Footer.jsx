@@ -36,7 +36,7 @@ export default function Footer() {
           <div>
             <div className="flex items-center gap-2.5">
               <img
-                src="/jas-logo.png"
+                src="/jas-logo-192.webp"
                 alt="JAS 3D PRINTING"
                 className="h-10 w-10 rounded-full object-contain border border-line"
                 onError={(e) => { e.target.style.display = 'none' }}
@@ -60,7 +60,7 @@ export default function Footer() {
                 <ul className="space-y-2.5 list-none p-0 m-0">
                   {column.links.map((link) => (
                     <li key={link.label}>
-                      <Link to={link.to} className="text-[14px] text-muted hover:text-ink transition-colors">
+                      <Link to={link.to} className="inline-block py-1.5 text-[14px] text-muted hover:text-ink transition-colors">
                         {link.label}
                       </Link>
                     </li>
@@ -85,7 +85,7 @@ export default function Footer() {
                 className="inline-flex items-center gap-1.5 font-semibold text-ink hover:text-accent transition-colors group"
               >
                 <img
-                  src="/tri-cube-logo.png"
+                  src="/tri-cube-logo.webp"
                   alt="Tri Cube Digital Solutions"
                   className="h-6 w-6 object-contain rounded-[4px] bg-white p-[2px] shadow-xs transition-transform duration-200 group-hover:scale-105"
                   onError={(e) => {
@@ -97,9 +97,9 @@ export default function Footer() {
             </p>
           </div>
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
-            <Link to="/privacy-policy" className="hover:text-ink transition-colors">Privacy</Link>
-            <Link to="/terms-of-service" className="hover:text-ink transition-colors">Terms of Service</Link>
-            <Link to="/returns-refunds" className="hover:text-ink transition-colors">Refunds</Link>
+            <Link to="/privacy-policy" className="inline-block py-1.5 hover:text-ink transition-colors">Privacy</Link>
+            <Link to="/terms-of-service" className="inline-block py-1.5 hover:text-ink transition-colors">Terms of Service</Link>
+            <Link to="/returns-refunds" className="inline-block py-1.5 hover:text-ink transition-colors">Refunds</Link>
           </div>
         </div>
       </div>

@@ -33,7 +33,7 @@ function Login() {
       <form onSubmit={handleSubmit} className="w-full max-w-[420px] rounded-card border border-line bg-surface p-8">
         <div className="text-center mb-6">
           <img
-            src="/jas-logo.png"
+            src="/jas-logo-192.webp"
             alt="JAS 3D PRINTING"
             className="h-12 w-12 rounded-full mx-auto object-contain border border-line mb-3"
             onError={(e) => { e.target.style.display = 'none' }}

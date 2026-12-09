@@ -81,7 +81,7 @@ export default function ProductCard({ product, index = 0 }) {
             transition: 'border-color 0.3s ease, box-shadow 0.3s ease',
           }}
         >
-          <Link to={`/products/${product.slug}`} className="block h-full w-full">
+          <Link to={`/products/${product.slug}`} aria-label={product.name} className="block h-full w-full">
             {product.image ? (
               <img
                 src={resolveImageUrl(product.image)}

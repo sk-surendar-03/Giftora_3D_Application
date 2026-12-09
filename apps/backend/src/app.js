@@ -28,6 +28,22 @@ import { paymentRouter, razorpayWebhook } from './modules/payments/paymentRoutes
 
 const app = express()
 
+// The API runs behind proxies (Caddy, then nginx), so the address a request comes from is the proxy's, not the visitor's.
+// Trusting the proxy on this machine makes req.ip the real visitor address, which the rate limits depend on: without it
+// every customer would share ONE limit. TRUST_PROXY can be a hop count ("2"), "true", "false" or a subnet list.
+const trustProxy = process.env.TRUST_PROXY
+app.set('trust proxy', trustProxy === undefined || trustProxy === '' ? 'loopback' : /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy === 'true' ? true : trustProxy === 'false' ? false : trustProxy)
+app.disable('x-powered-by') // do not announce the framework
+
+// Standard protective headers on every answer.
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('Referrer-Policy', 'no-referrer')
+  res.setHeader('X-Frame-Options', 'DENY')
+  res.setHeader('Strict-Transport-Security', 'max-age=15552000') // browsers use this only over HTTPS
+  next()
+})
+
 app.use(cors({ origin: process.env.CORS_ORIGINS?.split(',') ?? '*', credentials: true }))
 // Razorpay's webhook is signed over the exact raw bytes, so it must be read before express.json() touches the body.
 app.post('/api/v1/payments/razorpay/webhook', express.raw({ type: '*/*', limit: '1mb' }), razorpayWebhook)

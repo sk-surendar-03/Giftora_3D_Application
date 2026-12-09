@@ -21,6 +21,8 @@ export default function ProductHubCard({ product }) {
           <img
             src={product.image}
             alt={product.name}
+            loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
             onError={(e) => {
               e.target.style.display = 'none'

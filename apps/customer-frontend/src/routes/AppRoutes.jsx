@@ -5,27 +5,27 @@ import ScrollToTop from '../components/common/ScrollToTop.jsx'
 import ReferralCapture from '../components/common/ReferralCapture.jsx'
 import MainLayout from '../layouts/MainLayout'
 import Home from '../pages/Home'
-import Products from '../pages/Products'
-import ProductDetail from '../pages/ProductDetail'
-import Customiser from '../pages/Customiser'
-import StandCustomiser from '../pages/StandCustomiser'
-import NameplateCustomiser from '../pages/NameplateCustomiser'
-import QRStandCustomiser from '../pages/QRStandCustomiser'
-import CustomisationHub from '../pages/CustomisationHub'
-import Cart from '../pages/Cart'
-import Addresses from '../pages/Addresses'
-import Checkout from '../pages/Checkout'
-import OrderSuccess from '../pages/OrderSuccess'
-import TrackOrder from '../pages/TrackOrder'
-import Login from '../pages/Login'
-import Register from '../pages/Register'
-import MyOrders from '../pages/MyOrders'
-import Wallet from '../pages/Wallet'
-import Referral from '../pages/Referral'
-import OrderDetails from '../pages/OrderDetails'
-import Wishlist from '../pages/Wishlist'
-import Contact from '../pages/Contact'
-import PolicyPage from '../pages/policies/PolicyPage'
+const Products = lazy(() => import('../pages/Products'))
+const ProductDetail = lazy(() => import('../pages/ProductDetail'))
+const Customiser = lazy(() => import('../pages/Customiser'))
+const StandCustomiser = lazy(() => import('../pages/StandCustomiser'))
+const NameplateCustomiser = lazy(() => import('../pages/NameplateCustomiser'))
+const QRStandCustomiser = lazy(() => import('../pages/QRStandCustomiser'))
+const CustomisationHub = lazy(() => import('../pages/CustomisationHub'))
+const Cart = lazy(() => import('../pages/Cart'))
+const Addresses = lazy(() => import('../pages/Addresses'))
+const Checkout = lazy(() => import('../pages/Checkout'))
+const OrderSuccess = lazy(() => import('../pages/OrderSuccess'))
+const TrackOrder = lazy(() => import('../pages/TrackOrder'))
+const Login = lazy(() => import('../pages/Login'))
+const Register = lazy(() => import('../pages/Register'))
+const MyOrders = lazy(() => import('../pages/MyOrders'))
+const Wallet = lazy(() => import('../pages/Wallet'))
+const Referral = lazy(() => import('../pages/Referral'))
+const OrderDetails = lazy(() => import('../pages/OrderDetails'))
+const Wishlist = lazy(() => import('../pages/Wishlist'))
+const Contact = lazy(() => import('../pages/Contact'))
+const PolicyPage = lazy(() => import('../pages/policies/PolicyPage'))
 import NotFound from '../pages/NotFound'
 import BrandLoader from '../components/common/BrandLoader.jsx'
 
@@ -47,6 +47,7 @@ export default function AppRoutes() {
     <>
       <ScrollToTop />
       <ReferralCapture />
+      <Suspense fallback={<BrandLoader title="Loading…" />}>
       <Routes>
         <Route element={<MainLayout />}>
           <Route path="/" element={<Home />} />
@@ -85,6 +86,7 @@ export default function AppRoutes() {
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
+      </Suspense>
     </>
   )
 }

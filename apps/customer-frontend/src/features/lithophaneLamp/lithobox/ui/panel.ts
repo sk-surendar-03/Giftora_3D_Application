@@ -135,9 +135,11 @@ export class ParamPanel {
       wrap.className = 'pnum';
       const range = document.createElement('input');
       range.type = 'range';
+      range.setAttribute('aria-label', t(shapeKey(this.shape.id, `param.${def.key}`)));
       const box = document.createElement('input');
       box.type = 'number';
       box.id = `p-${def.key}`;
+      box.setAttribute('aria-label', t(shapeKey(this.shape.id, `param.${def.key}`)));
       for (const el of [range, box]) {
         el.min = String(def.min);
         el.max = String(def.max);
@@ -164,6 +166,7 @@ export class ParamPanel {
       const input = document.createElement('input');
       input.id = `p-${def.key}`;
       input.type = 'color';
+      input.setAttribute('aria-label', t(shapeKey(this.shape.id, `param.${def.key}`)));
       input.className = 'pcolor';
       input.addEventListener('change', () => {
         this.values[def.key] = input.value;
@@ -180,6 +183,7 @@ export class ParamPanel {
       if (input instanceof HTMLTextAreaElement) input.rows = 3;
       else input.type = 'text';
       input.className = 'ptext';
+      input.setAttribute('aria-label', t(shapeKey(this.shape.id, `param.${def.key}`)));
       // rebuild while typing, but not on every key stroke of a fast typist
       input.addEventListener('input', () => {
         clearTimeout(this.typing.get(def.key));
@@ -197,6 +201,7 @@ export class ParamPanel {
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.id = `p-${def.key}`;
+      cb.setAttribute('aria-label', t(shapeKey(this.shape.id, `param.${def.key}`)));
       cb.addEventListener('change', () => {
         this.values[def.key] = cb.checked;
         this.onChange(def.key, this.values);

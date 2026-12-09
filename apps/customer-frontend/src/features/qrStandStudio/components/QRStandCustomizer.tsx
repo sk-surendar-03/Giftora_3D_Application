@@ -204,6 +204,7 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
                 />
                 <input
                   type="number"
+                  aria-label="Optional amount (INR)"
                   placeholder="Optional Amount (INR)"
                   value={primaryQr.fields.upiAmount}
                   onChange={(e) => updateQrFields({ upiAmount: e.target.value })}
@@ -290,6 +291,7 @@ export const QRStandCustomizer: React.FC<QRStandCustomizerProps> = ({
               <label className="text-[11px] text-muted font-medium">Quiet Zone (Modules)</label>
               <input
                 type="number"
+                aria-label="Quiet zone (modules)"
                 min={2}
                 max={8}
                 value={primaryQr.quietZone}

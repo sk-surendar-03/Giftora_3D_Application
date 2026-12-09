@@ -32,7 +32,7 @@ export default function BrandLoader({ variant = 'page', title = 'Loading…', su
         <span className="absolute inset-[30%] animate-pulse rounded-full bg-accent/50 motion-reduce:animate-none" />
       ) : (
         <img
-          src="/jas-logo.png"
+          src="/jas-logo-192.webp"
           alt=""
           draggable="false"
           className="brand-glow absolute inset-[9%] h-[82%] w-[82%] select-none rounded-full object-contain"

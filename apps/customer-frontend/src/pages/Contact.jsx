@@ -248,7 +248,7 @@ export default function Contact() {
             <div className="rounded-card border border-line bg-surface p-7 shadow-sm">
               <div className="flex items-center gap-3 pb-4 border-b border-line mb-4">
                 <img
-                  src="/jas-logo.png"
+                  src="/jas-logo-192.webp"
                   alt="JAS 3D PRINTING"
                   className="h-11 w-11 rounded-full object-contain border border-line"
                   onError={(e) => { e.target.style.display = 'none' }}

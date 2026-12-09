@@ -214,7 +214,7 @@ export const StudioLeftPanel: React.FC<StudioLeftPanelProps> = ({
               <button
                 type="button"
                 onClick={addLine}
-                className="text-xs font-semibold text-accent hover:underline flex items-center gap-1"
+                className="py-1.5 text-xs font-semibold text-accent hover:underline flex items-center gap-1"
               >
                 + Add Line
               </button>
@@ -291,6 +291,7 @@ export const StudioLeftPanel: React.FC<StudioLeftPanelProps> = ({
                   <label className="text-[11px] text-muted block mb-1">Font Size: {line.fontSize}mm</label>
                   <input
                     type="range"
+                    aria-label="Font size"
                     min="8"
                     max="36"
                     step="1"
@@ -306,14 +307,14 @@ export const StudioLeftPanel: React.FC<StudioLeftPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => updateLine(idx, { bold: !line.bold })}
-                    className={`px-2 py-0.5 text-xs font-bold rounded ${line.bold ? 'bg-accent text-surface' : 'text-muted hover:text-ink'}`}
+                    className={`px-3 py-1.5 text-xs font-bold rounded ${line.bold ? 'bg-accent text-surface' : 'text-muted hover:text-ink'}`}
                   >
                     B
                   </button>
                   <button
                     type="button"
                     onClick={() => updateLine(idx, { italic: !line.italic })}
-                    className={`px-2 py-0.5 text-xs italic font-serif rounded ${line.italic ? 'bg-accent text-surface' : 'text-muted hover:text-ink'}`}
+                    className={`px-3 py-1.5 text-xs italic font-serif rounded ${line.italic ? 'bg-accent text-surface' : 'text-muted hover:text-ink'}`}
                   >
                     I
                   </button>
@@ -322,7 +323,7 @@ export const StudioLeftPanel: React.FC<StudioLeftPanelProps> = ({
                       key={al}
                       type="button"
                       onClick={() => updateLine(idx, { align: al })}
-                      className={`px-2 py-0.5 text-[11px] capitalize rounded ${line.align === al ? 'bg-accent text-surface font-semibold' : 'text-muted hover:text-ink'}`}
+                      className={`px-3 py-1.5 text-[11px] capitalize rounded ${line.align === al ? 'bg-accent text-surface font-semibold' : 'text-muted hover:text-ink'}`}
                     >
                       {al[0].toUpperCase()}
                     </button>
@@ -333,6 +334,7 @@ export const StudioLeftPanel: React.FC<StudioLeftPanelProps> = ({
                   <label className="text-[11px] text-muted">Color:</label>
                   <input
                     type="color"
+                    aria-label="Text colour"
                     value={line.color}
                     onChange={(e) => updateLine(idx, { color: e.target.value })}
                     className="w-6 h-6 rounded cursor-pointer border border-line bg-transparent"
@@ -398,6 +400,7 @@ export const StudioLeftPanel: React.FC<StudioLeftPanelProps> = ({
             </div>
             <input
               type="range"
+              aria-label="Plate width"
               min="100"
               max="260"
               step="5"
@@ -412,6 +415,7 @@ export const StudioLeftPanel: React.FC<StudioLeftPanelProps> = ({
             </div>
             <input
               type="range"
+              aria-label="Plate height"
               min="40"
               max="120"
               step="5"
@@ -426,6 +430,7 @@ export const StudioLeftPanel: React.FC<StudioLeftPanelProps> = ({
             </div>
             <input
               type="range"
+              aria-label="Base thickness"
               min="2"
               max="8"
               step="0.5"
@@ -471,6 +476,7 @@ export const StudioLeftPanel: React.FC<StudioLeftPanelProps> = ({
                 <span className="font-mono text-ink">{design.baseColor}</span>
                 <input
                   type="color"
+                  aria-label="Base colour"
                   value={design.baseColor}
                   onChange={(e) => onUpdateDesign((prev) => ({ ...prev, baseColor: e.target.value }))}
                   className="w-6 h-6 rounded cursor-pointer border border-line bg-transparent"
@@ -484,6 +490,7 @@ export const StudioLeftPanel: React.FC<StudioLeftPanelProps> = ({
                 <span className="font-mono text-ink">{design.secondaryBaseColor}</span>
                 <input
                   type="color"
+                  aria-label="Secondary base colour"
                   value={design.secondaryBaseColor}
                   onChange={(e) => onUpdateDesign((prev) => ({ ...prev, secondaryBaseColor: e.target.value }))}
                   className="w-6 h-6 rounded cursor-pointer border border-line bg-transparent"
@@ -497,6 +504,7 @@ export const StudioLeftPanel: React.FC<StudioLeftPanelProps> = ({
                 <span className="font-mono text-ink">{design.borderColor}</span>
                 <input
                   type="color"
+                  aria-label="Border colour"
                   value={design.borderColor}
                   onChange={(e) => onUpdateDesign((prev) => ({ ...prev, borderColor: e.target.value }))}
                   className="w-6 h-6 rounded cursor-pointer border border-line bg-transparent"

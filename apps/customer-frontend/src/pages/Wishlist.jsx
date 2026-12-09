@@ -64,7 +64,7 @@ export default function Wishlist() {
         {/* Error State */}
         {!isLoading && error && (
           <div className="rounded-card border border-rose-500/30 bg-rose-500/10 p-8 text-center max-w-lg mx-auto">
-            <p className="text-sm font-semibold text-rose-400 mb-4">{error}</p>
+            <p className="text-sm font-semibold text-rose-400 mb-4">{typeof error === 'string' ? error : error?.response?.data?.error ?? error?.message ?? 'Something went wrong. Please try again.'}</p>
             <Link to="/products">
               <Button variant="primary" size="sm">
                 Browse Products

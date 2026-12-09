@@ -152,7 +152,7 @@ export default function Register() {
       <div className="w-full max-w-[440px] rounded-card border border-line bg-surface p-5 min-[761px]:p-8 shadow-sm">
         <div className="text-center mb-6">
           <img
-            src="/jas-logo.png"
+            src="/jas-logo-192.webp"
             alt="JAS 3D PRINTING"
             className="h-12 w-12 rounded-full mx-auto object-contain border border-line mb-3"
             onError={(e) => { e.target.style.display = 'none' }}

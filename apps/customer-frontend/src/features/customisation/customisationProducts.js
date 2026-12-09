@@ -15,7 +15,7 @@ const BASE_PRODUCTS = [
     badgeTone: 'gold',
     status: 'active',
     route: '/customise',
-    image: '/customisation/keychain.png',
+    image: '/customisation/keychain.webp',
     features: [
       'Interactive 3D geometry engine',
       'Dual-color print combinations',
@@ -36,7 +36,7 @@ const BASE_PRODUCTS = [
     badgeTone: 'emerald',
     status: 'active',
     route: '/customise/stand',
-    image: '/hero-2.png',
+    image: '/hero-2.webp',
     features: [
       '5 Studio configurations (Phone, Pen, Combined)',
       'Custom embossed name or corporate logo',
@@ -57,7 +57,7 @@ const BASE_PRODUCTS = [
     badgeTone: 'gold',
     status: 'active',
     route: '/customise/nameplate',
-    image: '/customisation/nameplate.png',
+    image: '/customisation/nameplate.webp',
     features: [
       '10 Plate types & 20 silhouette shapes',
       'Multi-line text & 70+ fonts with Tamil support',
@@ -77,7 +77,7 @@ const BASE_PRODUCTS = [
     badgeTone: 'emerald',
     status: 'active',
     route: '/customise/qr-stand',
-    image: '/customisation/qr.png',
+    image: '/customisation/qr.webp',
     features: [
       '12 Display templates (Desk, Wedge, Wall, Counter)',
       'UPI, Wi-Fi, WhatsApp, Social & URL payloads',
@@ -100,7 +100,7 @@ const LITHOPHANE_LAMP_CREATOR_CARD = {
   badgeTone: 'gold',
   status: 'active',
   route: '/lithophane-lamp',
-  image: '/customisation/lamp.png',
+  image: '/customisation/lamp.webp',
   features: [
     'Cylinder lamp with a wraparound photo',
     'Photo crop, zoom, rotate and tone controls',
