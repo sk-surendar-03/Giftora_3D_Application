@@ -152,7 +152,7 @@ function StandCustomiserWorkspace() {
   }
 
   return (
-    <div className="mx-auto max-w-[1800px] px-10 max-[1040px]:px-7 max-[760px]:px-[18px] py-5">
+    <div className="mx-auto max-w-[1800px] px-10 max-[1041px]:px-7 max-[761px]:px-[18px] py-5">
       {/* Studio switcher pills */}
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Link
@@ -261,10 +261,10 @@ function StandCustomiserWorkspace() {
         </aside>
 
         {/* RIGHT COLUMN: 3D Preview — sticky on both mobile and desktop */}
-        <main className="min-w-0 space-y-5 order-1 min-[1041px]:order-2 sticky top-0 max-[1040px]:z-20 max-[1040px]:bg-[var(--color-bg,#000000)] max-[1040px]:pb-3 min-[1041px]:top-5">
+        <main className="min-w-0 space-y-5 order-1 min-[1041px]:order-2 sticky top-0 max-[1041px]:z-20 max-[1041px]:bg-[var(--color-bg,#000000)] max-[1041px]:pb-3 min-[1041px]:top-5">
           <div className="flex items-center justify-between pb-2 border-b border-line">
             <div>
-              <h1 className="font-display text-[26px] max-[760px]:text-[22px] font-semibold text-ink leading-tight m-0">
+              <h1 className="font-display text-[26px] max-[761px]:text-[22px] font-semibold text-ink leading-tight m-0">
                 Design Your 3D Stand
               </h1>
               <p className="mt-1 font-sans text-[13px] text-muted">Real-time 3D solid model preview</p>
@@ -307,7 +307,7 @@ function StandCustomiserWorkspace() {
           </div>
 
           {/* Live Stand Facts Card — desktop only */}
-          <div className="max-[1040px]:hidden">
+          <div className="max-[1041px]:hidden">
             <StandFactsCard
               dimensions={assembly?.dimensions}
               volumeCm3={volumeCm3}
@@ -316,7 +316,7 @@ function StandCustomiserWorkspace() {
           </div>
 
           {/* Specification / Pricing & Payment Summary — desktop only */}
-          <div className="max-[1040px]:hidden">
+          <div className="max-[1041px]:hidden">
             <StandCustomizationSummary
               design={design}
               volumeCm3={volumeCm3}

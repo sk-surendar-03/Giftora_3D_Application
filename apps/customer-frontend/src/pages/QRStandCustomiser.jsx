@@ -184,7 +184,7 @@ export default function QRStandCustomiser() {
   }
 
   return (
-    <div className="mx-auto max-w-[1800px] px-10 max-[1040px]:px-7 max-[760px]:px-[18px] py-5">
+    <div className="mx-auto max-w-[1800px] px-10 max-[1041px]:px-7 max-[761px]:px-[18px] py-5">
       {/* Studio switcher pills */}
       <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
         <Link
@@ -307,10 +307,10 @@ export default function QRStandCustomiser() {
         </aside>
 
         {/* RIGHT COLUMN: Sticky 3D Canvas & Desktop Summary */}
-        <main className="min-w-0 space-y-5 order-1 min-[1041px]:order-2 sticky top-0 max-[1040px]:z-20 max-[1040px]:bg-paper max-[1040px]:pb-3 min-[1041px]:top-5">
+        <main className="min-w-0 space-y-5 order-1 min-[1041px]:order-2 sticky top-0 max-[1041px]:z-20 max-[1041px]:bg-paper max-[1041px]:pb-3 min-[1041px]:top-5">
           <div className="flex items-center justify-between gap-3 pb-2 border-b border-line">
             <div>
-              <h1 className="font-display text-[26px] max-[760px]:text-[22px] font-semibold text-ink leading-tight m-0">
+              <h1 className="font-display text-[26px] max-[761px]:text-[22px] font-semibold text-ink leading-tight m-0">
                 Design Your 3D QR Stand
               </h1>
               <p className="mt-1 font-sans text-[13px] text-muted">
@@ -365,7 +365,7 @@ export default function QRStandCustomiser() {
           />
 
           {/* Desktop only: Facts Card and Customization Summary */}
-          <div className="max-[1040px]:hidden space-y-5">
+          <div className="max-[1041px]:hidden space-y-5">
             <DraftControlsBar
               hasDraft={hasDraft}
               savedAt={savedAt}

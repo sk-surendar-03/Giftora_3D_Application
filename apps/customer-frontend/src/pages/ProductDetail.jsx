@@ -173,7 +173,7 @@ function ProductDetailView({ slug }) {
 
   return (
     <div className="bg-bg text-ink pb-20">
-      <div className="mx-auto max-w-[1800px] px-10 max-[1040px]:px-7 max-[760px]:px-[18px] py-10">
+      <div className="mx-auto max-w-[1800px] px-10 max-[1041px]:px-7 max-[761px]:px-[18px] py-10">
         
         {/* Breadcrumb Navigation */}
         <nav className="mb-8 flex flex-wrap items-center gap-2 text-[13px] text-muted">
@@ -222,7 +222,7 @@ function ProductDetailView({ slug }) {
               </span>
             )}
 
-            <h1 className="font-display text-[38px] max-[760px]:text-[30px] font-semibold text-ink leading-[1.15] tracking-[-0.02em] m-0">
+            <h1 className="font-display text-[38px] max-[761px]:text-[30px] font-semibold text-ink leading-[1.15] tracking-[-0.02em] m-0">
               {product.name}
             </h1>
 

@@ -99,7 +99,7 @@ export default function OrderSuccess() {
 
   return (
     <div className="bg-bg text-ink min-h-[80vh] pb-20">
-      <div className="mx-auto max-w-[800px] px-10 max-[760px]:px-[18px] py-12">
+      <div className="mx-auto max-w-[800px] px-10 max-[761px]:px-[18px] py-12">
         {/* Celebration Success Hero Banner */}
         <div className="text-center rounded-card border border-accent/40 bg-surface/90 backdrop-blur-sm p-8 min-[761px]:p-10 mb-10 shadow-sm relative overflow-hidden">
           {/* Subtle decorative top gradient line */}
@@ -108,7 +108,7 @@ export default function OrderSuccess() {
           {/* Celebration Animation */}
           <CelebrationAnimation />
 
-          <h1 className="font-display text-[36px] max-[760px]:text-[28px] font-bold text-ink leading-tight m-0">
+          <h1 className="font-display text-[36px] max-[761px]:text-[28px] font-bold text-ink leading-tight m-0">
             Order Placed Successfully!
           </h1>
           <p className="mt-3 font-sans text-base text-muted max-w-lg mx-auto leading-relaxed">

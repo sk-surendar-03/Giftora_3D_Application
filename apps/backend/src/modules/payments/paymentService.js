@@ -196,9 +196,25 @@ export async function refundOrderPayment(orderId) {
     return { skipped: 'never paid' }
   }
   if (payment.status !== 'SUCCEEDED' || !payment.providerRef) return { skipped: 'nothing to refund' }
-  const alreadyRefunded = payment.refundedCents // remembered now, so a failed refund can put it back exactly
+  let alreadyRefunded = payment.refundedCents // remembered now, so a failed refund can put it back exactly
+  if (payment.amountCents - alreadyRefunded <= 0) return { skipped: 'already refunded' }
+
+  // Ask Razorpay first: the money may already have been refunded (for example from their dashboard) without us knowing.
+  try {
+    const rz = await getClient().fetchPayment(payment.providerRef)
+    const refundedThere = Number(rz.amount_refunded) || 0
+    if (refundedThere >= payment.amountCents) {
+      await prisma.payment.update({ where: { id: payment.id }, data: { refundedCents: payment.amountCents, status: 'REFUNDED', failureReason: null } })
+      return { ok: true, amountCents: 0, alreadyRefunded: true }
+    }
+    if (refundedThere > alreadyRefunded) {
+      await prisma.payment.update({ where: { id: payment.id }, data: { refundedCents: refundedThere } })
+      alreadyRefunded = refundedThere
+    }
+  } catch (err) {
+    console.error('[payments] could not read the payment from Razorpay before refunding:', describeRazorpayError(err))
+  }
   const remaining = payment.amountCents - alreadyRefunded
-  if (remaining <= 0) return { skipped: 'already refunded' }
 
   // Claim the refund first, so two requests at once can never refund twice.
   const claimed = await prisma.payment.updateMany({

@@ -99,10 +99,10 @@ export default function Wallet() {
 
   return (
     <div className="bg-bg text-ink min-h-[80vh] pb-20">
-      <div className="mx-auto max-w-[1100px] px-10 max-[1040px]:px-7 max-[760px]:px-[18px] py-10">
+      <div className="mx-auto max-w-[1100px] px-10 max-[1041px]:px-7 max-[761px]:px-[18px] py-10">
         <div className="pb-6 border-b border-line mb-8">
           <span className="font-sans text-[12px] font-bold uppercase tracking-[0.16em] text-accent block">Rewards</span>
-          <h1 className="font-display text-[40px] max-[760px]:text-[30px] font-semibold leading-[1.12] tracking-[-0.02em] mt-2">My Wallet</h1>
+          <h1 className="font-display text-[40px] max-[761px]:text-[30px] font-semibold leading-[1.12] tracking-[-0.02em] mt-2">My Wallet</h1>
           <p className="mt-2 text-[15px] text-muted max-w-[60ch]">
             Earn credits on every order, turn them into wallet money, and use that money on your next order here.
           </p>

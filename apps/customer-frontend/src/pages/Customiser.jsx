@@ -356,7 +356,7 @@ function CustomiserWorkspace({ options }) {
   }))
 
   return (
-    <div className="mx-auto max-w-[1800px] px-10 max-[1040px]:px-7 max-[760px]:px-[18px] py-5">
+    <div className="mx-auto max-w-[1800px] px-10 max-[1041px]:px-7 max-[761px]:px-[18px] py-5">
       {/* Studio switcher */}
       <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
         <Link
@@ -615,11 +615,11 @@ function CustomiserWorkspace({ options }) {
         </aside>
 
         {/* RIGHT COLUMN: 3D Preview — sticky on both mobile and desktop */}
-        <main className="min-w-0 space-y-5 order-1 min-[1041px]:order-2 sticky top-0 max-[1040px]:z-20 max-[1040px]:bg-[var(--color-bg,#0a0a0a)] max-[1040px]:pb-3 min-[1041px]:top-5">
+        <main className="min-w-0 space-y-5 order-1 min-[1041px]:order-2 sticky top-0 max-[1041px]:z-20 max-[1041px]:bg-[var(--color-bg,#0a0a0a)] max-[1041px]:pb-3 min-[1041px]:top-5">
           {/* Header Title with live status */}
           <div className="flex items-center justify-between pb-2 border-b border-line">
             <div>
-              <h1 className="font-display text-[26px] max-[760px]:text-[22px] font-semibold text-ink leading-tight m-0">
+              <h1 className="font-display text-[26px] max-[761px]:text-[22px] font-semibold text-ink leading-tight m-0">
                 Create Your Custom 3D Design
               </h1>
               <p className="mt-1 font-sans text-[13px] text-muted">Real-time 3D solid model preview</p>
@@ -651,7 +651,7 @@ function CustomiserWorkspace({ options }) {
           />
 
           {/* Live Print Facts Card — desktop only here; repeats below grid on mobile */}
-          <div className="max-[1040px]:hidden space-y-4">
+          <div className="max-[1041px]:hidden space-y-4">
             <DraftControlsBar
               hasDraft={hasDraft}
               savedAt={savedAt}
@@ -665,7 +665,7 @@ function CustomiserWorkspace({ options }) {
           </div>
 
           {/* Customization Summary — desktop only here; repeats below grid on mobile */}
-          <div className="max-[1040px]:hidden">
+          <div className="max-[1041px]:hidden">
             <CustomizationSummary
               design={design}
               quantity={quantity}

@@ -47,7 +47,7 @@ function CustomCard({ product, index, priceCents }) {
 
         <div className="font-sans text-[12.5px] font-semibold text-muted uppercase tracking-[0.08em] mt-4">3D Customisable</div>
         <Link to={product.route} className="block">
-          <h3 className="font-sans text-[16px] max-[760px]:text-[14.5px] font-semibold text-ink leading-[1.3] mt-1 mb-1 hover:text-accent transition-colors line-clamp-1">
+          <h3 className="font-sans text-[16px] max-[761px]:text-[14.5px] font-semibold text-ink leading-[1.3] mt-1 mb-1 hover:text-accent transition-colors line-clamp-1">
             {product.name}
           </h3>
         </Link>
@@ -62,7 +62,7 @@ function CustomCard({ product, index, priceCents }) {
 
       <div className="mt-3.5">
         <Link to={product.route} className="block">
-          <Button variant="secondary" size="sm" className="w-full h-[38px] max-[760px]:h-[40px] max-[760px]:text-[13px] max-[760px]:px-2.5">
+          <Button variant="secondary" size="sm" className="w-full h-[38px] max-[761px]:h-[40px] max-[761px]:text-[13px] max-[761px]:px-2.5">
             Customise Now
           </Button>
         </Link>
@@ -77,12 +77,12 @@ export default function CustomisableProducts() {
   if (products.length === 0) return null
 
   return (
-    <section className="py-21 max-[1040px]:py-16 max-[760px]:py-12 border-b border-line">
-      <div className="mx-auto max-w-[1800px] px-10 max-[1040px]:px-7 max-[760px]:px-[18px]">
-        <div className="flex flex-col min-[761px]:flex-row justify-between items-start min-[761px]:items-end gap-5 mb-8.5 max-[760px]:mb-6">
+    <section className="py-21 max-[1041px]:py-16 max-[761px]:py-12 border-b border-line">
+      <div className="mx-auto max-w-[1800px] px-10 max-[1041px]:px-7 max-[761px]:px-[18px]">
+        <div className="flex flex-col min-[761px]:flex-row justify-between items-start min-[761px]:items-end gap-5 mb-8.5 max-[761px]:mb-6">
           <div>
             <span className="font-sans text-[12px] font-bold uppercase tracking-[0.16em] text-accent block">Design your own</span>
-            <h2 className="font-display text-[38px] max-[760px]:text-[28px] font-semibold text-ink leading-[1.12] tracking-[-0.02em] mt-3">
+            <h2 className="font-display text-[38px] max-[761px]:text-[28px] font-semibold text-ink leading-[1.12] tracking-[-0.02em] mt-3">
               3D customisable gifts
             </h2>
             <p className="font-sans text-[15px] text-muted max-w-[44ch] mt-2.5">
@@ -100,7 +100,7 @@ export default function CustomisableProducts() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 min-[900px]:grid-cols-4 gap-6 max-[760px]:gap-3.5">
+        <div className="grid grid-cols-2 min-[900px]:grid-cols-4 gap-6 max-[761px]:gap-3.5">
           {products.slice(0, 4).map((product, idx) => (
             <CustomCard key={product.id} product={product} index={idx} priceCents={startingPrices[product.id]} />
           ))}

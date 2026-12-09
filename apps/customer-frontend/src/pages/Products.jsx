@@ -59,13 +59,13 @@ export default function Products() {
 
   return (
     <div className="bg-bg text-ink min-h-[80vh]">
-      <div className="mx-auto max-w-[1800px] px-10 max-[1040px]:px-7 max-[760px]:px-[18px] py-12">
+      <div className="mx-auto max-w-[1800px] px-10 max-[1041px]:px-7 max-[761px]:px-[18px] py-12">
         {/* Page Header */}
         <div className="mb-8 pb-5 border-b border-line">
           <span className="font-sans text-[12px] font-bold uppercase tracking-[0.16em] text-accent block">
             Catalog
           </span>
-          <h1 className="font-display text-[38px] max-[760px]:text-[30px] font-semibold text-ink leading-[1.12] tracking-[-0.02em] mt-2">
+          <h1 className="font-display text-[38px] max-[761px]:text-[30px] font-semibold text-ink leading-[1.12] tracking-[-0.02em] mt-2">
             All 3D Engineered Products
           </h1>
           <p className="font-sans text-[15px] text-muted mt-2">

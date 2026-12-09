@@ -381,7 +381,8 @@ export default function OrderDetail() {
     try {
       const { order: updated, refund } = await retryOrderRefund(id)
       setOrder(updated)
-      if (refund?.ok) setSuccessMessage('The refund was sent to the customer.')
+      if (refund?.alreadyRefunded) setSuccessMessage('Razorpay had already refunded this payment. The record is now up to date.')
+      else if (refund?.ok) setSuccessMessage('The refund was sent to the customer.')
       else if (refund?.error) setError(`The refund failed: ${refund.error}`)
       else setSuccessMessage('Nothing to refund: the payment is already refunded or was never paid.')
     } catch (err) {

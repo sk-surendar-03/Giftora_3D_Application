@@ -75,7 +75,7 @@ function ProfileDropdown({ user, updateUser, onLogout }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[50px] w-[min(320px,calc(100vw-36px))] rounded-xl border border-border bg-surface shadow-xl z-50 overflow-hidden max-[760px]:fixed max-[760px]:left-[18px] max-[760px]:right-[18px] max-[760px]:top-[72px] max-[760px]:w-auto max-[760px]:max-h-[calc(100dvh-90px)] max-[760px]:overflow-y-auto">
+        <div className="absolute right-0 top-[50px] w-[min(320px,calc(100vw-36px))] rounded-xl border border-border bg-surface shadow-xl z-50 overflow-hidden max-[761px]:fixed max-[761px]:left-[18px] max-[761px]:right-[18px] max-[761px]:top-[72px] max-[761px]:w-auto max-[761px]:max-h-[calc(100dvh-90px)] max-[761px]:overflow-y-auto">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-alt">
             <div>
@@ -201,7 +201,7 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-surface text-ink">
-      <div className="mx-auto flex h-[76px] max-[760px]:h-[64px] max-w-[1800px] items-center justify-between gap-8 max-[1040px]:gap-4 max-[480px]:gap-2 min-[761px]:max-[1040px]:gap-3 px-10 max-[1040px]:px-7 min-[761px]:max-[1040px]:px-5 max-[760px]:px-[18px] max-[480px]:px-3">
+      <div className="mx-auto flex h-[76px] max-[761px]:h-[64px] max-w-[1800px] items-center justify-between gap-8 max-[1041px]:gap-4 max-[480px]:gap-2 min-[761px]:max-[1041px]:gap-3 px-10 max-[1041px]:px-7 min-[761px]:max-[1041px]:px-5 max-[761px]:px-[18px] max-[480px]:px-3">
         
         {/* Left: Hamburger for mobile + Logo */}
         <div className="flex min-w-0 items-center gap-3 max-[480px]:gap-0.5">
@@ -237,14 +237,14 @@ export default function Header() {
                 e.target.style.display = 'none'
               }}
             />
-            <span className="font-display text-[22px] max-[1040px]:text-[19px] min-[761px]:max-[1040px]:text-[18px] max-[480px]:text-[14px] max-[370px]:text-[13px] font-semibold tracking-[-0.02em] text-ink truncate">
+            <span className="font-display text-[22px] max-[1041px]:text-[19px] min-[761px]:max-[1041px]:text-[18px] max-[480px]:text-[14px] max-[370px]:text-[13px] font-semibold tracking-[-0.02em] text-ink truncate">
               JAS 3D PRINTING
             </span>
           </Link>
         </div>
 
         {/* Center: Desktop Navigation */}
-        <nav className="hidden min-[761px]:flex flex-1 items-center gap-[22px] max-[1040px]:gap-3 text-[14.5px] max-[1040px]:text-[13px] font-medium font-sans">
+        <nav className="hidden min-[761px]:flex flex-1 items-center gap-[22px] max-[1041px]:gap-3 text-[14.5px] max-[1041px]:text-[13px] font-medium font-sans">
           {navLinks.map((link) => (
             <NavLink
               key={link.to}
@@ -265,7 +265,7 @@ export default function Header() {
         </nav>
 
         {/* Right: Tools & Actions */}
-        <div className="flex shrink-0 items-center gap-2.5 min-[761px]:max-[1040px]:gap-1.5 max-[480px]:gap-0.5">
+        <div className="flex shrink-0 items-center gap-2.5 min-[761px]:max-[1041px]:gap-1.5 max-[480px]:gap-0.5">
           {/* Search pill on desktop */}
           <form
             onSubmit={handleSearchSubmit}

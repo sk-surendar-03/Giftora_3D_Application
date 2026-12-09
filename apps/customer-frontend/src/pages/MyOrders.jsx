@@ -83,14 +83,14 @@ export default function MyOrders() {
 
   return (
     <div className="bg-bg text-ink min-h-[80vh] pb-20">
-      <div className="mx-auto max-w-[900px] px-10 max-[760px]:px-[18px] py-12">
+      <div className="mx-auto max-w-[900px] px-10 max-[761px]:px-[18px] py-12">
         <div className="pb-6 border-b border-line mb-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <span className="font-sans text-[12px] font-bold uppercase tracking-[0.16em] text-accent block">
                 Customer Account
               </span>
-              <h1 className="font-display text-[38px] max-[760px]:text-[28px] font-semibold text-ink leading-[1.12] tracking-[-0.02em] mt-2">
+              <h1 className="font-display text-[38px] max-[761px]:text-[28px] font-semibold text-ink leading-[1.12] tracking-[-0.02em] mt-2">
                 Track Orders / My Orders
               </h1>
             </div>

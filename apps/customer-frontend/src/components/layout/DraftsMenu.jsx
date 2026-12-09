@@ -100,7 +100,7 @@ export default function DraftsMenu() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-[280px] max-w-[calc(100vw-24px)] rounded-card border border-border bg-surface p-2 shadow-lg max-[760px]:fixed max-[760px]:left-3 max-[760px]:right-3 max-[760px]:top-[72px] max-[760px]:w-auto max-[760px]:max-w-none max-[760px]:max-h-[calc(100dvh-90px)] max-[760px]:overflow-y-auto">
+        <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-[280px] max-w-[calc(100vw-24px)] rounded-card border border-border bg-surface p-2 shadow-lg max-[761px]:fixed max-[761px]:left-3 max-[761px]:right-3 max-[761px]:top-[72px] max-[761px]:w-auto max-[761px]:max-w-none max-[761px]:max-h-[calc(100dvh-90px)] max-[761px]:overflow-y-auto">
           <p className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">My drafts</p>
           {drafts.length === 0 ? (
             <p className="px-3 py-3 text-[13px] text-muted">No saved drafts yet. Designs you save appear here.</p>

@@ -6,18 +6,18 @@ export default function ProductSection({ eyebrow, title, subtitle, products, cla
   const displayProducts = products.slice(0, 4)
 
   return (
-    <section className={`py-21 max-[1040px]:py-16 max-[760px]:py-12 ${className}`}>
-      <div className="mx-auto max-w-[1800px] px-10 max-[1040px]:px-7 max-[760px]:px-[18px]">
+    <section className={`py-21 max-[1041px]:py-16 max-[761px]:py-12 ${className}`}>
+      <div className="mx-auto max-w-[1800px] px-10 max-[1041px]:px-7 max-[761px]:px-[18px]">
         
         {/* Section Head */}
-        <div className="flex flex-col min-[761px]:flex-row justify-between items-start min-[761px]:items-end gap-5 mb-8.5 max-[760px]:mb-6">
+        <div className="flex flex-col min-[761px]:flex-row justify-between items-start min-[761px]:items-end gap-5 mb-8.5 max-[761px]:mb-6">
           <div>
             {eyebrow && (
               <span className="font-sans text-[12px] font-bold uppercase tracking-[0.16em] text-accent block">
                 {eyebrow}
               </span>
             )}
-            <h2 className="font-display text-[38px] max-[760px]:text-[28px] font-semibold text-ink leading-[1.12] tracking-[-0.02em] mt-3">
+            <h2 className="font-display text-[38px] max-[761px]:text-[28px] font-semibold text-ink leading-[1.12] tracking-[-0.02em] mt-3">
               {title}
             </h2>
             {subtitle && (
@@ -39,7 +39,7 @@ export default function ProductSection({ eyebrow, title, subtitle, products, cla
 
         {/* Product Cards Grid: .prods { grid-template-columns: repeat(4, 1fr); gap: 24px; }
             <=1040px: repeat(2, 1fr); <=760px: gap: 14px; */}
-        <div className="grid grid-cols-2 min-[900px]:grid-cols-4 gap-6 max-[760px]:gap-3.5">
+        <div className="grid grid-cols-2 min-[900px]:grid-cols-4 gap-6 max-[761px]:gap-3.5">
           {displayProducts.map((product, idx) => (
             <ProductCard key={product.id} product={product} index={idx} />
           ))}

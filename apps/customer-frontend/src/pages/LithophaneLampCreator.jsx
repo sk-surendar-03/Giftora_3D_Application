@@ -682,7 +682,7 @@ export default function LithophaneLampCreator() {
     const building = gen.status === 'generating'
     const failed = Boolean(gen.error && gen.error.code !== 'NOT_IMPLEMENTED')
     return (
-      <div className="mx-auto max-w-[1800px] px-10 max-[1040px]:px-7 max-[760px]:px-[18px] py-5">
+      <div className="mx-auto max-w-[1800px] px-10 max-[1041px]:px-7 max-[761px]:px-[18px] py-5">
         {/* Studio switcher pills */}
         <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
           <Link
@@ -757,7 +757,7 @@ export default function LithophaneLampCreator() {
 
         <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line pb-2">
           <div className="min-w-0 max-w-full">
-            <h1 className="m-0 whitespace-nowrap font-display text-[26px] font-semibold leading-tight text-ink max-[760px]:text-[clamp(17px,5.4vw,22px)]">
+            <h1 className="m-0 whitespace-nowrap font-display text-[26px] font-semibold leading-tight text-ink max-[761px]:text-[clamp(17px,5.4vw,22px)]">
               Design Your Lithophane Lamp
             </h1>
             <p className="mt-1 font-sans text-[13px] text-muted">Turn a photo into a glowing 3D lamp. Your photo stays in your browser.</p>
@@ -840,7 +840,7 @@ export default function LithophaneLampCreator() {
   }
 
   return (
-    <div className="mx-auto max-w-[1800px] px-10 py-5 max-[1040px]:px-7 max-[760px]:px-[18px]">
+    <div className="mx-auto max-w-[1800px] px-10 py-5 max-[1041px]:px-7 max-[761px]:px-[18px]">
       <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
         <Link
           to="/3d-customisation"
@@ -890,10 +890,10 @@ export default function LithophaneLampCreator() {
           <div className="min-[1041px]:hidden">{results}</div>
         </aside>
 
-        <main className="order-1 min-w-0 space-y-5 min-[1041px]:sticky min-[1041px]:top-5 min-[1041px]:order-2 max-[1040px]:sticky max-[1040px]:top-0 max-[1040px]:z-20 max-[1040px]:bg-surface max-[1040px]:pb-3">
+        <main className="order-1 min-w-0 space-y-5 min-[1041px]:sticky min-[1041px]:top-5 min-[1041px]:order-2 max-[1041px]:sticky max-[1041px]:top-0 max-[1041px]:z-20 max-[1041px]:bg-surface max-[1041px]:pb-3">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line pb-2">
             <div className="min-w-0 max-w-full">
-              <h1 className="m-0 whitespace-nowrap font-display text-[26px] font-semibold leading-tight text-ink max-[760px]:text-[clamp(17px,5.4vw,22px)]">
+              <h1 className="m-0 whitespace-nowrap font-display text-[26px] font-semibold leading-tight text-ink max-[761px]:text-[clamp(17px,5.4vw,22px)]">
                 Design Your Lithophane Lamp
               </h1>
               <p className="mt-1 font-sans text-[13px] text-muted">Turn a photo into a glowing 3D lamp. Your photo stays in your browser.</p>
@@ -904,7 +904,7 @@ export default function LithophaneLampCreator() {
             <Preview3D ref={previewRef} result={gen.result} message={message} params={resolved} grid={photo ? grid : null} />
           </div>
 
-          <div className="max-[1040px]:hidden">{results}</div>
+          <div className="max-[1041px]:hidden">{results}</div>
         </main>
       </div>
     </div>

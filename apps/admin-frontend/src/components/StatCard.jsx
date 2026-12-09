@@ -11,7 +11,7 @@ export default function StatCard({ label, value, hint, delta, icon }) {
           )}
         </span>
       </div>
-      <p className="mt-2 font-display text-[28px] max-[760px]:text-[22px] font-bold text-ink leading-none tracking-[-0.01em] m-0">
+      <p className="mt-2 font-display text-[28px] max-[761px]:text-[22px] font-bold text-ink leading-none tracking-[-0.01em] m-0">
         {value}
       </p>
       {hint && (

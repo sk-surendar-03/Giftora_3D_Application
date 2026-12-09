@@ -86,7 +86,7 @@ export default function OrderDetails() {
 
   return (
     <div className="bg-bg text-ink min-h-[80vh] pb-20">
-      <div className="mx-auto max-w-[900px] px-10 max-[760px]:px-[18px] py-12">
+      <div className="mx-auto max-w-[900px] px-10 max-[761px]:px-[18px] py-12">
         <nav className="mb-6 text-[13px] text-muted">
           <Link to="/my-orders" className="hover:text-ink">
             My Orders
@@ -97,7 +97,7 @@ export default function OrderDetails() {
 
         <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-line mb-8">
           <div>
-            <h1 className="font-mono text-[30px] max-[760px]:text-[24px] font-bold text-accent m-0">
+            <h1 className="font-mono text-[30px] max-[761px]:text-[24px] font-bold text-accent m-0">
               {order.orderNumber}
             </h1>
             <p className="mt-1 font-sans text-[13.5px] text-muted m-0">Placed on {formatDate(order.createdAt)}</p>

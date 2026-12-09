@@ -26,7 +26,7 @@ export default function AnnouncementBar() {
   }
 
   return (
-    <div className="bg-band text-ink text-center py-2 px-4 text-[12.5px] max-[760px]:text-[11.5px] font-medium tracking-[0.02em] select-none">
+    <div className="bg-band text-ink text-center py-2 px-4 text-[12.5px] max-[761px]:text-[11.5px] font-medium tracking-[0.02em] select-none">
       {announcement.text.trim()}
     </div>
   )

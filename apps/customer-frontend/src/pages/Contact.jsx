@@ -80,13 +80,13 @@ export default function Contact() {
 
   return (
     <div className="bg-bg text-ink min-h-[80vh] pb-20">
-      <div className="mx-auto max-w-[1100px] px-10 max-[760px]:px-[18px] py-12">
+      <div className="mx-auto max-w-[1100px] px-10 max-[761px]:px-[18px] py-12">
         {/* Header */}
         <div className="pb-6 border-b border-line mb-10">
           <span className="font-sans text-[12px] font-bold uppercase tracking-[0.16em] text-accent block">
             Customer Support
           </span>
-          <h1 className="font-display text-[40px] max-[760px]:text-[30px] font-semibold text-ink leading-[1.12] tracking-[-0.02em] mt-2">
+          <h1 className="font-display text-[40px] max-[761px]:text-[30px] font-semibold text-ink leading-[1.12] tracking-[-0.02em] mt-2">
             Contact Us
           </h1>
           <p className="mt-2 text-base text-muted max-w-2xl leading-relaxed">

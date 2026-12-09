@@ -130,7 +130,7 @@ export default function Checkout() {
 
   return (
     <div className="bg-bg text-ink min-h-[80vh] pb-20">
-      <div className="mx-auto max-w-[1800px] px-10 max-[1040px]:px-7 max-[760px]:px-[18px] py-10">
+      <div className="mx-auto max-w-[1800px] px-10 max-[1041px]:px-7 max-[761px]:px-[18px] py-10">
         
         {/* Header & Stepper */}
         <div className="flex flex-col min-[761px]:flex-row min-[761px]:items-end justify-between gap-4 pb-6 border-b border-line mb-8">
@@ -138,7 +138,7 @@ export default function Checkout() {
             <span className="font-sans text-[12px] font-bold uppercase tracking-[0.16em] text-accent block">
               Step 2 of 2
             </span>
-            <h1 className="font-display text-[40px] max-[760px]:text-[30px] font-semibold text-ink leading-[1.12] tracking-[-0.02em] mt-2">
+            <h1 className="font-display text-[40px] max-[761px]:text-[30px] font-semibold text-ink leading-[1.12] tracking-[-0.02em] mt-2">
               Checkout
             </h1>
           </div>
@@ -160,7 +160,7 @@ export default function Checkout() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 min-[1041px]:grid-cols-[1.6fr_1fr] gap-9 items-start">
+        <div className="grid grid-cols-1 min-[1041px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-9 items-start">
           
           {/* Left Column: Addresses & Options */}
           <div className="space-y-6">

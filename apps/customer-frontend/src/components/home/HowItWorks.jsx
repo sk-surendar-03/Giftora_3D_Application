@@ -18,15 +18,15 @@ const steps = [
 
 export default function HowItWorks() {
   return (
-    <section className="bg-alt py-21 max-[1040px]:py-16 max-[760px]:py-12 border-y border-line">
-      <div className="mx-auto max-w-[1800px] px-10 max-[1040px]:px-7 max-[760px]:px-[18px]">
+    <section className="bg-alt py-21 max-[1041px]:py-16 max-[761px]:py-12 border-y border-line">
+      <div className="mx-auto max-w-[1800px] px-10 max-[1041px]:px-7 max-[761px]:px-[18px]">
         
         {/* Section Header */}
-        <div className="mb-9 max-[760px]:mb-6">
+        <div className="mb-9 max-[761px]:mb-6">
           <span className="font-sans text-[12px] font-bold uppercase tracking-[0.16em] text-accent">
             How it works
           </span>
-          <h2 className="font-display text-[38px] max-[760px]:text-[28px] font-semibold text-ink leading-[1.12] tracking-[-0.02em] mt-3">
+          <h2 className="font-display text-[38px] max-[761px]:text-[28px] font-semibold text-ink leading-[1.12] tracking-[-0.02em] mt-3">
             Three steps to something personal
           </h2>
         </div>

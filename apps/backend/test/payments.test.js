@@ -567,3 +567,20 @@ test('a refund that failed can be retried, and then goes through exactly once', 
     w.restore()
   }
 })
+
+test('if Razorpay already refunded the payment, we just update our record and do not refund again', async () => {
+  const c = fakeClient({ payment: (id) => ({ id, order_id: 'order_rzp1', amount: 50000, status: 'captured', method: 'upi', amount_refunded: 50000 }) })
+  const w = await setup({ client: c })
+  try {
+    newOrder(w)
+    await startPaymentForOrder(w.orders.get('o1'))
+    await verifyAndConfirm('u1', goodBody())
+    w.orders.get('o1').status = 'CANCELLED'
+    const result = await refundOrderPayment('o1')
+    assert.deepEqual(result, { ok: true, amountCents: 0, alreadyRefunded: true })
+    assert.equal(c.calls.refund.length, 0) // no second refund
+    assert.deepEqual([w.payments[0].status, w.payments[0].refundedCents, w.payments[0].failureReason], ['REFUNDED', 50000, null])
+  } finally {
+    w.restore()
+  }
+})

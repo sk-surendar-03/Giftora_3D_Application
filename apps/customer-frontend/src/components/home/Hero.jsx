@@ -80,9 +80,9 @@ export default function Hero() {
       />
 
       {/* Text overlay */}
-      <div className="absolute inset-0 flex items-center max-[760px]:items-start max-[760px]:pt-5" style={{ zIndex: 3 }}>
-        <div className="w-full pl-[clamp(16px,6vw,96px)] pr-6 max-[760px]:pl-4 max-[760px]:pr-4">
-          <div className="max-w-[520px] max-[760px]:max-w-[58%]">
+      <div className="absolute inset-0 flex items-center max-[761px]:items-start max-[761px]:pt-5" style={{ zIndex: 3 }}>
+        <div className="w-full pl-[clamp(16px,6vw,96px)] pr-6 max-[761px]:pl-4 max-[761px]:pr-4">
+          <div className="max-w-[520px] max-[761px]:max-w-[58%]">
 
             <div className="hidden min-[761px]:flex items-center gap-2 mb-3">
               <span className="w-6 h-[2px] shrink-0" style={{ background: '#D9AE4E' }} />
@@ -95,7 +95,7 @@ export default function Hero() {
             </div>
 
             <h1
-              className="font-display font-bold leading-[1.05] tracking-[-0.02em] mb-3 max-[760px]:mb-2"
+              className="font-display font-bold leading-[1.05] tracking-[-0.02em] mb-3 max-[761px]:mb-2"
               style={{
                 fontSize: 'clamp(20px, 3.8vw, 62px)',
                 color: '#ffffff',
@@ -106,7 +106,7 @@ export default function Hero() {
             </h1>
 
             <p
-              className="leading-[1.5] mb-4 max-[760px]:mb-3"
+              className="leading-[1.5] mb-4 max-[761px]:mb-3"
               style={{
                 fontSize: 'clamp(10px, 1.4vw, 17px)',
                 color: 'rgba(255,240,200,0.95)',
@@ -116,14 +116,14 @@ export default function Hero() {
               Design a keepsake in 3D, preview it from every angle, and we will make it just for them.
             </p>
 
-            <div className="flex flex-row items-center gap-2 max-[760px]:mb-0 min-[761px]:gap-3 min-[761px]:mb-5">
+            <div className="flex flex-row items-center gap-2 max-[761px]:mb-0 min-[761px]:gap-3 min-[761px]:mb-5">
               <Link to={customiseLink} className="flex-1 min-[761px]:flex-none">
-                <Button variant="hero" size="lg" className="w-full whitespace-nowrap max-[760px]:!text-[10px] max-[760px]:!py-0 max-[760px]:!px-2 max-[760px]:!h-7 max-[760px]:!leading-7">
+                <Button variant="hero" size="lg" className="w-full whitespace-nowrap max-[761px]:!text-[10px] max-[761px]:!py-0 max-[761px]:!px-2 max-[761px]:!h-7 max-[761px]:!leading-7">
                   <span>Start personalising</span>
                 </Button>
               </Link>
               <Link to="/products" className="flex-1 min-[761px]:flex-none">
-                <Button variant="hero2" size="lg" className="w-full whitespace-nowrap max-[760px]:!text-[10px] max-[760px]:!py-0 max-[760px]:!px-2 max-[760px]:!h-7 max-[760px]:!leading-7"
+                <Button variant="hero2" size="lg" className="w-full whitespace-nowrap max-[761px]:!text-[10px] max-[761px]:!py-0 max-[761px]:!px-2 max-[761px]:!h-7 max-[761px]:!leading-7"
                   style={{ borderColor: 'rgba(217,174,78,0.5)', color: '#f0e0b4' }}>
                   Browse Products
                 </Button>
@@ -131,7 +131,7 @@ export default function Hero() {
             </div>
 
             <div
-              className="flex flex-wrap items-center gap-3 font-medium max-[760px]:gap-x-2 max-[760px]:gap-y-0.5 max-[760px]:mt-1.5"
+              className="flex flex-wrap items-center gap-3 font-medium max-[761px]:gap-x-2 max-[761px]:gap-y-0.5 max-[761px]:mt-1.5"
               style={{
                 fontSize: 'clamp(9px, 1.2vw, 13px)',
                 color: 'rgba(255,240,200,0.9)',
@@ -164,7 +164,7 @@ export default function Hero() {
 
       {/* Dot indicators */}
       <div
-        className="absolute bottom-4 min-[761px]:bottom-7 flex items-center gap-2"
+        className="absolute bottom-1 min-[761px]:bottom-4 flex items-center"
         style={{ left: '50%', transform: 'translateX(-50%)', zIndex: 4 }}
       >
         {SLIDES.map((_, i) => (
@@ -173,22 +173,33 @@ export default function Hero() {
             onClick={() => goTo(i)}
             aria-label={`Go to slide ${i + 1}`}
             style={{
-              width: i === current ? 24 : 8,
-              height: 8,
-              borderRadius: 4,
+              // a 24px-high tap area around the small visible dot
+              height: 24,
+              padding: '0 8px',
               border: 'none',
+              background: 'none',
               cursor: 'pointer',
-              transition: 'width 0.35s ease, background 0.35s ease',
-              background: i === current ? '#D9AE4E' : 'rgba(255,255,255,0.4)',
-              padding: 0,
+              display: 'flex',
+              alignItems: 'center',
             }}
-          />
+          >
+            <span
+              style={{
+                display: 'block',
+                width: i === current ? 24 : 8,
+                height: 8,
+                borderRadius: 4,
+                transition: 'width 0.35s ease, background 0.35s ease',
+                background: i === current ? '#D9AE4E' : 'rgba(255,255,255,0.4)',
+              }}
+            />
+          </button>
         ))}
       </div>
 
       {/* Preview in 3D badge */}
       <div
-        className="flex absolute items-center gap-2 rounded-card max-[760px]:bottom-3 max-[760px]:right-3 max-[760px]:px-2.5 max-[760px]:py-2 min-[761px]:bottom-6 min-[761px]:right-8 min-[761px]:gap-3 min-[761px]:px-4 min-[761px]:py-3"
+        className="flex absolute items-center gap-2 rounded-card max-[761px]:bottom-3 max-[761px]:right-3 max-[761px]:px-2.5 max-[761px]:py-2 min-[761px]:bottom-6 min-[761px]:right-8 min-[761px]:gap-3 min-[761px]:px-4 min-[761px]:py-3"
         style={{
           background: 'rgba(10,10,10,0.75)',
           border: '1px solid rgba(217,174,78,0.35)',
@@ -198,17 +209,17 @@ export default function Hero() {
         }}
       >
         <span
-          className="flex items-center justify-center rounded-full max-[760px]:h-[28px] max-[760px]:w-[28px] min-[761px]:h-[36px] min-[761px]:w-[36px]"
+          className="flex items-center justify-center rounded-full max-[761px]:h-[28px] max-[761px]:w-[28px] min-[761px]:h-[36px] min-[761px]:w-[36px]"
           style={{ background: 'rgba(217,174,78,0.15)', color: '#D9AE4E' }}
         >
-          <svg className="max-[760px]:w-4 max-[760px]:h-4 w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+          <svg className="max-[761px]:w-4 max-[761px]:h-4 w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
             <path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z" />
             <path d="M12 12 4 7.5M12 12l8-4.5M12 12v9" />
           </svg>
         </span>
         <div>
-          <div className="font-semibold leading-tight max-[760px]:text-[11px] min-[761px]:text-[14px]" style={{ color: '#fff' }}>Preview in 3D</div>
-          <div className="leading-tight max-[760px]:text-[10px] min-[761px]:text-[12px]" style={{ color: 'rgba(217,174,78,0.8)' }}>Before we print</div>
+          <div className="font-semibold leading-tight max-[761px]:text-[11px] min-[761px]:text-[14px]" style={{ color: '#fff' }}>Preview in 3D</div>
+          <div className="leading-tight max-[761px]:text-[10px] min-[761px]:text-[12px]" style={{ color: 'rgba(217,174,78,0.8)' }}>Before we print</div>
         </div>
       </div>
 

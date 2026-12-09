@@ -163,7 +163,7 @@ export default function ProductCard({ product, index = 0 }) {
 
         {/* Product Title */}
         <Link to={`/products/${product.slug}`} className="block">
-          <h3 className="font-sans text-[16px] max-[760px]:text-[14.5px] font-semibold text-ink leading-[1.3] mt-1 mb-1 hover:text-accent transition-colors line-clamp-1">
+          <h3 className="font-sans text-[16px] max-[761px]:text-[14.5px] font-semibold text-ink leading-[1.3] mt-1 mb-1 hover:text-accent transition-colors line-clamp-1">
             {product.name}
           </h3>
         </Link>
@@ -197,7 +197,7 @@ export default function ProductCard({ product, index = 0 }) {
         )}
 
         {/* Price Row: selling price, and dynamic original price & discount if configured */}
-        <div className="flex items-baseline gap-2 mt-1.5 font-sans">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mt-1.5 font-sans">
           <b className="text-[18px] font-bold text-ink">{priceDisplay}</b>
           {hasOriginalPrice && (
             <s className="text-[14px] text-muted">₹{product.originalPrice}</s>
@@ -236,7 +236,7 @@ export default function ProductCard({ product, index = 0 }) {
       {/* Button: Buy Now */}
       <div className="mt-3.5">
         <Link to={`/products/${product.slug}`} className="block">
-          <Button variant="secondary" size="sm" className="w-full h-[38px] max-[760px]:h-[40px] max-[760px]:text-[13px] max-[760px]:px-2.5">
+          <Button variant="secondary" size="sm" className="w-full h-[38px] max-[761px]:h-[40px] max-[761px]:text-[13px] max-[761px]:px-2.5">
             Buy Now
           </Button>
         </Link>

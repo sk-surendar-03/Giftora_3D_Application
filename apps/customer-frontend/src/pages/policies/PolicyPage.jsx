@@ -28,10 +28,10 @@ export default function PolicyPage({ slug }) {
 
   return (
     <div className="bg-bg text-ink min-h-[80vh] pb-20">
-      <div className="mx-auto max-w-[860px] px-10 max-[760px]:px-[18px] py-12">
+      <div className="mx-auto max-w-[860px] px-10 max-[761px]:px-[18px] py-12">
         <div className="pb-6 border-b border-line mb-8">
           <span className="font-sans text-[12px] font-bold uppercase tracking-[0.16em] text-accent block">{policy.eyebrow}</span>
-          <h1 className="font-display text-[40px] max-[760px]:text-[30px] font-semibold text-ink leading-[1.12] tracking-[-0.02em] mt-2">
+          <h1 className="font-display text-[40px] max-[761px]:text-[30px] font-semibold text-ink leading-[1.12] tracking-[-0.02em] mt-2">
             {policy.title}
           </h1>
           <p className="mt-2 text-base text-muted leading-relaxed">{policy.intro}</p>

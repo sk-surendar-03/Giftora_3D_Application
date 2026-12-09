@@ -29,7 +29,7 @@ const columns = [
 export default function Footer() {
   return (
     <footer className="border-t border-line bg-band text-muted pt-16 pb-7">
-      <div className="mx-auto max-w-[1800px] px-10 max-[1040px]:px-7 max-[760px]:px-[18px]">
+      <div className="mx-auto max-w-[1800px] px-10 max-[1041px]:px-7 max-[761px]:px-[18px]">
         <div className="flex flex-col min-[761px]:flex-row min-[761px]:justify-between gap-8 min-[761px]:gap-x-8">
 
           {/* Brand info */}
