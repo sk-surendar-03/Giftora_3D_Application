@@ -64,6 +64,7 @@ export function createRazorpayClient({ keyId, keySecret, fetchImpl = fetch }) {
     fetchPayment: (paymentId) => call('GET', `/payments/${encodeURIComponent(paymentId)}`),
     capturePayment: (paymentId, amountCents) => call('POST', `/payments/${encodeURIComponent(paymentId)}/capture`, { amount: amountCents, currency: 'INR' }),
     fetchOrderPayments: (orderId) => call('GET', `/orders/${encodeURIComponent(orderId)}/payments`),
+    fetchRefunds: (paymentId) => call('GET', `/payments/${encodeURIComponent(paymentId)}/refunds`),
     refundPayment: (paymentId, { amountCents, notes }) => call('POST', `/payments/${encodeURIComponent(paymentId)}/refund`, { amount: amountCents, speed: 'normal', notes }),
   }
 }

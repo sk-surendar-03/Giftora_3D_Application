@@ -8,7 +8,7 @@ import OrderStatusBadge from '../components/orders/OrderStatusBadge.jsx'
 import OrderStatusTimeline from '../components/orders/OrderStatusTimeline.jsx'
 import { resolveTrackingUrl } from '../utils/carrierTracking.js'
 import OrderWalletRows, { OrderCreditsNote } from '../components/wallet/OrderWalletRows.jsx'
-import PayNowBanner, { OrderPaymentNote } from '../components/payments/PayNowBanner.jsx'
+import PayNowBanner, { OrderPaymentNote, OrderRefundTracker } from '../components/payments/PayNowBanner.jsx'
 import BrandLoader from '../components/common/BrandLoader.jsx'
 
 function formatPrice(cents) {
@@ -196,6 +196,7 @@ export default function OrderDetails() {
             <OrderWalletRows order={order} />
             <OrderCreditsNote order={order} />
             <OrderPaymentNote order={order} />
+            <OrderRefundTracker order={order} />
           </div>
         </section>
 

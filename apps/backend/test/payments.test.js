@@ -14,6 +14,7 @@ import {
   refundOrderPayment,
   onOrderCancelledOrRefunded,
   expireUnpaidOrders,
+  getRefundsForOrder,
   _setPaymentDeps,
 } from '../src/modules/payments/paymentService.js'
 
@@ -119,6 +120,10 @@ function fakeClient(over = {}) {
       fetchPayment: async (id) => (calls.fetchPayment.push(id), over.payment?.(id) ?? { id, order_id: 'order_rzp1', amount: 50000, status: 'captured', method: 'upi' }),
       capturePayment: async (id, amount) => void calls.capture.push([id, amount]),
       fetchOrderPayments: async (id) => over.orderPayments?.(id) ?? { items: [] },
+      fetchRefunds: async (id) => {
+        if (over.refundsFail) throw new Error('Razorpay is down')
+        return over.refunds?.(id) ?? { items: [] }
+      },
       refundPayment: async (id, a) => {
         if (over.refundFails) throw new Error('refund API down')
         calls.refund.push([id, a.amountCents])
@@ -454,6 +459,42 @@ test('a refund that fails is recorded for the admin and can be tried again', asy
     assert.equal(result.ok, false)
     assert.match(w.payments[0].failureReason, /Refund failed: refund API down/)
     assert.deepEqual([w.payments[0].status, w.payments[0].refundedCents], ['SUCCEEDED', 0]) // not marked refunded
+  } finally {
+    console.error = quiet
+    w.restore()
+  }
+})
+
+test('the customer can see the refund reference numbers (ARN) for their own order only', async () => {
+  const refunds = () => ({ items: [{ id: 'rfnd_1', amount: 50000, status: 'processed', created_at: 1796000000, acquirer_data: { arn: '74123456789' } }] })
+  const w = await setup({ client: fakeClient({ refunds }) })
+  try {
+    newOrder(w)
+    await startPaymentForOrder(w.orders.get('o1'))
+    await verifyAndConfirm('u1', goodBody())
+    assert.deepEqual(await getRefundsForOrder('u1', 'o1'), { refunds: [] }) // nothing refunded yet
+    await refundOrderPayment('o1')
+    const r = await getRefundsForOrder('u1', 'o1')
+    assert.equal(r.refunds.length, 1)
+    assert.deepEqual([r.refunds[0].id, r.refunds[0].amountCents, r.refunds[0].status, r.refunds[0].arn, r.refunds[0].rrn], ['rfnd_1', 50000, 'processed', '74123456789', null])
+    assert.match(r.refunds[0].createdAt, /^20\d\d-/)
+    await assert.rejects(() => getRefundsForOrder('someone-else', 'o1'), { status: 404 })
+    await assert.rejects(() => getRefundsForOrder('u1', 'missing'), { status: 404 })
+  } finally {
+    w.restore()
+  }
+})
+
+test('if Razorpay cannot be reached the refund lookup says so instead of failing', async () => {
+  const w = await setup({ client: fakeClient({ refundsFail: true }) })
+  const quiet = console.error
+  console.error = () => {}
+  try {
+    newOrder(w)
+    await startPaymentForOrder(w.orders.get('o1'))
+    await verifyAndConfirm('u1', goodBody())
+    await refundOrderPayment('o1')
+    assert.deepEqual(await getRefundsForOrder('u1', 'o1'), { refunds: [], unavailable: true })
   } finally {
     console.error = quiet
     w.restore()

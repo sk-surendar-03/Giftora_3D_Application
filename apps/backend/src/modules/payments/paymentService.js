@@ -106,6 +106,37 @@ export async function getPaymentForOrder(userId, orderId) {
   return info
 }
 
+const refundCache = new Map() // orderId -> { at, value }; keeps customers from hammering Razorpay
+const REFUND_CACHE_MS = 5 * 60 * 1000
+
+/** What the customer sees about their refund: when it was sent, the reference numbers, and the bank's ARN once Razorpay has it. */
+export async function getRefundsForOrder(userId, orderId) {
+  const order = await prisma.order.findUnique({ where: { id: orderId } })
+  if (!order || order.userId !== userId) throw new HttpError(404, 'Order not found.')
+  const p = await prisma.payment.findUnique({ where: { orderId } })
+  if (!p || p.provider !== 'razorpay' || !p.providerRef || !(p.refundedCents > 0)) return { refunds: [] }
+  const hit = refundCache.get(orderId)
+  if (hit && Date.now() - hit.at < REFUND_CACHE_MS) return hit.value
+  let value
+  try {
+    const rz = await getClient().fetchRefunds(p.providerRef)
+    const refunds = (rz.items ?? []).map((r) => ({
+      id: r.id,
+      amountCents: r.amount,
+      status: r.status, // pending | processed | failed
+      createdAt: r.created_at ? new Date(r.created_at * 1000).toISOString() : null,
+      arn: r.acquirer_data?.arn || null,
+      rrn: r.acquirer_data?.rrn || null,
+    }))
+    value = { refunds }
+  } catch (err) {
+    console.error('[payments] could not read refunds from Razorpay:', describeRazorpayError(err))
+    return { refunds: [], unavailable: true } // the page still shows the plain "refunded" note
+  }
+  refundCache.set(orderId, { at: Date.now(), value })
+  return value
+}
+
 // ───────────────────────── confirming a payment ─────────────────────────
 
 /** Makes sure Razorpay really holds the money (captures an authorised payment) and that it matches our order. */
@@ -188,6 +219,7 @@ export async function handleRazorpayWebhook(rawBody, signature, env = process.en
 
 /** Sends the money paid online back to the customer's bank. Never throws: a failure is recorded on the payment for the admin. */
 export async function refundOrderPayment(orderId) {
+  refundCache.delete(orderId) // a new refund makes any remembered refund details out of date
   const payment = await prisma.payment.findUnique({ where: { orderId } })
   if (!payment) return { skipped: 'no payment' }
   if (payment.provider !== 'razorpay') return { skipped: 'not an online payment' }

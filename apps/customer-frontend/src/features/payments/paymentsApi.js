@@ -17,3 +17,9 @@ export async function fetchPaymentForOrder(orderId) {
   const { data } = await api.get(`/payments/orders/${encodeURIComponent(orderId)}`)
   return data.payment
 }
+
+/** Refund details for one of the customer's own orders: { refunds: [{ id, amountCents, status, createdAt, arn, rrn }], unavailable? }. */
+export async function fetchRefundsForOrder(orderId) {
+  const { data } = await api.get(`/payments/orders/${encodeURIComponent(orderId)}/refunds`)
+  return data
+}

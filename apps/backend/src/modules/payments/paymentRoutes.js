@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { asyncHandler } from '../../utils/asyncHandler.js'
 import { authenticate } from '../auth/authMiddleware.js'
-import { getPaymentForOrder, handleRazorpayWebhook, paymentGateway, verifyAndConfirm } from './paymentService.js'
+import { getPaymentForOrder, getRefundsForOrder, handleRazorpayWebhook, paymentGateway, verifyAndConfirm } from './paymentService.js'
 
 // ── Customer: /api/v1/payments ──
 export const paymentRouter = Router()
@@ -26,6 +26,14 @@ paymentRouter.get(
   '/orders/:orderId',
   asyncHandler(async (req, res) => {
     res.json({ payment: await getPaymentForOrder(req.user.id, req.params.orderId) })
+  })
+)
+
+// Refund details for the customer's own order (reference numbers to trace it with the bank).
+paymentRouter.get(
+  '/orders/:orderId/refunds',
+  asyncHandler(async (req, res) => {
+    res.json(await getRefundsForOrder(req.user.id, req.params.orderId))
   })
 )
 
