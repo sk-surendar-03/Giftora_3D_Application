@@ -21,8 +21,20 @@ export async function getOrCreateCart(userId) {
   return prisma.cart.create({ data: { userId }, include: CART_INCLUDE })
 }
 
-function sameCustomization(a, b) {
-  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+// Two cart lines are "the same product" when the choices match. Key order and the shipping method's
+// extra details (days, a price saved at another time) must not make them look different.
+function normalizeCustomization(c) {
+  if (!c || typeof c !== 'object') return null
+  const out = {}
+  for (const key of Object.keys(c).sort()) {
+    const v = c[key]
+    out[key] = key === 'shippingMethod' && v && typeof v === 'object' ? { name: v.name } : v
+  }
+  return out
+}
+
+export function sameCustomization(a, b) {
+  return JSON.stringify(normalizeCustomization(a)) === JSON.stringify(normalizeCustomization(b))
 }
 
 /**

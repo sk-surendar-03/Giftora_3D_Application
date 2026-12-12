@@ -30,3 +30,19 @@ test('a broken product list (not an array, or a price that is not a whole number
   await assert.rejects(() => resolveShippingMethod({ name: 'standard Shipping' }, 'oops', noGlobal), { status: 400 })
   await assert.rejects(() => resolveShippingMethod({ name: 'x' }, [{ name: 'x', priceCents: '30' }], noGlobal), { status: 400 })
 })
+
+import { sameCustomization } from '../src/modules/cart/cartService.js'
+
+test('adding the same product again merges into one cart line, even if the saved shipping details differ', () => {
+  const old = { material: 'Demo PLA', size: 'Demo (5 cm)', shippingMethod: { name: 'Express Shipping', priceCents: 5000 } }
+  const fresh = { shippingMethod: { priceCents: 5000, estimatedDays: '1 day', name: 'Express Shipping' }, size: 'Demo (5 cm)', material: 'Demo PLA' }
+  assert.equal(sameCustomization(old, fresh), true)
+})
+
+test('different choices stay separate lines', () => {
+  const a = { material: 'Demo PLA', shippingMethod: { name: 'Express Shipping' } }
+  assert.equal(sameCustomization(a, { ...a, material: 'Silk PLA' }), false)
+  assert.equal(sameCustomization(a, { ...a, shippingMethod: { name: 'standard Shipping' } }), false)
+  assert.equal(sameCustomization(a, { ...a, note: 'gift wrap' }), false)
+  assert.equal(sameCustomization(undefined, null), true)
+})
