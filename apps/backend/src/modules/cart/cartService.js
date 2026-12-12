@@ -31,9 +31,12 @@ function sameCustomization(a, b) {
  * is ignored. Returns null if no method was requested, the server's method
  * object otherwise. Throws 400 on an unknown name.
  */
-async function resolveShippingMethod(clientMethod) {
+export async function resolveShippingMethod(clientMethod, productMethods = [], loadGlobal = getCustomizerShipping) {
   if (!clientMethod || typeof clientMethod.name !== 'string' || !clientMethod.name.trim()) return null
-  const { methods } = await getCustomizerShipping()
+  // An ordinary product has its own shipping options (set per product in admin): those come first.
+  const own = Array.isArray(productMethods) ? productMethods.find((m) => m && m.name === clientMethod.name && Number.isInteger(m.priceCents)) : null
+  if (own) return { ...own }
+  const { methods } = await loadGlobal()
   const serverMethod = methods.find((m) => m.name === clientMethod.name)
   if (!serverMethod) throw new HttpError(400, `Unknown shipping method: ${clientMethod.name}`)
   return serverMethod
@@ -72,7 +75,7 @@ export async function addItem(userId, { productId, quantity, customization }) {
   }
 
   // Resolve shipping method against server config ΓÇö never trust client price.
-  const resolvedShipping = await resolveShippingMethod(customization?.shippingMethod)
+  const resolvedShipping = await resolveShippingMethod(customization?.shippingMethod, product.shippingMethods)
   const safeCustomization = customization ? { ...customization } : {}
   if (resolvedShipping) safeCustomization.shippingMethod = resolvedShipping
 
