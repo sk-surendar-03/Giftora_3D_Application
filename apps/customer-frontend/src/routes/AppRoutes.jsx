@@ -8,6 +8,7 @@ import Home from '../pages/Home'
 const Products = lazy(() => import('../pages/Products'))
 const ProductDetail = lazy(() => import('../pages/ProductDetail'))
 const Customiser = lazy(() => import('../pages/Customiser'))
+const NameCharms = lazy(() => import('../pages/NameCharms'))
 const StandCustomiser = lazy(() => import('../pages/StandCustomiser'))
 const NameplateCustomiser = lazy(() => import('../pages/NameplateCustomiser'))
 const QRStandCustomiser = lazy(() => import('../pages/QRStandCustomiser'))
@@ -58,6 +59,7 @@ export default function AppRoutes() {
           <Route path="/customise" element={<Customiser />} />
           <Route path="/customise/keychain" element={<Customiser />} />
           <Route path="/customise/name-keychain" element={<Customiser />} />
+          <Route path="/customise/name-charms" element={<NameCharms />} />
           <Route path="/customise/stand" element={<StandCustomiser />} />
           <Route path="/customise/nameplate" element={<NameplateCustomiser />} />
           <Route path="/customise/qr-stand" element={<QRStandCustomiser />} />

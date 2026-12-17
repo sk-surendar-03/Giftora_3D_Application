@@ -79,13 +79,14 @@ function prusaModelConfig(parts) {
  * @param {import('../model/types').PrintAppearance} [appearance]
  * @returns {ArrayBuffer}
  */
-export function serializeThreeMf(baseMesh, reliefMesh, mergedMesh, mode = 'separate-colors', appearance = DEFAULT_PRINT_APPEARANCE) {
+export function serializeThreeMf(baseMesh, reliefMesh, mergedMesh, mode = 'separate-colors', appearance = DEFAULT_PRINT_APPEARANCE, accentMesh = undefined) {
   const parts =
     mode === 'merged'
       ? [{ name: 'Keychain', mesh: mergedMesh ?? baseMesh, color: appearance.base.color }]
       : [
           { name: appearance.base.name, mesh: baseMesh, color: appearance.base.color },
           { name: appearance.relief.name, mesh: reliefMesh, color: appearance.relief.color },
+          ...(accentMesh && appearance.accent ? [{ name: appearance.accent.name, mesh: accentMesh, color: appearance.accent.color }] : []),
         ]
   const files = {
     '[Content_Types].xml': strToU8(`<?xml version="1.0" encoding="UTF-8"?>

@@ -92,3 +92,117 @@ test('price is per non-space character (name + subtitle), matching the existing 
   const { params } = validateDesignInput(validDesign({ text: 'AB C', subtitle: 'D E' }))
   assert.equal(calculateTotalCustomizationPriceCents(params.text, params.subtitle, 500), 5 * 500)
 })
+
+test('an NFC pocket size is optional, validated, and passed to the engine', () => {
+  const none = validateDesignInput(validDesign())
+  assert.equal('nfcPocketMm' in none.params, false)
+  assert.equal('nfcPocketMm' in none.engineParams, false)
+  // "no pocket" spelled any way leaves the hash of existing designs untouched.
+  for (const zero of [0, null, false]) {
+    assert.equal(validateDesignInput(validDesign({ nfcPocketMm: zero })).paramsHash, none.paramsHash)
+  }
+  const withNfc = validateDesignInput(validDesign({ nfcPocketMm: 13 }))
+  assert.equal(withNfc.params.nfcPocketMm, 13)
+  assert.equal(withNfc.engineParams.nfcPocketMm, 13)
+  assert.notEqual(withNfc.paramsHash, none.paramsHash)
+})
+
+test('an unsupported NFC sticker size, or a template without the option, is refused', () => {
+  rejects({ nfcPocketMm: 15 }, /not a supported sticker size/)
+  rejects({ nfcPocketMm: '13' }, /not a supported sticker size/)
+  rejects({ templateId: 'articulated-name', styleId: undefined, subtitle: '', nfcPocketMm: 13 }, /no NFC pocket option/)
+  rejects({ templateId: 'nameplate', styleId: undefined, material: 'Acrylic', color: '#EEF2F3', textColor: '#161412', size: 'Desk (15 cm)', keyringPosition: undefined, nfcPocketMm: 13 }, /no NFC pocket option/)
+})
+
+test('initial + name charm: needs one initial, keeps it in params, and the disc size comes from the size label', () => {
+  const charm = (overrides = {}) => validDesign({ templateId: 'initial-disc', styleId: undefined, keyringPosition: undefined, initialText: 'n', ...overrides })
+  const ok = validateDesignInput(charm({ text: 'Noah', size: 'Large (7 cm)' }))
+  assert.equal(ok.params.initialText, 'n')
+  assert.equal(ok.params.styleId, null)
+  assert.equal(ok.engineParams.initialText, 'n')
+  assert.equal(ok.engineParams.discDiameterMm, 70)
+  assert.equal(validateDesignInput(charm({ size: 'Small (4 cm)' })).engineParams.discDiameterMm, 40)
+  assert.equal(validateDesignInput(charm({ size: 'Medium (5.5 cm)' })).engineParams.discDiameterMm, 55)
+  assert.equal(ok.title, 'Initial + name charm "Noah"')
+})
+
+test('initial + name charm: bad input is refused', () => {
+  const charm = (overrides = {}) => validDesign({ templateId: 'initial-disc', styleId: undefined, keyringPosition: undefined, initialText: 'N', ...overrides })
+  const rejectsCharm = (overrides, pattern) => assert.throws(() => validateDesignInput(charm(overrides)), (err) => err.status === 400 && pattern.test(err.message))
+  rejectsCharm({ initialText: undefined }, /initialText is required/)
+  rejectsCharm({ initialText: '' }, /initialText is required/)
+  rejectsCharm({ initialText: 'NO' }, /at most 1 characters/)
+  rejectsCharm({ text: 'A name that is too long' }, /text can be at most 16 characters/)
+  rejectsCharm({ subtitle: 'x' }, /does not support a subtitle/)
+  rejectsCharm({ nfcPocketMm: 17 }, /nfcPocketMm is not a supported sticker size/)
+  // other templates must not accept an initial
+  rejects({ initialText: 'N' }, /has no initial letter/)
+})
+
+test('the new charm template is hidden from the default options and offered only to the charms page', async () => {
+  const { buildPublicOptions } = await import('../src/modules/customizer/designOptions.js')
+  const standard = buildPublicOptions().templates.map((t) => t.id)
+  assert.deepEqual(standard, ['name-keychain', 'articulated-name', 'nameplate'])
+  const charms = buildPublicOptions({ forCharms: true }).templates
+  assert.deepEqual(charms.map((t) => t.id), ['initial-disc', 'circle-name', 'initial-centre', 'heart-name', 'licence-plate'])
+  assert.equal(charms[0].requiresInitial, true)
+  assert.equal(charms[0].maxTextLength, 16)
+})
+
+test('circle name: needs an initial and a third (accent) colour, which land in params and engineParams', () => {
+  const circle = (overrides = {}) =>
+    validDesign({ templateId: 'circle-name', styleId: undefined, keyringPosition: undefined, initialText: 'N', accentColor: '#F5F3EE', ...overrides })
+  const { params, engineParams } = validateDesignInput(circle())
+  assert.equal(params.initialText, 'N')
+  assert.equal(params.accentColor.hex.toLowerCase(), '#f5f3ee')
+  assert.equal(engineParams.initialText, 'N')
+  assert.equal(engineParams.discDiameterMm, 55)
+  assert.throws(() => validateDesignInput(circle({ accentColor: undefined })), /accentColor/)
+  assert.throws(() => validateDesignInput(circle({ accentColor: '#123456' })), /accentColor/)
+  assert.throws(() => validateDesignInput(circle({ initialText: 'NN' })), /initialText/)
+  assert.throws(() => validateDesignInput(circle({ text: 'A'.repeat(21) })), /text/)
+  validateDesignInput(circle({ text: 'A'.repeat(20) }))
+})
+
+test('accentColor is rejected on templates without a third colour, and old params stay unchanged', () => {
+  assert.throws(() => validateDesignInput(validDesign({ accentColor: '#F5F3EE' })), /third colour/)
+  assert.equal('accentColor' in validateDesignInput(validDesign()).params, false)
+})
+
+test('every charm accepts an NFC pocket and pass it to the engine', () => {
+  for (const templateId of ['initial-disc', 'circle-name', 'initial-centre', 'heart-name', 'licence-plate']) {
+    const needsInitial = ['initial-disc', 'circle-name', 'initial-centre'].includes(templateId)
+    const needsAccent = ['circle-name', 'licence-plate'].includes(templateId)
+    const design = validDesign({ templateId, styleId: undefined, keyringPosition: undefined, text: templateId === 'licence-plate' ? 'TN09AB' : 'Alex', ...(needsInitial ? { initialText: 'N' } : {}), ...(needsAccent ? { accentColor: '#F5F3EE' } : {}), nfcPocketMm: 20 })
+    const { params, engineParams } = validateDesignInput(design)
+    assert.equal(params.nfcPocketMm, 20)
+    assert.equal(engineParams.nfcPocketMm, 20)
+    assert.throws(() => validateDesignInput({ ...design, nfcPocketMm: 17 }), /nfcPocketMm/)
+  }
+})
+
+test('new charm templates: initial at the centre, heart name and licence plate', () => {
+  const base = { styleId: undefined, keyringPosition: undefined }
+  const centre = validateDesignInput(validDesign({ ...base, templateId: 'initial-centre', initialText: 'N' }))
+  assert.equal(centre.engineParams.initialText, 'N')
+  assert.equal(centre.engineParams.discDiameterMm, 55)
+  assert.throws(() => validateDesignInput(validDesign({ ...base, templateId: 'initial-centre' })), /initialText/)
+  assert.throws(() => validateDesignInput(validDesign({ ...base, templateId: 'initial-centre', initialText: 'N', text: 'A'.repeat(15) })), /text/)
+
+  const heart = validateDesignInput(validDesign({ ...base, templateId: 'heart-name', text: 'Ava', nfcPocketMm: 13 }))
+  assert.equal(heart.engineParams.discDiameterMm, 55)
+  assert.equal('initialText' in heart.params, false)
+  assert.throws(() => validateDesignInput(validDesign({ ...base, templateId: 'heart-name', initialText: 'A' })), /no initial/)
+
+  const plate = (o = {}) => validDesign({ ...base, templateId: 'licence-plate', text: 'TN09AB1234', accentColor: '#F5F3EE', ...o })
+  const ok = validateDesignInput(plate())
+  assert.equal(ok.params.regionText, 'IND')
+  assert.equal(ok.engineParams.regionText, 'IND')
+  assert.equal(validateDesignInput(plate({ regionText: 'USA' })).params.regionText, 'USA')
+  assert.throws(() => validateDesignInput(plate({ regionText: 'ind' })), /regionText/)
+  assert.throws(() => validateDesignInput(plate({ regionText: 'INDIA' })), /regionText/)
+  assert.throws(() => validateDesignInput(plate({ text: 'tn09' })), /capital letters/)
+  assert.throws(() => validateDesignInput(plate({ text: 'ABCDEFGHIJK' })), /not counting spaces/)
+  assert.throws(() => validateDesignInput(plate({ accentColor: undefined })), /accentColor/)
+  assert.throws(() => validateDesignInput(validDesign({ regionText: 'IND' })), /no region code/)
+})

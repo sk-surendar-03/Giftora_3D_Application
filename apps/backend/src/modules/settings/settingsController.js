@@ -12,6 +12,8 @@ import {
   updateCustomizerSizes,
   getCustomizerThicknesses,
   updateCustomizerThicknesses,
+  getCustomizerNfc,
+  updateCustomizerNfc,
   getStandPricingConfig,
   updateStandPricingConfig,
   getNameplatePricingConfig,
@@ -94,6 +96,16 @@ export async function updateThicknesses(req, res) {
   const { thicknesses } = req.body ?? {}
   if (!Array.isArray(thicknesses)) throw new HttpError(400, 'thicknesses must be an array.')
   res.json(await updateCustomizerThicknesses({ thicknesses }))
+}
+
+export async function getNfc(req, res) {
+  res.json(await getCustomizerNfc())
+}
+
+export async function updateNfc(req, res) {
+  const { priceCents } = req.body ?? {}
+  if (!Number.isInteger(priceCents) || priceCents < 0) throw new HttpError(400, 'priceCents must be a whole number of paise, zero or more.')
+  res.json(await updateCustomizerNfc({ priceCents }))
 }
 
 export async function getStandPricing(req, res) {

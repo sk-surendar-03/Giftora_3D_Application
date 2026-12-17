@@ -1,6 +1,6 @@
 import { prisma } from '../../config/db.js'
 import { HttpError } from '../../utils/httpError.js'
-import { getPricingConfig, getCustomizerSizes, getCustomizerThicknesses, getCustomizerShipping, getStandPricingConfig, getNameplatePricingConfig, getQrStandPricingConfig, getPhotoLampPricingConfig } from '../settings/settingsService.js'
+import { getPricingConfig, getCustomizerSizes, getCustomizerThicknesses, getCustomizerNfc, getCustomizerShipping, getStandPricingConfig, getNameplatePricingConfig, getQrStandPricingConfig, getPhotoLampPricingConfig } from '../settings/settingsService.js'
 import { calculateTotalCustomizationPriceCents } from '../settings/pricingCalculator.js'
 import { priceForDesign, stlIsAvailable } from '../customizer/designService.js'
 import { priceForStand } from '../standDesigner/standDesignOptions.js'
@@ -125,17 +125,19 @@ export async function addCustomItem(userId, { customDesignId, quantity, shipping
     })
   }
 
-  const [{ perCharacterPriceCents, baseCharacters, basePriceCents }, { sizes: adminSizes }, { thicknesses: adminThicknesses }] =
-    await Promise.all([getPricingConfig(), getCustomizerSizes(), getCustomizerThicknesses()])
+  const [{ perCharacterPriceCents, baseCharacters, basePriceCents }, { sizes: adminSizes }, { thicknesses: adminThicknesses }, { priceCents: nfcAddOnCents }] =
+    await Promise.all([getPricingConfig(), getCustomizerSizes(), getCustomizerThicknesses(), getCustomizerNfc()])
 
   const charPrice = priceForDesign(design.params, perCharacterPriceCents, baseCharacters, basePriceCents)
   const sizePriceCents = adminSizes.find((s) => s.name === design.params.size)?.priceCents ?? 0
   const thicknessPriceCents = adminThicknesses.find((t) => t.name === design.params.thickness)?.priceCents ?? 0
-  const unitPriceCents = charPrice + sizePriceCents + thicknessPriceCents
+  const nfcPriceCents = design.params.nfcPocketMm ? nfcAddOnCents : 0
+  const unitPriceCents = charPrice + sizePriceCents + thicknessPriceCents + nfcPriceCents
 
   const customizationData = {
     ...(sizePriceCents > 0 ? { sizePriceCents } : {}),
     ...(thicknessPriceCents > 0 ? { thicknessPriceCents } : {}),
+    ...(nfcPriceCents > 0 ? { nfcPriceCents } : {}),
     ...(cleanNote ? { note: cleanNote } : {}),
   }
   const resolvedShipping = await resolveShippingMethod(shippingMethod)

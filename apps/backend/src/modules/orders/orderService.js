@@ -8,7 +8,7 @@ import { stlIsAvailable as standStlIsAvailable, toPublicStandDesign } from '../s
 import { stlIsAvailable as nameplateStlIsAvailable, toPublicNameplateDesign } from '../nameplateDesigner/nameplateDesignService.js'
 import { stlIsAvailable as qrStandStlIsAvailable, toPublicQrStandDesign } from '../qrStandDesigner/qrStandDesignService.js'
 import { stlIsAvailable as photoLampStlIsAvailable, toPublicLithophaneDesign } from '../lithophaneDesigner/lithophaneDesignService.js'
-import { getPricingConfig, getCustomizerSizes, getCustomizerThicknesses, getCustomizerShipping, getStandPricingConfig, getNameplatePricingConfig, getQrStandPricingConfig, getPhotoLampPricingConfig } from '../settings/settingsService.js'
+import { getPricingConfig, getCustomizerSizes, getCustomizerThicknesses, getCustomizerNfc, getCustomizerShipping, getStandPricingConfig, getNameplatePricingConfig, getQrStandPricingConfig, getPhotoLampPricingConfig } from '../settings/settingsService.js'
 import { calculateTotalCustomizationPriceCents } from '../settings/pricingCalculator.js'
 import { priceForDesign } from '../customizer/designService.js'
 import { priceForStand } from '../standDesigner/standDesignOptions.js'
@@ -142,6 +142,7 @@ async function createOrderCore(userId, { addressId, idempotencyKey, customerNote
             getCustomizerShipping(),
           ])
 
+        const { priceCents: nfcAddOnCents } = await getCustomizerNfc()
         const recomputedPrices = new Map()
         const priceChangedItems = []
         for (const item of cart.items) {
@@ -150,7 +151,8 @@ async function createOrderCore(userId, { addressId, idempotencyKey, customerNote
             const charPrice = priceForDesign(item.customDesign.params, perCharacterPriceCents, baseCharacters, basePriceCents)
             const sizePriceCents = adminSizes.find((s) => s.name === item.customDesign.params.size)?.priceCents ?? 0
             const thicknessPriceCents = adminThicknesses.find((t) => t.name === item.customDesign.params.thickness)?.priceCents ?? 0
-            currentUnitPriceCents = charPrice + sizePriceCents + thicknessPriceCents
+            const nfcPriceCents = item.customDesign.params.nfcPocketMm ? nfcAddOnCents : 0
+            currentUnitPriceCents = charPrice + sizePriceCents + thicknessPriceCents + nfcPriceCents
           } else if (item.itemType === 'STAND_DESIGN') {
             currentUnitPriceCents = priceForStand(item.standDesign.category, item.standDesign.solidVolumeCm3 ?? 0, standPricingConfig)
           } else if (item.itemType === 'NAMEPLATE_DESIGN') {

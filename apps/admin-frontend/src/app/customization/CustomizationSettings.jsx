@@ -12,6 +12,8 @@ import {
   updateCustomizerSizes,
   fetchCustomizerThicknesses,
   updateCustomizerThicknesses,
+  fetchCustomizerNfcPrice,
+  updateCustomizerNfcPrice,
 } from '../../features/settings/settingsApi.js'
 
 function extractError(err) {
@@ -497,11 +499,17 @@ export default function CustomizationSettings() {
   const [savingThicknesses, setSavingThicknesses] = useState(false)
   const [thicknessesStatus, setThicknessesStatus] = useState(null)
 
+  // NFC sticker pocket add-on price (₹, as typed)
+  const [nfcPrice, setNfcPrice] = useState('')
+  const [savingNfc, setSavingNfc] = useState(false)
+  const [nfcStatus, setNfcStatus] = useState(null)
+
   function load() {
     setIsLoading(true)
     setLoadError(null)
-    Promise.all([fetchPricing(), fetchCustomizerColors(), fetchCustomizerShipping(), fetchCustomizerSizes(), fetchCustomizerThicknesses()])
-      .then(([pricing, cols, methods, szs, thks]) => {
+    Promise.all([fetchPricing(), fetchCustomizerColors(), fetchCustomizerShipping(), fetchCustomizerSizes(), fetchCustomizerThicknesses(), fetchCustomizerNfcPrice().catch(() => 0)])
+      .then(([pricing, cols, methods, szs, thks, nfcCents]) => {
+        setNfcPrice(((nfcCents ?? 0) / 100).toString())
         setPricePerCharacter((pricing.perCharacterPriceCents / 100).toString())
         setBaseCharacters((pricing.baseCharacters ?? 0).toString())
         setBasePrice(((pricing.basePriceCents ?? 0) / 100).toString())
@@ -569,6 +577,15 @@ export default function CustomizationSettings() {
     try { const s = await updateCustomizerThicknesses(thicknesses); setThicknesses(s); setThicknessesStatus('ok'); setTimeout(() => setThicknessesStatus(null), 2500) }
     catch { setThicknessesStatus('err'); setTimeout(() => setThicknessesStatus(null), 3000) }
     setSavingThicknesses(false)
+  }
+
+  async function saveNfc() {
+    const rupees = Number(nfcPrice)
+    if (!Number.isFinite(rupees) || rupees < 0) { setNfcStatus('err'); setTimeout(() => setNfcStatus(null), 3000); return }
+    setSavingNfc(true); setNfcStatus(null)
+    try { const cents = await updateCustomizerNfcPrice(Math.round(rupees * 100)); setNfcPrice((cents / 100).toString()); setNfcStatus('ok'); setTimeout(() => setNfcStatus(null), 2500) }
+    catch { setNfcStatus('err'); setTimeout(() => setNfcStatus(null), 3000) }
+    setSavingNfc(false)
   }
 
   return (
@@ -657,6 +674,16 @@ export default function CustomizationSettings() {
               onSave={saveThicknesses} saving={savingThicknesses} saveStatus={thicknessesStatus}>
               <ThicknessEditor items={thicknesses} onChange={setThicknesses}
                 onAutoSave={(newThicknesses) => updateCustomizerThicknesses(newThicknesses).then((s) => setThicknesses(s))} />
+            </Card>
+
+            {/* NFC sticker pocket add-on */}
+            <Card title="NFC Sticker Pocket" description="Optional add-on on Name Keychains: a round pocket in the back for an NFC sticker the customer supplies. Added once per item. Set ₹0 for no extra charge."
+              onSave={saveNfc} saving={savingNfc} saveStatus={nfcStatus}>
+              <div>
+                <label className="block text-xs font-medium text-ink mb-1">Add-on price (₹)</label>
+                <input type="number" min="0" step="0.01" value={nfcPrice} onChange={(e) => setNfcPrice(e.target.value)}
+                  className="w-full rounded-control border border-line px-3 py-2 text-sm text-ink outline-none focus:border-brand" placeholder="0" />
+              </div>
             </Card>
 
             {/* Shipping */}

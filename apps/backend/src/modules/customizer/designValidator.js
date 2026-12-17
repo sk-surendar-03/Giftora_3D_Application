@@ -7,8 +7,10 @@ import {
   KEYRING_POSITIONS,
   MATERIALS,
   MAX_TEXT_LENGTH,
+  NFC_POCKET_SIZES_MM,
   TEMPLATES,
   THICKNESSES,
+  discDiameterMmForSize,
   textSizeMmForSize,
 } from './designOptions.js'
 
@@ -18,12 +20,12 @@ function bad(message) {
   return new HttpError(400, message)
 }
 
-function cleanText(value, field, { required }) {
+function cleanText(value, field, { required, max = MAX_TEXT_LENGTH }) {
   if (value === undefined || value === null) value = ''
   if (typeof value !== 'string') throw bad(`${field} must be a string.`)
   const text = value.normalize('NFC').trim()
   if (CONTROL_CHARS.test(text)) throw bad(`${field} contains characters that cannot be printed.`)
-  if ([...text].length > MAX_TEXT_LENGTH) throw bad(`${field} can be at most ${MAX_TEXT_LENGTH} characters.`)
+  if ([...text].length > max) throw bad(`${field} can be at most ${max} characters.`)
   if (required && text.length === 0) throw bad(`${field} is required.`)
   return text
 }
@@ -62,7 +64,28 @@ export function validateDesignInput(input, adminSettings = {}) {
   const template = TEMPLATES[input.templateId]
   if (!template) throw bad('templateId is not a supported template.')
 
-  const text = cleanText(input.text, 'text', { required: true })
+  const text = cleanText(input.text, 'text', { required: true, max: template.maxTextLength ?? MAX_TEXT_LENGTH })
+  // Number-plate style: capital letters, digits, spaces and hyphens only.
+  if (template.uppercaseText && !/^[A-Z0-9 -]+$/.test(text)) throw bad('text must be capital letters, digits, spaces or hyphens for this template.')
+  if (template.maxNonSpaceText && text.replace(/ /g, '').length > template.maxNonSpaceText) throw bad(`text can be at most ${template.maxNonSpaceText} characters, not counting spaces.`)
+
+  // Region code on a licence plate strip (e.g. IND). Left out of params for other templates.
+  let regionText = ''
+  if (template.supportsRegionText) {
+    regionText = cleanText(input.regionText ?? 'IND', 'regionText', { required: true, max: 3 })
+    if (!/^[A-Z]{1,3}$/.test(regionText)) throw bad('regionText must be 1 to 3 capital letters.')
+  } else if (input.regionText !== undefined && input.regionText !== null && input.regionText !== '') {
+    throw bad(`The ${template.name} template has no region code.`)
+  }
+
+  // Charm templates with a big initial: exactly one character, kept in params.
+  // Other templates leave it out so their design hashes never change.
+  let initialText = ''
+  if (template.requiresInitial) {
+    initialText = cleanText(input.initialText, 'initialText', { required: true, max: 1 })
+  } else if (input.initialText !== undefined && input.initialText !== null && input.initialText !== '') {
+    throw bad(`The ${template.name} template has no initial letter.`)
+  }
   const subtitle = cleanText(input.subtitle, 'subtitle', { required: false })
   if (subtitle && !template.supportsSubtitle) throw bad(`The ${template.name} template does not support a subtitle.`)
 
@@ -82,6 +105,13 @@ export function validateDesignInput(input, adminSettings = {}) {
   const palette = MATERIALS[input.material].colors
   const color = pickPaletteColor(input.color, palette, adminColors, 'color')
   const textColor = pickPaletteColor(input.textColor, palette, adminColors, 'textColor')
+  // Third colour (the circle charm's initial). Left out of params for every other template.
+  let accentColor = null
+  if (template.supportsAccentColor) {
+    accentColor = pickPaletteColor(input.accentColor, palette, adminColors, 'accentColor')
+  } else if (input.accentColor !== undefined && input.accentColor !== null) {
+    throw bad(`The ${template.name} template has no third colour.`)
+  }
 
   // Size: accept admin-configured sizes if any, else fall back to template sizes
   if (adminSizes.length > 0) {
@@ -110,6 +140,16 @@ export function validateDesignInput(input, adminSettings = {}) {
     throw bad(`The ${template.name} template has no keyring hole.`)
   }
 
+  // Optional NFC sticker pocket. Absent, null, 0 and false all mean "none", and
+  // only then is the field left out of params, so existing designs keep the
+  // same hash.
+  let nfcPocketMm = 0
+  if (input.nfcPocketMm !== undefined && input.nfcPocketMm !== null && input.nfcPocketMm !== 0 && input.nfcPocketMm !== false) {
+    if (!template.supportsNfc) throw bad(`The ${template.name} template has no NFC pocket option.`)
+    if (!NFC_POCKET_SIZES_MM.includes(input.nfcPocketMm)) throw bad('nfcPocketMm is not a supported sticker size.')
+    nfcPocketMm = input.nfcPocketMm
+  }
+
   if (input.allowDisconnected !== undefined && typeof input.allowDisconnected !== 'boolean') {
     throw bad('allowDisconnected must be true or false.')
   }
@@ -127,6 +167,10 @@ export function validateDesignInput(input, adminSettings = {}) {
     size: input.size,
     thickness: input.thickness,
     keyringPosition,
+    ...(initialText ? { initialText } : {}),
+    ...(accentColor ? { accentColor } : {}),
+    ...(regionText ? { regionText } : {}),
+    ...(nfcPocketMm ? { nfcPocketMm } : {}),
     allowDisconnected: input.allowDisconnected === true,
   }
 
@@ -141,6 +185,10 @@ export function validateDesignInput(input, adminSettings = {}) {
     textSizeMm: textSizeMmForSize(input.size),
     baseThicknessMm: thickness.baseThicknessMm,
     ...(keyringPosition ? { keyringPosition } : {}),
+    ...(initialText ? { initialText } : {}),
+    ...(regionText ? { regionText } : {}),
+    ...(template.charmOnly ? { discDiameterMm: discDiameterMmForSize(input.size) } : {}),
+    ...(nfcPocketMm ? { nfcPocketMm } : {}),
   }
 
   return {

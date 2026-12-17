@@ -18,6 +18,7 @@ import { BoundedResultCache } from '../build/resultCache.js'
 import { failureFrom } from '../recovery.js'
 import { sanitizeFilename, applyPrintAppearanceOverrides } from '../model/types.js'
 import { serializeBinaryStl } from '../export/stlSerializer.js'
+import { mergeMeshes } from '../build/manifoldUtils.js'
 import { serializeThreeMf } from '../export/threeMfSerializer.js'
 
 const localFonts = new Map()
@@ -138,7 +139,7 @@ self.onmessage = async (event) => {
       stage = 'serialization'
       const appearance = applyPrintAppearanceOverrides(result.appearance, request.appearanceOverrides)
       const format = request.format ?? 'stl'
-      const data = format === '3mf' ? serializeThreeMf(result.baseMesh, result.reliefMesh, exportMesh, request.mode ?? 'separate-colors', appearance) : serializeBinaryStl(exportMesh)
+      const data = format === '3mf' ? serializeThreeMf(result.baseMesh, result.reliefMesh, exportMesh, request.mode ?? 'separate-colors', appearance, result.accentMesh) : serializeBinaryStl(exportMesh)
       const filename = sanitizeFilename(request.params.text, request.params.styleId, format)
       stage = 'transport'
       self.postMessage({ type: 'export', requestId: request.requestId, filename, mimeType: format === '3mf' ? 'model/3mf' : 'model/stl', data }, { transfer: [data] })
@@ -167,7 +168,9 @@ self.onmessage = async (event) => {
       }
       stage = 'serialization'
       const baseData = serializeBinaryStl(result.baseMesh)
-      const reliefData = serializeBinaryStl(result.reliefMesh)
+      // A third colour part (circle charm's initial) goes into the raised-letters file, so the
+      // production file still has the disc plus every raised part; its colour is in the order details.
+      const reliefData = serializeBinaryStl(result.accentMesh ? mergeMeshes([result.reliefMesh, result.accentMesh]) : result.reliefMesh)
       const mergedData = serializeBinaryStl(exportBuilt.exportMesh)
       stage = 'transport'
       self.postMessage({ type: 'export-dual', requestId: request.requestId, baseData, reliefData, mergedData }, { transfer: [baseData, reliefData, mergedData] })

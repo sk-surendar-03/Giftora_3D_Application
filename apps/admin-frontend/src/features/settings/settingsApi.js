@@ -60,6 +60,17 @@ export async function updateCustomizerThicknesses(thicknesses) {
   return data.thicknesses
 }
 
+/** Add-on price (in paise) for the NFC sticker pocket. */
+export async function fetchCustomizerNfcPrice() {
+  const { data } = await api.get('/settings/customizer/nfc')
+  return data.priceCents
+}
+
+export async function updateCustomizerNfcPrice(priceCents) {
+  const { data } = await api.patch('/admin/settings/customizer/nfc', { priceCents })
+  return data.priceCents
+}
+
 export async function fetchStandPricing() {
   const { data } = await api.get('/settings/stand-pricing')
   return data.standPricing

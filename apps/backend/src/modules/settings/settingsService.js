@@ -6,6 +6,7 @@ const COLORS_KEY = 'customizer_colors'
 const SHIPPING_KEY = 'customizer_shipping'
 const SIZES_KEY = 'customizer_sizes'
 const THICKNESSES_KEY = 'customizer_thicknesses'
+const NFC_KEY = 'customizer_nfc'
 const STAND_PRICING_KEY = 'stand_pricing'
 const NAMEPLATE_PRICING_KEY = 'nameplate_pricing'
 const QR_STAND_PRICING_KEY = 'qr_stand_pricing'
@@ -405,6 +406,23 @@ export async function updateCustomizerThicknesses({ thicknesses }) {
     update: { value: { thicknesses: safe } },
   })
   return { thicknesses: safe }
+}
+
+/** The add-on price for an NFC sticker pocket, in paise. 0 until the admin sets one. */
+export async function getCustomizerNfc() {
+  const row = await prisma.setting.findUnique({ where: { key: NFC_KEY } })
+  const priceCents = Number.isInteger(row?.value?.priceCents) && row.value.priceCents >= 0 ? row.value.priceCents : 0
+  return { priceCents }
+}
+
+export async function updateCustomizerNfc({ priceCents }) {
+  const safe = Number.isInteger(priceCents) && priceCents >= 0 ? priceCents : 0
+  await prisma.setting.upsert({
+    where: { key: NFC_KEY },
+    create: { key: NFC_KEY, value: { priceCents: safe } },
+    update: { value: { priceCents: safe } },
+  })
+  return { priceCents: safe }
 }
 
 export async function getAnnouncementConfig() {

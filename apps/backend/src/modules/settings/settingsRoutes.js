@@ -14,6 +14,8 @@ import {
   updateSizes,
   getThicknesses,
   updateThicknesses,
+  getNfc,
+  updateNfc,
   getStandPricing,
   updateStandPricing,
   getNameplatePricing,
@@ -32,6 +34,7 @@ settingsRouter.get('/customizer/colors', asyncHandler(getColors))
 settingsRouter.get('/customizer/shipping', asyncHandler(getShipping))
 settingsRouter.get('/customizer/sizes', asyncHandler(getSizes))
 settingsRouter.get('/customizer/thicknesses', asyncHandler(getThicknesses))
+settingsRouter.get('/customizer/nfc', asyncHandler(getNfc))
 settingsRouter.get('/stand-pricing', asyncHandler(getStandPricing))
 settingsRouter.get('/nameplate-pricing', asyncHandler(getNameplatePricing))
 settingsRouter.get('/qr-stand-pricing', asyncHandler(getQrStandPricing))
@@ -47,6 +50,7 @@ adminSettingsRouter.patch('/customizer/colors', authenticate, authorize('ADMIN')
 adminSettingsRouter.patch('/customizer/shipping', authenticate, authorize('ADMIN'), asyncHandler(updateShipping))
 adminSettingsRouter.patch('/customizer/sizes', authenticate, authorize('ADMIN'), asyncHandler(updateSizes))
 adminSettingsRouter.patch('/customizer/thicknesses', authenticate, authorize('ADMIN'), asyncHandler(updateThicknesses))
+adminSettingsRouter.patch('/customizer/nfc', authenticate, authorize('ADMIN'), asyncHandler(updateNfc))
 adminSettingsRouter.patch('/stand-pricing', authenticate, authorize('ADMIN'), asyncHandler(updateStandPricing))
 adminSettingsRouter.patch('/nameplate-pricing', authenticate, authorize('ADMIN'), asyncHandler(updateNameplatePricing))
 adminSettingsRouter.patch('/qr-stand-pricing', authenticate, authorize('ADMIN'), asyncHandler(updateQrStandPricing))

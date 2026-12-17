@@ -13,6 +13,7 @@ const STORAGE_KEYS = {
   qrstand: 'giftora_draft_qrstand_v1',
   photolamp: 'giftora_draft_photolamp_v1',
   lamp: 'giftora_draft_lamp_v1',
+  'name-charms': 'giftora_draft_name_charms_v1',
 }
 
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000 // 7 days draft persistence
@@ -218,6 +219,12 @@ export function sanitizeKeychainDraft(draftData, options) {
   if (Number.isInteger(draftData.quantity) && draftData.quantity >= 1 && draftData.quantity <= 10) {
     restored.quantity = draftData.quantity
   }
+  if (template.requiresInitial && typeof draftData.initialText === 'string' && [...draftData.initialText].length === 1) {
+    restored.initialText = draftData.initialText
+  }
+  if (template.supportsNfc && options.nfcPocketSizesMm?.includes(draftData.nfcPocketMm)) {
+    restored.nfcPocketMm = draftData.nfcPocketMm
+  }
   if (typeof draftData.allowDisconnected === 'boolean') {
     restored.allowDisconnected = draftData.allowDisconnected
   }
@@ -226,6 +233,12 @@ export function sanitizeKeychainDraft(draftData, options) {
   }
   if (draftData.textColor && isString(draftData.textColor.hex)) {
     restored.textColor = { hex: draftData.textColor.hex }
+  }
+  if (template.supportsRegionText && typeof draftData.regionText === 'string' && /^[A-Z]{1,3}$/.test(draftData.regionText)) {
+    restored.regionText = draftData.regionText
+  }
+  if (template.supportsAccentColor && draftData.accentColor && isString(draftData.accentColor.hex)) {
+    restored.accentColor = { hex: draftData.accentColor.hex }
   }
 
   return restored

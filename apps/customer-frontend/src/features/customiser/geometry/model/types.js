@@ -47,6 +47,7 @@ export const MAGNET_POCKET_PRESET_MAP = Object.fromEntries(MAGNET_POCKET_PRESETS
  * @property {number} subtitleOffsetYRatio
  * @property {MagnetPocketPreset} magnetPocketPreset
  * @property {MagnetPocketPlacement} magnetPocketPlacement
+ * @property {13|20|25} [nfcPocketMm] diameter of the NFC sticker the back pocket is cut for; omitted or 0 means no pocket
  * @property {string} fontId
  * @property {TemplateId} templateId
  * @property {StyleId} styleId
@@ -224,6 +225,8 @@ export function applyPrintAppearanceOverrides(appearance, overrides) {
     ...appearance,
     base: { ...appearance.base, color: normalizeAppearanceColor(overrides?.base, appearance.base.color) },
     relief: { ...appearance.relief, color: normalizeAppearanceColor(overrides?.relief, appearance.relief.color) },
+    // Third colour: only for designs that have one (the circle name's initial).
+    ...(appearance.accent ? { accent: { ...appearance.accent, color: normalizeAppearanceColor(overrides?.accent, appearance.accent.color) } } : {}),
   }
 }
 

@@ -25,7 +25,7 @@ export const PHASE_LABELS = {
  * upload the STL (and a preview image), then add it to the cart. Every step
  * is safe to repeat, so a failed attempt can simply be retried.
  */
-export function useAddCustomDesignToCart() {
+export function useAddCustomDesignToCart({ onAdded = clearDraft } = {}) {
   const [phase, setPhase] = useState('idle')
   const [error, setError] = useState(null)
   const [added, setAdded] = useState(false)
@@ -71,7 +71,7 @@ export function useAddCustomDesignToCart() {
 
       setPhase('adding')
       await addCustomDesignToCart({ customDesignId: record.id, quantity, shippingMethod, note })
-      clearDraft()
+      onAdded()
       setAdded(true)
     } catch (err) {
       setError(messageFrom(err))

@@ -79,14 +79,47 @@ const BASELINE_MARGIN = 2.4 * 1000
  * @property {Array<{section: import('manifold-3d').CrossSection, depthMm: number}>} [rearRecesses]
  * @property {import('manifold-3d').CrossSection[]} [throughCuts]
  * @property {object} [magnetPocket]
+ * @property {{stickerMm: number, diameterMm: number, depthMm: number, centerMm: [number, number], safe: boolean}} [nfcPocket]
  * @property {number} [reliefDepthMm]
  * @property {import('../model/types').GeometryConstraints} [constraints]
  * @property {import('../model/types').PrintProfile} [printProfile]
  */
 
-function magnetPocket(wasm, plate, input) {
+// NFC sticker sizes (mm) offered as an add-on, and how deep the pocket is cut
+// into the back. The sticker sits flush and is covered by its own backing.
+export const NFC_POCKET_SIZES_MM = [13, 20, 25]
+const NFC_POCKET_DEPTH_MM = 1
+const NFC_POCKET_CLEARANCE_MM = 0.4
+
+// Finds the spot nearest the middle of the plate where a round pocket of the
+// given diameter fits with a 1.2 mm wall all around it. Not safe if none does.
+function nfcPocketPosition(wasm, plate, diameterMm) {
+  const radius = (diameterMm / 2) * 1000
+  const envelopeRadius = radius + 1.2 * 1000
+  const bounds = sectionBounds(plate)
+  const midX = (bounds.min[0] + bounds.max[0]) / 2
+  const midY = (bounds.min[1] + bounds.max[1]) / 2
+  const halfW = Math.max(0, (bounds.max[0] - bounds.min[0]) / 2 - envelopeRadius)
+  const halfH = Math.max(0, (bounds.max[1] - bounds.min[1]) / 2 - envelopeRadius)
+  const candidates = []
+  for (let row = -4; row <= 4; row += 1) {
+    for (let column = -10; column <= 10; column += 1) candidates.push([midX + (column / 10) * halfW, midY + (row / 4) * halfH])
+  }
+  candidates.sort((a, b) => (a[0] - midX) ** 2 + (a[1] - midY) ** 2 - ((b[0] - midX) ** 2 + (b[1] - midY) ** 2))
+  for (const point of candidates) {
+    const envelope = wasm.CrossSection.circle(envelopeRadius, 64).translate(point)
+    const outside = envelope.subtract(plate)
+    const fits = sectionArea(outside) <= 10_000
+    envelope.delete()
+    outside.delete()
+    if (fits) return { section: wasm.CrossSection.circle(radius, 64).translate(point), centerMm: [point[0] / 1000, point[1] / 1000], safe: true }
+  }
+  return { section: wasm.CrossSection.circle(radius, 64).translate([midX, midY]), centerMm: [midX / 1000, midY / 1000], safe: false }
+}
+
+function magnetPocket(wasm, plate, input, overrideDiameterMm) {
   const preset = input.magnetPocketPreset ?? '10x3'
-  const [diameter] = MAGNET_DIMENSIONS[preset]
+  const diameter = overrideDiameterMm ?? MAGNET_DIMENSIONS[preset][0]
   const radius = (diameter / 2) * 1000
   const clearance = 1.2 * 1000
   const bounds = sectionBounds(plate)
@@ -306,6 +339,22 @@ export function finishStyle(wasm, backing, relief, input, side, recesses, attach
     ? ringAssembly(wasm, combined, input.holeDiameter, input.keyringWall, input.keyringPosition ?? side, input.ringOffsetMm ?? 0, input.keyringOpeningShape ?? 'round', input.keyringSlotLength ?? input.holeDiameter)
     : combined
   if (result !== combined) combined.delete()
+  const nfcSize = NFC_POCKET_SIZES_MM.includes(input.nfcPocketMm) ? input.nfcPocketMm : 0
+  if (attachKeyring && nfcSize > 0) {
+    // A round pocket in the back for an NFC sticker, centred where the wall
+    // all around it stays intact. If it cannot fit, it is reported as unsafe.
+    const pocketDiameter = nfcSize + NFC_POCKET_CLEARANCE_MM
+    const pocket = nfcPocketPosition(wasm, result, pocketDiameter)
+    const fits = pocket.safe
+    return {
+      backing: result,
+      relief,
+      subtitle: input.subtitle,
+      recesses,
+      rearRecesses: [{ section: pocket.section, depthMm: NFC_POCKET_DEPTH_MM }],
+      nfcPocket: { stickerMm: nfcSize, diameterMm: pocketDiameter, depthMm: NFC_POCKET_DEPTH_MM, centerMm: pocket.centerMm, safe: fits },
+    }
+  }
   return { backing: result, relief, subtitle: input.subtitle, recesses }
 }
 

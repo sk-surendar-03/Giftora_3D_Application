@@ -5,7 +5,8 @@ import { createDesign, getOwnedDesign, readPreview, storePreview, storeReliefStl
 const SHA256_HEX = /^[a-fA-F0-9]{64}$/
 
 export function getOptions(req, res) {
-  res.json({ options: buildPublicOptions() })
+  // The Initial & Name Charms page asks for its own templates; everyone else gets the usual list.
+  res.json({ options: buildPublicOptions({ forCharms: req.query.page === 'name-charms' }) })
 }
 
 export async function create(req, res) {

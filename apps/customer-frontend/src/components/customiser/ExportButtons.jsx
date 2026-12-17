@@ -15,7 +15,7 @@ import { getReadableTextColor } from '../../features/customiser/contrastColor'
  * `appearanceOverrides`, keeping the exported 3MF's colours in sync with
  * what the live preview and the customer actually picked.
  */
-export default function ExportButtons({ client, params, fontDefinition, subtitleFontDefinition, canExport, allowDisconnected, colorHex, textColorHex }) {
+export default function ExportButtons({ client, params, fontDefinition, subtitleFontDefinition, canExport, allowDisconnected, colorHex, textColorHex, accentColorHex, filenameBase, formats = ['stl', '3mf'] }) {
   const [pending, setPending] = useState(null)
   const [error, setError] = useState(null)
 
@@ -25,14 +25,14 @@ export default function ExportButtons({ client, params, fontDefinition, subtitle
     setError(null)
     try {
       const appearanceOverrides = colorHex
-        ? { version: 1, base: colorHex, relief: textColorHex ?? getReadableTextColor(colorHex) }
+        ? { version: 1, base: colorHex, relief: textColorHex ?? getReadableTextColor(colorHex), ...(accentColorHex ? { accent: accentColorHex } : {}) }
         : undefined
       const file = await client.export(params, format, 'separate-colors', fontDefinition, appearanceOverrides, subtitleFontDefinition, allowDisconnected)
       const blob = new Blob([file.data], { type: file.mimeType })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = file.filename
+      link.download = filenameBase ? `${filenameBase}.${format}` : file.filename
       link.click()
       URL.revokeObjectURL(url)
     } catch (err) {
@@ -45,12 +45,12 @@ export default function ExportButtons({ client, params, fontDefinition, subtitle
   return (
     <div>
       <div className="flex flex-wrap gap-3">
-        <Button variant="secondary" disabled={!canExport || pending !== null} onClick={() => handleExport('stl')}>
+        {formats.includes('stl') && <Button variant="secondary" disabled={!canExport || pending !== null} onClick={() => handleExport('stl')}>
           {pending === 'stl' ? 'Preparing STL…' : 'Download STL'}
-        </Button>
-        <Button variant="secondary" disabled={!canExport || pending !== null} onClick={() => handleExport('3mf')}>
+        </Button>}
+        {formats.includes('3mf') && <Button variant="secondary" disabled={!canExport || pending !== null} onClick={() => handleExport('3mf')}>
           {pending === '3mf' ? 'Preparing 3MF…' : 'Download 3MF'}
-        </Button>
+        </Button>}
       </div>
       {!canExport && <p className="mt-2 text-xs text-muted">Resolve the printability issues above to enable export.</p>}
       {error && <p className="mt-2 text-xs text-danger">{error}</p>}

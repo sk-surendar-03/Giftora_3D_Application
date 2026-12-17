@@ -33,9 +33,13 @@ export function describeDesign(params) {
     { label: 'Font', value: fontName },
     { label: 'Material', value: params.material },
     params.color && { label: 'Base colour', value: params.color.label, hex: params.color.hex },
-    params.textColor && { label: 'Text colour', value: params.textColor.label, hex: params.textColor.hex },
+    params.textColor && { label: params.accentColor ? 'Name colour' : 'Text colour', value: params.textColor.label, hex: params.textColor.hex },
+    params.accentColor && { label: params.templateId === 'licence-plate' ? 'Strip colour' : 'Initial colour', value: params.accentColor.label, hex: params.accentColor.hex },
+    params.regionText && { label: 'Region code', value: params.regionText },
+    params.initialText && { label: 'Initial letter', value: params.initialText },
     { label: 'Size', value: params.size },
     { label: 'Thickness', value: THICKNESS_LABELS[params.thickness] ?? params.thickness },
     params.keyringPosition && { label: 'Keyring', value: KEYRING_LABELS[params.keyringPosition] ?? params.keyringPosition },
+    params.nfcPocketMm && { label: 'NFC pocket', value: `${params.nfcPocketMm} mm sticker` },
   ].filter(Boolean)
 }

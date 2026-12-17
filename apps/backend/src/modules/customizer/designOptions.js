@@ -47,6 +47,10 @@ const NAMEPLATE_MATERIALS = ['Acrylic', 'Metal', 'Silk Metallic PLA']
 // (articulated name, nameplate) are always built with this one.
 export const DEFAULT_STYLE_ID = 'contour'
 
+// NFC sticker sizes (mm) the back pocket can be cut for. Mirrors the engine's
+// NFC_POCKET_SIZES_MM; whether a size actually fits is decided by the engine.
+export const NFC_POCKET_SIZES_MM = [13, 20, 25]
+
 export const TEMPLATES = {
   'name-keychain': {
     name: 'Name keychain',
@@ -54,6 +58,7 @@ export const TEMPLATES = {
     styles: ['contour', 'capsule', 'soft-tag', 'bubble', 'arch', 'ribbon', 'heart-split'],
     supportsSubtitle: true,
     supportsKeyring: true,
+    supportsNfc: true,
     requiresArticulatedFont: false,
     materials: KEYCHAIN_MATERIALS,
     sizes: ['Small (4 cm)', 'Medium (5.5 cm)', 'Large (7 cm)'],
@@ -78,6 +83,91 @@ export const TEMPLATES = {
     materials: NAMEPLATE_MATERIALS,
     sizes: ['Desk (15 cm)', 'Door (20 cm)'],
   },
+  // Initial & Name Charms page only: hidden from the default options list, so
+  // the Name Keychain page never sees it. Disc diameter comes from the size.
+  'initial-disc': {
+    name: 'Initial + name charm',
+    description: 'A round disc with a big initial and the name written across it.',
+    styles: [],
+    supportsSubtitle: false,
+    supportsKeyring: false,
+    requiresArticulatedFont: false,
+    charmOnly: true,
+    supportsNfc: true,
+    requiresInitial: true,
+    maxTextLength: 16,
+    materials: KEYCHAIN_MATERIALS,
+    sizes: ['Small (4 cm)', 'Medium (5.5 cm)', 'Large (7 cm)'],
+  },
+  // A disc with the name written around the rim and a big initial in the
+  // middle: three separately coloured parts (disc, name, initial).
+  'circle-name': {
+    name: 'Circle name charm',
+    description: 'A round disc with the name written around the edge and an initial in the centre, in three colours.',
+    styles: [],
+    supportsSubtitle: false,
+    supportsKeyring: false,
+    requiresArticulatedFont: false,
+    charmOnly: true,
+    supportsNfc: true,
+    requiresInitial: true,
+    supportsAccentColor: true,
+    maxTextLength: 20,
+    materials: KEYCHAIN_MATERIALS,
+    sizes: ['Small (4 cm)', 'Medium (5.5 cm)', 'Large (7 cm)'],
+  },
+  // The big initial letter is the keychain itself, with the name written across it.
+  'initial-centre': {
+    name: 'Initial at the centre',
+    description: 'The initial letter itself is the charm, with the name written across the middle of it.',
+    styles: [],
+    supportsSubtitle: false,
+    supportsKeyring: false,
+    requiresArticulatedFont: false,
+    charmOnly: true,
+    supportsNfc: true,
+    requiresInitial: true,
+    maxTextLength: 14,
+    materials: KEYCHAIN_MATERIALS,
+    sizes: ['Small (4 cm)', 'Medium (5.5 cm)', 'Large (7 cm)'],
+  },
+  'heart-name': {
+    name: 'Heart name',
+    description: 'A heart-shaped charm with the name written across it.',
+    styles: [],
+    supportsSubtitle: false,
+    supportsKeyring: false,
+    requiresArticulatedFont: false,
+    charmOnly: true,
+    supportsNfc: true,
+    maxTextLength: 14,
+    materials: KEYCHAIN_MATERIALS,
+    sizes: ['Small (4 cm)', 'Medium (5.5 cm)', 'Large (7 cm)'],
+  },
+  // Number-plate style tag: plate, text and border, and a coloured region strip (three colours).
+  'licence-plate': {
+    name: 'Licence plate',
+    description: 'A number-plate keychain with your registration, a border and a coloured region strip.',
+    styles: [],
+    supportsSubtitle: false,
+    supportsKeyring: false,
+    requiresArticulatedFont: false,
+    charmOnly: true,
+    supportsNfc: true,
+    supportsAccentColor: true,
+    supportsRegionText: true,
+    uppercaseText: true,
+    maxNonSpaceText: 10,
+    maxTextLength: 14,
+    materials: KEYCHAIN_MATERIALS,
+    sizes: ['Small (4 cm)', 'Medium (5.5 cm)', 'Large (7 cm)'],
+  },
+}
+
+/** Disc diameter in mm for the charm templates, from the size label ("Medium (5.5 cm)" -> 55). */
+export function discDiameterMmForSize(sizeLabel) {
+  const cm = parseCm(sizeLabel) ?? 5
+  return Math.min(70, Math.max(40, Math.round(cm * 10)))
 }
 
 export const FONTS = {
@@ -128,19 +218,28 @@ export function textSizeMmForSize(sizeLabel) {
 }
 
 /** The public shape served by GET /customizer/options. */
-export function buildPublicOptions() {
+export function buildPublicOptions({ forCharms = false } = {}) {
   return {
     schemaVersion: DESIGN_SCHEMA_VERSION,
     maxTextLength: MAX_TEXT_LENGTH,
     stl: { maxBytes: MAX_STL_BYTES },
     previewMaxBytes: MAX_PREVIEW_BYTES,
-    templates: Object.entries(TEMPLATES).map(([id, t]) => ({
+    templates: Object.entries(TEMPLATES)
+      .filter(([, t]) => Boolean(t.charmOnly) === forCharms)
+      .map(([id, t]) => ({
       id,
       name: t.name,
       description: t.description,
       styles: t.styles,
       supportsSubtitle: t.supportsSubtitle,
       supportsKeyring: t.supportsKeyring,
+      supportsNfc: Boolean(t.supportsNfc),
+      ...(t.requiresInitial ? { requiresInitial: true } : {}),
+      ...(t.supportsAccentColor ? { supportsAccentColor: true } : {}),
+      ...(t.supportsRegionText ? { supportsRegionText: true } : {}),
+      ...(t.uppercaseText ? { uppercaseText: true } : {}),
+      ...(t.maxNonSpaceText ? { maxNonSpaceText: t.maxNonSpaceText } : {}),
+      ...(t.maxTextLength ? { maxTextLength: t.maxTextLength } : {}),
       requiresArticulatedFont: t.requiresArticulatedFont,
       materials: t.materials,
       sizes: t.sizes,
@@ -149,6 +248,7 @@ export function buildPublicOptions() {
     fonts: Object.entries(FONTS).map(([id, f]) => ({ id, name: f.name, supportsArticulated: f.supportsArticulated })),
     thicknesses: Object.entries(THICKNESSES).map(([id, t]) => ({ id, ...t })),
     keyringPositions: KEYRING_POSITIONS,
+    nfcPocketSizesMm: NFC_POCKET_SIZES_MM,
     defaultKeyringPosition: DEFAULT_KEYRING_POSITION,
   }
 }

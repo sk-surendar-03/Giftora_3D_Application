@@ -27,6 +27,11 @@ import { SYMBOL_FONT_DEFINITION, textNeedsSymbolFont } from '../icons/glyphFallb
 import { validateArticulatedBuild } from './articulatedValidation.js'
 import { extrudeTextFinished, extrudeFinished, baseFinishLimits, assertBaseFinishAmount, textFinishLimits, intersectTextFinishLimits, assertTextFinishAmount, regularizeFinishedSolid } from './edgeFinish.js'
 import { applyFeatureGraph } from './featureGraph.js'
+import { buildInitialDisc, INITIAL_DISC_TEMPLATE_ID } from '../../../nameCharms/engine/initialDisc.js'
+import { buildCircleName, CIRCLE_NAME_TEMPLATE_ID } from '../../../nameCharms/engine/circleName.js'
+import { buildInitialCentre, INITIAL_CENTRE_TEMPLATE_ID } from '../../../nameCharms/engine/initialCentre.js'
+import { buildHeartName, HEART_NAME_TEMPLATE_ID } from '../../../nameCharms/engine/heartName.js'
+import { buildLicencePlate, LICENCE_PLATE_TEMPLATE_ID } from '../../../nameCharms/engine/licencePlate.js'
 
 const MAX_WIDTH_MM = 120
 const MIN_TEXT_HEIGHT_MM = 12
@@ -304,6 +309,7 @@ async function buildKeychainGeometry(wasm, input, includeExport = false, fontOve
       jointBossMm: params.jointBossMm,
       ribbonTailMm: params.ribbonTailMm,
       ribbonNotchMm: params.ribbonNotchMm,
+      nfcPocketMm: params.nfcPocketMm,
       magnetPocketPreset: params.magnetPocketPreset,
       magnetPocketPlacement: params.magnetPocketPlacement,
       heartSizeMm: params.heartSizeMm,
@@ -331,6 +337,7 @@ async function buildKeychainGeometry(wasm, input, includeExport = false, fontOve
       rearRecesses: style.rearRecesses ?? [],
       throughCuts: style.throughCuts ?? [],
       magnetPocket: style.magnetPocket,
+      nfcPocket: style.nfcPocket,
       parameterLimits: style.parameterLimits,
       reliefDepthMm: style.reliefDepthMm,
       widthMm: (bounds.max[0] - bounds.min[0]) / MANIFOLD_SCALE,
@@ -415,6 +422,8 @@ async function buildKeychainGeometry(wasm, input, includeExport = false, fontOve
     issues.push({ severity: 'warning', code: 'magnet-pocket-adjusted', message: 'The requested magnet pocket position was adjusted to preserve the surrounding wall.' })
   if (params.templateId === 'magnet' && styled.magnetPocket?.safe === false)
     issues.push({ severity: 'error', code: 'magnet-pocket-unsafe', message: 'No safe position was found for the requested magnet pocket and backing.' })
+  if (styled.nfcPocket?.safe === false)
+    issues.push({ severity: 'error', code: 'nfc-pocket-unsafe', message: `The ${styled.nfcPocket.stickerMm} mm NFC sticker pocket does not fit this design. Use a smaller sticker or a larger size.` })
   const textSection = styled.relief
   const subtitleSection = styled.subtitle
   const styleBase = styled.backing
@@ -518,7 +527,7 @@ async function buildKeychainGeometry(wasm, input, includeExport = false, fontOve
   const solidCount = components.filter((component) => component.volume() > 0).length
   const connected = solidCount === 1
   deleteAll(components)
-  let printable = model.status() === 'NoError' && styled.magnetPocket?.safe !== false && reliefContained && finiteBounds(bounds) && validateMesh(baseMesh) && validateMesh(reliefMesh)
+  let printable = model.status() === 'NoError' && styled.magnetPocket?.safe !== false && styled.nfcPocket?.safe !== false && reliefContained && finiteBounds(bounds) && validateMesh(baseMesh) && validateMesh(reliefMesh)
   const intentionalAssembly = params.styleId === 'heart-split'
   if (!connected)
     issues.push({
@@ -588,6 +597,12 @@ async function buildKeychainGeometry(wasm, input, includeExport = false, fontOve
 
 /** The same evaluated geometry and checks are used by previews, batches, and exports. */
 export async function buildKeychain(wasm, params, includeExport, fontOverride, subtitleFontOverride) {
+  // The Initial & Name Charms page has its own template; every other template takes the path below, unchanged.
+  if (params.templateId === INITIAL_CENTRE_TEMPLATE_ID) return buildInitialCentre(wasm, params, includeExport, fontOverride, subtitleFontOverride)
+  if (params.templateId === HEART_NAME_TEMPLATE_ID) return buildHeartName(wasm, params, includeExport, fontOverride)
+  if (params.templateId === LICENCE_PLATE_TEMPLATE_ID) return buildLicencePlate(wasm, params, includeExport, fontOverride)
+  if (params.templateId === CIRCLE_NAME_TEMPLATE_ID) return buildCircleName(wasm, params, includeExport, fontOverride, subtitleFontOverride)
+  if (params.templateId === INITIAL_DISC_TEMPLATE_ID) return buildInitialDisc(wasm, params, includeExport, fontOverride, subtitleFontOverride)
   const started = performance.now()
   let built = await buildKeychainGeometry(wasm, params, includeExport, fontOverride, subtitleFontOverride)
   if (params.modelFeatures?.length) built = applyFeatureGraph(wasm, built.result, params, includeExport ?? false)
