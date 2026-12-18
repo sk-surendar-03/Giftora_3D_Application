@@ -5,6 +5,7 @@ const ANNOUNCEMENT_KEY = 'announcement_bar'
 const COLORS_KEY = 'customizer_colors'
 const SHIPPING_KEY = 'customizer_shipping'
 const SIZES_KEY = 'customizer_sizes'
+const CHARM_SIZES_KEY = 'customizer_charm_sizes'
 const THICKNESSES_KEY = 'customizer_thicknesses'
 const NFC_KEY = 'customizer_nfc'
 const STAND_PRICING_KEY = 'stand_pricing'
@@ -377,6 +378,25 @@ export async function updateCustomizerSizes({ sizes }) {
   await prisma.setting.upsert({
     where: { key: SIZES_KEY },
     create: { key: SIZES_KEY, value: { sizes: safe } },
+    update: { value: { sizes: safe } },
+  })
+  return { sizes: safe }
+}
+
+// Sizes for the Initial & Name Charms page. Kept apart from the Name Keychain
+// sizes so each page can be priced on its own. Empty means "use the built-in
+// charm sizes at no extra charge".
+export async function getCharmSizes() {
+  const row = await prisma.setting.findUnique({ where: { key: CHARM_SIZES_KEY } })
+  const sizes = Array.isArray(row?.value?.sizes) ? row.value.sizes : []
+  return { sizes }
+}
+
+export async function updateCharmSizes({ sizes }) {
+  const safe = Array.isArray(sizes) ? sizes.filter((s) => s && typeof s.name === 'string' && s.name.trim() && Number.isInteger(s.priceCents) && s.priceCents >= 0).map((s) => ({ name: s.name.trim(), priceCents: s.priceCents })) : []
+  await prisma.setting.upsert({
+    where: { key: CHARM_SIZES_KEY },
+    create: { key: CHARM_SIZES_KEY, value: { sizes: safe } },
     update: { value: { sizes: safe } },
   })
   return { sizes: safe }

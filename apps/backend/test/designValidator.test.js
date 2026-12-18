@@ -206,3 +206,20 @@ test('new charm templates: initial at the centre, heart name and licence plate',
   assert.throws(() => validateDesignInput(plate({ accentColor: undefined })), /accentColor/)
   assert.throws(() => validateDesignInput(validDesign({ regionText: 'IND' })), /no region code/)
 })
+
+test('charms use their own size list, never the Name Keychain one', () => {
+  const charm = (size) => validDesign({ templateId: 'initial-disc', styleId: undefined, keyringPosition: undefined, initialText: 'N', size })
+  const keychainSizes = [{ name: 'smaller 12inch', priceCents: 10000 }]
+  // Keychain-only admin sizes do not leak into charms: the built-in charm sizes apply.
+  assert.throws(() => validateDesignInput(charm('smaller 12inch'), { sizes: keychainSizes }), (err) => err.status === 400)
+  assert.equal(validateDesignInput(charm('Medium (5.5 cm)'), { sizes: keychainSizes }).params.size, 'Medium (5.5 cm)')
+  // Admin-set charm sizes replace the built-in ones.
+  const charmSizes = [{ name: 'Tiny (3 cm)', priceCents: 0 }]
+  assert.equal(validateDesignInput(charm('Tiny (3 cm)'), { sizes: keychainSizes, charmSizes }).params.size, 'Tiny (3 cm)')
+  assert.throws(() => validateDesignInput(charm('Medium (5.5 cm)'), { sizes: keychainSizes, charmSizes }), (err) => err.status === 400)
+})
+
+test('the Name Keychain still uses its own admin sizes', () => {
+  const keychainSizes = [{ name: 'smaller 12inch', priceCents: 10000 }]
+  assert.equal(validateDesignInput(validDesign({ size: 'smaller 12inch' }), { sizes: keychainSizes, charmSizes: [{ name: 'Tiny (3 cm)', priceCents: 0 }] }).params.size, 'smaller 12inch')
+})

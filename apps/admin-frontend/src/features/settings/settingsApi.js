@@ -60,6 +60,17 @@ export async function updateCustomizerThicknesses(thicknesses) {
   return data.thicknesses
 }
 
+/** Sizes (with prices) for the Initial & Name Charms page. */
+export async function fetchCharmSizes() {
+  const { data } = await api.get('/settings/customizer/charm-sizes')
+  return data.sizes
+}
+
+export async function updateCharmSizes(sizes) {
+  const { data } = await api.patch('/admin/settings/customizer/charm-sizes', { sizes })
+  return data.sizes
+}
+
 /** Add-on price (in paise) for the NFC sticker pocket. */
 export async function fetchCustomizerNfcPrice() {
   const { data } = await api.get('/settings/customizer/nfc')

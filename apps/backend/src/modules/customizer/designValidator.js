@@ -58,7 +58,8 @@ export function validateDesignInput(input, adminSettings = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw bad('A design object is required.')
 
   const adminColors = Array.isArray(adminSettings.colors) ? adminSettings.colors : []
-  const adminSizes = Array.isArray(adminSettings.sizes) ? adminSettings.sizes : []
+  const keychainSizes = Array.isArray(adminSettings.sizes) ? adminSettings.sizes : []
+  const charmSizes = Array.isArray(adminSettings.charmSizes) ? adminSettings.charmSizes : []
   const adminThicknesses = Array.isArray(adminSettings.thicknesses) ? adminSettings.thicknesses : []
 
   const template = TEMPLATES[input.templateId]
@@ -113,7 +114,9 @@ export function validateDesignInput(input, adminSettings = {}) {
     throw bad(`The ${template.name} template has no third colour.`)
   }
 
-  // Size: accept admin-configured sizes if any, else fall back to template sizes
+  // Size: accept admin-configured sizes if any, else fall back to template sizes.
+  // Charm templates use their own size list, never the Name Keychain one.
+  const adminSizes = template.charmOnly ? charmSizes : keychainSizes
   if (adminSizes.length > 0) {
     if (!adminSizes.some((s) => s.name === input.size)) throw bad('size is not available.')
   } else {

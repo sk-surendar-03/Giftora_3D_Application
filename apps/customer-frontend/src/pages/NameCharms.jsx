@@ -34,6 +34,7 @@ import { usePricing } from '../features/pricing/usePricing.js'
 import { useCustomizerSettings } from '../features/pricing/useCustomizerSettings.js'
 import { countBillableCharacters, calculateTotalCustomizationPriceCents } from '../features/pricing/pricingCalculator.js'
 import { useCharmOptions } from '../features/nameCharms/useCharmOptions.js'
+import { useCharmSizes } from '../features/nameCharms/useCharmSizes.js'
 import { CHARM_TEMPLATES, discDiameterMmForSize } from '../features/nameCharms/charmTemplates.js'
 import { restoreChoices } from '../features/customDesign/designDraft.js'
 import { useDraftPersistence } from '../features/customizerDraft/useDraftPersistence.js'
@@ -141,7 +142,7 @@ function CharmsWorkspace({ options }) {
   const styleId = templateOption.styles.length ? (templateOption.styles.includes(styleChoice) ? styleChoice : templateOption.styles[0]) : null
 
   const pricing = usePricing()
-  const customizerSettings = { ...useCustomizerSettings(), nfcPriceCents: useNfcPrice() }
+  const customizerSettings = { ...useCustomizerSettings(), sizes: useCharmSizes(), nfcPriceCents: useNfcPrice() }
 
   // Auto-select the first shipping method once settings load
   useEffect(() => {

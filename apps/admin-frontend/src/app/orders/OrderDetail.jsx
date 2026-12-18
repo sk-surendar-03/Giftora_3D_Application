@@ -25,6 +25,11 @@ const TEMPLATE_LABELS = {
   'name-keychain': 'Name Keychain',
   'articulated-name': 'Articulated Name',
   nameplate: 'Nameplate',
+  'initial-disc': 'Initial + name charm',
+  'circle-name': 'Circle name charm',
+  'initial-centre': 'Initial at the centre charm',
+  'heart-name': 'Heart name charm',
+  'licence-plate': 'Licence plate charm',
 }
 
 const STYLE_LABELS = {
