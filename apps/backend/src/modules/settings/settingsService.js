@@ -6,6 +6,7 @@ const COLORS_KEY = 'customizer_colors'
 const SHIPPING_KEY = 'customizer_shipping'
 const SIZES_KEY = 'customizer_sizes'
 const CHARM_SIZES_KEY = 'customizer_charm_sizes'
+const CHARM_THICKNESSES_KEY = 'customizer_charm_thicknesses'
 const THICKNESSES_KEY = 'customizer_thicknesses'
 const NFC_KEY = 'customizer_nfc'
 const STAND_PRICING_KEY = 'stand_pricing'
@@ -400,6 +401,34 @@ export async function updateCharmSizes({ sizes }) {
     update: { value: { sizes: safe } },
   })
   return { sizes: safe }
+}
+
+// Thickness options (with prices) for the Initial & Name Charms page, kept apart
+// from the Name Keychain ones. Empty means the built-in thicknesses at no charge.
+export async function getCharmThicknesses() {
+  const row = await prisma.setting.findUnique({ where: { key: CHARM_THICKNESSES_KEY } })
+  const thicknesses = Array.isArray(row?.value?.thicknesses) ? row.value.thicknesses : []
+  return { thicknesses }
+}
+
+export async function updateCharmThicknesses({ thicknesses }) {
+  const safe = Array.isArray(thicknesses)
+    ? thicknesses
+        .filter((t) => t && typeof t.name === 'string' && t.name.trim() && Number.isInteger(t.priceCents) && t.priceCents >= 0)
+        .map((t) => ({
+          name: t.name.trim(),
+          priceCents: t.priceCents,
+          ...(typeof t.mm === 'number' && t.mm > 0 ? { mm: t.mm } : {}),
+          ...(typeof t.displayValue === 'number' && t.displayValue > 0 ? { displayValue: t.displayValue } : {}),
+          ...(typeof t.displayUnit === 'string' ? { displayUnit: t.displayUnit } : {}),
+        }))
+    : []
+  await prisma.setting.upsert({
+    where: { key: CHARM_THICKNESSES_KEY },
+    create: { key: CHARM_THICKNESSES_KEY, value: { thicknesses: safe } },
+    update: { value: { thicknesses: safe } },
+  })
+  return { thicknesses: safe }
 }
 
 export async function getCustomizerThicknesses() {

@@ -16,6 +16,8 @@ import {
   updateThicknesses,
   getNfc,
   getCharmSizesHandler,
+  getCharmThicknessesHandler,
+  updateCharmThicknessesHandler,
   updateCharmSizesHandler,
   updateNfc,
   getStandPricing,
@@ -38,6 +40,7 @@ settingsRouter.get('/customizer/sizes', asyncHandler(getSizes))
 settingsRouter.get('/customizer/thicknesses', asyncHandler(getThicknesses))
 settingsRouter.get('/customizer/nfc', asyncHandler(getNfc))
 settingsRouter.get('/customizer/charm-sizes', asyncHandler(getCharmSizesHandler))
+settingsRouter.get('/customizer/charm-thicknesses', asyncHandler(getCharmThicknessesHandler))
 settingsRouter.get('/stand-pricing', asyncHandler(getStandPricing))
 settingsRouter.get('/nameplate-pricing', asyncHandler(getNameplatePricing))
 settingsRouter.get('/qr-stand-pricing', asyncHandler(getQrStandPricing))
@@ -55,6 +58,7 @@ adminSettingsRouter.patch('/customizer/sizes', authenticate, authorize('ADMIN'),
 adminSettingsRouter.patch('/customizer/thicknesses', authenticate, authorize('ADMIN'), asyncHandler(updateThicknesses))
 adminSettingsRouter.patch('/customizer/nfc', authenticate, authorize('ADMIN'), asyncHandler(updateNfc))
 adminSettingsRouter.patch('/customizer/charm-sizes', authenticate, authorize('ADMIN'), asyncHandler(updateCharmSizesHandler))
+adminSettingsRouter.patch('/customizer/charm-thicknesses', authenticate, authorize('ADMIN'), asyncHandler(updateCharmThicknessesHandler))
 adminSettingsRouter.patch('/stand-pricing', authenticate, authorize('ADMIN'), asyncHandler(updateStandPricing))
 adminSettingsRouter.patch('/nameplate-pricing', authenticate, authorize('ADMIN'), asyncHandler(updateNameplatePricing))
 adminSettingsRouter.patch('/qr-stand-pricing', authenticate, authorize('ADMIN'), asyncHandler(updateQrStandPricing))

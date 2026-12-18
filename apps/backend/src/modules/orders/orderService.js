@@ -8,7 +8,7 @@ import { stlIsAvailable as standStlIsAvailable, toPublicStandDesign } from '../s
 import { stlIsAvailable as nameplateStlIsAvailable, toPublicNameplateDesign } from '../nameplateDesigner/nameplateDesignService.js'
 import { stlIsAvailable as qrStandStlIsAvailable, toPublicQrStandDesign } from '../qrStandDesigner/qrStandDesignService.js'
 import { stlIsAvailable as photoLampStlIsAvailable, toPublicLithophaneDesign } from '../lithophaneDesigner/lithophaneDesignService.js'
-import { getPricingConfig, getCustomizerSizes, getCharmSizes, getCustomizerThicknesses, getCustomizerNfc, getCustomizerShipping, getStandPricingConfig, getNameplatePricingConfig, getQrStandPricingConfig, getPhotoLampPricingConfig } from '../settings/settingsService.js'
+import { getPricingConfig, getCustomizerSizes, getCharmSizes, getCharmThicknesses, getCustomizerThicknesses, getCustomizerNfc, getCustomizerShipping, getStandPricingConfig, getNameplatePricingConfig, getQrStandPricingConfig, getPhotoLampPricingConfig } from '../settings/settingsService.js'
 import { TEMPLATES } from "../customizer/designOptions.js"
 import { calculateTotalCustomizationPriceCents } from '../settings/pricingCalculator.js'
 import { priceForDesign } from '../customizer/designService.js'
@@ -145,6 +145,7 @@ async function createOrderCore(userId, { addressId, idempotencyKey, customerNote
 
         const { priceCents: nfcAddOnCents } = await getCustomizerNfc()
         const { sizes: charmSizes } = await getCharmSizes()
+        const { thicknesses: charmThicknesses } = await getCharmThicknesses()
         const recomputedPrices = new Map()
         const priceChangedItems = []
         for (const item of cart.items) {
@@ -152,7 +153,7 @@ async function createOrderCore(userId, { addressId, idempotencyKey, customerNote
           if (item.itemType === 'CUSTOM_DESIGN') {
             const charPrice = priceForDesign(item.customDesign.params, perCharacterPriceCents, baseCharacters, basePriceCents)
             const sizePriceCents = (TEMPLATES[item.customDesign.params.templateId]?.charmOnly ? charmSizes : adminSizes).find((s) => s.name === item.customDesign.params.size)?.priceCents ?? 0
-            const thicknessPriceCents = adminThicknesses.find((t) => t.name === item.customDesign.params.thickness)?.priceCents ?? 0
+            const thicknessPriceCents = (TEMPLATES[item.customDesign.params.templateId]?.charmOnly ? charmThicknesses : adminThicknesses).find((t) => t.name === item.customDesign.params.thickness)?.priceCents ?? 0
             const nfcPriceCents = item.customDesign.params.nfcPocketMm ? nfcAddOnCents : 0
             currentUnitPriceCents = charPrice + sizePriceCents + thicknessPriceCents + nfcPriceCents
           } else if (item.itemType === 'STAND_DESIGN') {

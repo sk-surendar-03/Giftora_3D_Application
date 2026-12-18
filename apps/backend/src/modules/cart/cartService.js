@@ -1,6 +1,6 @@
 import { prisma } from '../../config/db.js'
 import { HttpError } from '../../utils/httpError.js'
-import { getPricingConfig, getCustomizerSizes, getCharmSizes, getCustomizerThicknesses, getCustomizerNfc, getCustomizerShipping, getStandPricingConfig, getNameplatePricingConfig, getQrStandPricingConfig, getPhotoLampPricingConfig } from '../settings/settingsService.js'
+import { getPricingConfig, getCustomizerSizes, getCharmSizes, getCharmThicknesses, getCustomizerThicknesses, getCustomizerNfc, getCustomizerShipping, getStandPricingConfig, getNameplatePricingConfig, getQrStandPricingConfig, getPhotoLampPricingConfig } from '../settings/settingsService.js'
 import { TEMPLATES } from "../customizer/designOptions.js"
 import { calculateTotalCustomizationPriceCents } from '../settings/pricingCalculator.js'
 import { priceForDesign, stlIsAvailable } from '../customizer/designService.js'
@@ -126,12 +126,12 @@ export async function addCustomItem(userId, { customDesignId, quantity, shipping
     })
   }
 
-  const [{ perCharacterPriceCents, baseCharacters, basePriceCents }, { sizes: adminSizes }, { sizes: charmSizes }, { thicknesses: adminThicknesses }, { priceCents: nfcAddOnCents }] =
-    await Promise.all([getPricingConfig(), getCustomizerSizes(), getCharmSizes(), getCustomizerThicknesses(), getCustomizerNfc()])
+  const [{ perCharacterPriceCents, baseCharacters, basePriceCents }, { sizes: adminSizes }, { sizes: charmSizes }, { thicknesses: adminThicknesses }, { thicknesses: charmThicknesses }, { priceCents: nfcAddOnCents }] =
+    await Promise.all([getPricingConfig(), getCustomizerSizes(), getCharmSizes(), getCustomizerThicknesses(), getCharmThicknesses(), getCustomizerNfc()])
 
   const charPrice = priceForDesign(design.params, perCharacterPriceCents, baseCharacters, basePriceCents)
   const sizePriceCents = (TEMPLATES[design.params.templateId]?.charmOnly ? charmSizes : adminSizes).find((s) => s.name === design.params.size)?.priceCents ?? 0
-  const thicknessPriceCents = adminThicknesses.find((t) => t.name === design.params.thickness)?.priceCents ?? 0
+  const thicknessPriceCents = (TEMPLATES[design.params.templateId]?.charmOnly ? charmThicknesses : adminThicknesses).find((t) => t.name === design.params.thickness)?.priceCents ?? 0
   const nfcPriceCents = design.params.nfcPocketMm ? nfcAddOnCents : 0
   const unitPriceCents = charPrice + sizePriceCents + thicknessPriceCents + nfcPriceCents
 

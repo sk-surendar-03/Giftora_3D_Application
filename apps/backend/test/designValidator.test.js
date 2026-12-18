@@ -223,3 +223,16 @@ test('the Name Keychain still uses its own admin sizes', () => {
   const keychainSizes = [{ name: 'smaller 12inch', priceCents: 10000 }]
   assert.equal(validateDesignInput(validDesign({ size: 'smaller 12inch' }), { sizes: keychainSizes, charmSizes: [{ name: 'Tiny (3 cm)', priceCents: 0 }] }).params.size, 'smaller 12inch')
 })
+
+test('charms use their own thickness list, never the Name Keychain one', () => {
+  const charm = (thickness) => validDesign({ templateId: 'initial-disc', styleId: undefined, keyringPosition: undefined, initialText: 'N', thickness })
+  const keychainThicknesses = [{ name: 'Standard', priceCents: 12000 }, { name: 'Premium', priceCents: 15000 }]
+  // Keychain-only admin thicknesses do not leak into charms: the built-in ones apply.
+  assert.equal(validateDesignInput(charm('standard'), { thicknesses: keychainThicknesses }).params.thickness, 'standard')
+  assert.throws(() => validateDesignInput(charm('Premium'), { thicknesses: keychainThicknesses }), (err) => err.status === 400)
+  // Admin-set charm thicknesses replace the built-in ones.
+  const charmThicknesses = [{ name: 'Thin', priceCents: 0 }]
+  assert.equal(validateDesignInput(charm('Thin'), { thicknesses: keychainThicknesses, charmThicknesses }).params.thickness, 'Thin')
+  // The Name Keychain still uses its own list.
+  assert.equal(validateDesignInput(validDesign({ thickness: 'Premium' }), { thicknesses: keychainThicknesses, charmThicknesses }).params.thickness, 'Premium')
+})

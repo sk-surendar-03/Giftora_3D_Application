@@ -14,6 +14,8 @@ import {
   updateCustomizerThicknesses,
   getCustomizerNfc,
   getCharmSizes,
+  getCharmThicknesses,
+  updateCharmThicknesses,
   updateCharmSizes,
   updateCustomizerNfc,
   getStandPricingConfig,
@@ -98,6 +100,20 @@ export async function updateThicknesses(req, res) {
   const { thicknesses } = req.body ?? {}
   if (!Array.isArray(thicknesses)) throw new HttpError(400, 'thicknesses must be an array.')
   res.json(await updateCustomizerThicknesses({ thicknesses }))
+}
+
+export async function getCharmThicknessesHandler(req, res) {
+  res.json(await getCharmThicknesses())
+}
+
+export async function updateCharmThicknessesHandler(req, res) {
+  const { thicknesses } = req.body ?? {}
+  if (!Array.isArray(thicknesses)) throw new HttpError(400, 'thicknesses must be a list.')
+  for (const t of thicknesses) {
+    if (!t || typeof t.name !== 'string' || !t.name.trim()) throw new HttpError(400, 'Each thickness needs a name.')
+    if (!Number.isInteger(t.priceCents) || t.priceCents < 0) throw new HttpError(400, 'Each thickness needs a whole-number price in paise, zero or more.')
+  }
+  res.json(await updateCharmThicknesses({ thicknesses }))
 }
 
 export async function getCharmSizesHandler(req, res) {

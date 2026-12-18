@@ -60,7 +60,8 @@ export function validateDesignInput(input, adminSettings = {}) {
   const adminColors = Array.isArray(adminSettings.colors) ? adminSettings.colors : []
   const keychainSizes = Array.isArray(adminSettings.sizes) ? adminSettings.sizes : []
   const charmSizes = Array.isArray(adminSettings.charmSizes) ? adminSettings.charmSizes : []
-  const adminThicknesses = Array.isArray(adminSettings.thicknesses) ? adminSettings.thicknesses : []
+  const keychainThicknesses = Array.isArray(adminSettings.thicknesses) ? adminSettings.thicknesses : []
+  const charmThicknesses = Array.isArray(adminSettings.charmThicknesses) ? adminSettings.charmThicknesses : []
 
   const template = TEMPLATES[input.templateId]
   if (!template) throw bad('templateId is not a supported template.')
@@ -123,7 +124,9 @@ export function validateDesignInput(input, adminSettings = {}) {
     if (!template.sizes.includes(input.size)) throw bad('size is not available for this template.')
   }
 
-  // Thickness: accept admin-configured thicknesses if any, else fall back to hardcoded
+  // Thickness: accept admin-configured thicknesses if any, else fall back to hardcoded.
+  // Charm templates use their own list, never the Name Keychain one.
+  const adminThicknesses = template.charmOnly ? charmThicknesses : keychainThicknesses
   let thickness
   if (adminThicknesses.length > 0) {
     if (!adminThicknesses.some((t) => t.name === input.thickness)) throw bad('thickness is not a supported option.')

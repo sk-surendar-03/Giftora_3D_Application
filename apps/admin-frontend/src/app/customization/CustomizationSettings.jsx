@@ -15,6 +15,8 @@ import {
   fetchCustomizerNfcPrice,
   fetchCharmSizes,
   updateCharmSizes,
+  fetchCharmThicknesses,
+  updateCharmThicknesses,
   updateCustomizerNfcPrice,
 } from '../../features/settings/settingsApi.js'
 
@@ -502,6 +504,9 @@ export default function CustomizationSettings() {
   const [thicknessesStatus, setThicknessesStatus] = useState(null)
 
   // NFC sticker pocket add-on price (₹, as typed)
+  const [charmThicknesses, setCharmThicknesses] = useState([])
+  const [savingCharmThick, setSavingCharmThick] = useState(false)
+  const [charmThickStatus, setCharmThickStatus] = useState(null)
   const [charmSizes, setCharmSizes] = useState([])
   const [savingCharmSizes, setSavingCharmSizes] = useState(false)
   const [charmSizesStatus, setCharmSizesStatus] = useState(null)
@@ -512,8 +517,9 @@ export default function CustomizationSettings() {
   function load() {
     setIsLoading(true)
     setLoadError(null)
-    Promise.all([fetchPricing(), fetchCustomizerColors(), fetchCustomizerShipping(), fetchCustomizerSizes(), fetchCustomizerThicknesses(), fetchCustomizerNfcPrice().catch(() => 0), fetchCharmSizes().catch(() => [])])
-      .then(([pricing, cols, methods, szs, thks, nfcCents, charmSzs]) => {
+    Promise.all([fetchPricing(), fetchCustomizerColors(), fetchCustomizerShipping(), fetchCustomizerSizes(), fetchCustomizerThicknesses(), fetchCustomizerNfcPrice().catch(() => 0), fetchCharmSizes().catch(() => []), fetchCharmThicknesses().catch(() => [])])
+      .then(([pricing, cols, methods, szs, thks, nfcCents, charmSzs, charmThks]) => {
+        setCharmThicknesses(Array.isArray(charmThks) ? charmThks : [])
         setCharmSizes(Array.isArray(charmSzs) ? charmSzs : [])
         setNfcPrice(((nfcCents ?? 0) / 100).toString())
         setPricePerCharacter((pricing.perCharacterPriceCents / 100).toString())
@@ -583,6 +589,13 @@ export default function CustomizationSettings() {
     try { const s = await updateCustomizerThicknesses(thicknesses); setThicknesses(s); setThicknessesStatus('ok'); setTimeout(() => setThicknessesStatus(null), 2500) }
     catch { setThicknessesStatus('err'); setTimeout(() => setThicknessesStatus(null), 3000) }
     setSavingThicknesses(false)
+  }
+
+  async function saveCharmThicknesses() {
+    setSavingCharmThick(true); setCharmThickStatus(null)
+    try { const t = await updateCharmThicknesses(charmThicknesses); setCharmThicknesses(t); setCharmThickStatus('ok'); setTimeout(() => setCharmThickStatus(null), 2500) }
+    catch { setCharmThickStatus('err'); setTimeout(() => setCharmThickStatus(null), 3000) }
+    setSavingCharmThick(false)
   }
 
   async function saveCharmSizes() {
@@ -695,6 +708,13 @@ export default function CustomizationSettings() {
               <PriceListEditor items={charmSizes} onChange={setCharmSizes}
                 onAutoSave={(newSizes) => updateCharmSizes(newSizes).then((s) => setCharmSizes(s))}
                 namePlaceholder="Size (e.g. Medium (5.5 cm))" />
+            </Card>
+
+            {/* Charm thickness */}
+            <Card title="Initial & Name Charm Thickness" description="Thickness choices for the Initial & Name Charms page only (not the Name Keychain). Leave empty to use the built-in Standard and Premium at no extra charge."
+              onSave={saveCharmThicknesses} saving={savingCharmThick} saveStatus={charmThickStatus}>
+              <ThicknessEditor items={charmThicknesses} onChange={setCharmThicknesses}
+                onAutoSave={(items) => updateCharmThicknesses(items).then((t) => setCharmThicknesses(t))} />
             </Card>
 
             {/* NFC sticker pocket add-on */}
