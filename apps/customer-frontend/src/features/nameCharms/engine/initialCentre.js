@@ -91,7 +91,14 @@ function scaleToHeight(section, heightUm, maxWidthUm) {
  * nearest the centre where (almost) all of it lies on the letter body.
  * @returns {{ section: object, heightMm: number } | null}
  */
-function placeName(wasm, rawName, nameLetterHeightRef, safeBody, bodyBounds) {
+// Candidate name positions as fractions of the letter's size, nearest the centre first.
+const SEARCH_OFFSETS = (() => {
+  const list = []
+  for (let iy = -7; iy <= 7; iy += 1) for (let ix = -6; ix <= 6; ix += 1) list.push([ix * 0.05, iy * 0.05])
+  return list.sort((p, q) => p[0] ** 2 + p[1] ** 2 - (q[0] ** 2 + q[1] ** 2))
+})()
+
+function placeName(wasm, rawName, nameLetterHeightRef, safeBody, bodyBounds, minHeightMm = MIN_NAME_HEIGHT_MM) {
   const nb = rawName.bounds()
   const nameW = nb.max[0] - nb.min[0]
   const nameH = nb.max[1] - nb.min[1]
@@ -100,9 +107,9 @@ function placeName(wasm, rawName, nameLetterHeightRef, safeBody, bodyBounds) {
   const cx = (bodyBounds.min[0] + bodyBounds.max[0]) / 2
   const cy = (bodyBounds.min[1] + bodyBounds.max[1]) / 2
   const maxScale = Math.min((0.3 * bodyH) / nameH, (1.1 * bodyW) / nameW)
-  const minScale = (MIN_NAME_HEIGHT_MM * MANIFOLD_SCALE) / nameLetterHeightRef
+  const minScale = (minHeightMm * MANIFOLD_SCALE) / nameLetterHeightRef
   if (maxScale < minScale) return null
-  const steps = 16
+  const steps = 12
   for (let i = 0; i <= steps; i += 1) {
     const scale = maxScale - ((maxScale - minScale) * i) / steps
     const scaled = rawName.scale([scale, scale])
@@ -111,19 +118,16 @@ function placeName(wasm, rawName, nameLetterHeightRef, safeBody, bodyBounds) {
     scaled.delete()
     const area = base.area()
     let best = null
-    for (const dy of [0, 0.04, -0.04, 0.08, -0.08, 0.12, -0.12]) {
-      for (const dx of [0, 0.06, -0.06, 0.12, -0.12]) {
-        const placed = base.translate([cx + dx * bodyW, cy + dy * bodyH])
-        const inside = placed.intersect(safeBody)
-        const covered = inside.area() / area
-        inside.delete()
-        if (covered >= MIN_COVERAGE) {
-          best = placed
-          break
-        }
-        placed.delete()
+    for (const [dx, dy] of SEARCH_OFFSETS) {
+      const placed = base.translate([cx + dx * bodyW, cy + dy * bodyH])
+      const inside = placed.intersect(safeBody)
+      const covered = inside.area() / area
+      inside.delete()
+      if (covered >= MIN_COVERAGE) {
+        best = placed
+        break
       }
-      if (best) break
+      placed.delete()
     }
     base.delete()
     if (best) return { section: best, heightMm: (scale * nameLetterHeightRef) / MANIFOLD_SCALE }
@@ -221,37 +225,66 @@ export async function buildInitialCentre(wasm, input, includeExport = false, fon
   // Letter body: the glyph, scaled so the thickened plate is the requested height, then thickened.
   const rawInitial = toSection(wasm, initialOutline)
   const rawName = toSection(wasm, nameOutline)
-  const thickenMm = Math.max(THICKEN_MM, heightMm * 0.07)
-  const glyph = scaleToHeight(rawInitial, (heightMm - 2 * thickenMm) * MANIFOLD_SCALE, heightMm * 1.1 * MANIFOLD_SCALE)
-  rawInitial.delete()
-  const makeBody = (mm) => {
-    const grown = glyph.offset(mm * MANIFOLD_SCALE, 'Round', 2, 48)
-    // Close narrow gaps and small counters so the letter reads as one chunky plate.
-    const wide = grown.offset(heightMm * 0.1 * MANIFOLD_SCALE, 'Round', 2, 48)
-    const closed = wide.offset(-heightMm * 0.1 * MANIFOLD_SCALE, 'Round', 2, 48)
-    del(grown, wide)
+  // Letter body: the real glyph shape, thickened just enough to be a sturdy charm. Only slivers and
+  // hairline gaps are closed, so curves, openings (C, G, S, R legs) and counters stay true to the
+  // letter. If the name does not fit on the true shape, the letter is thickened a little more, step
+  // by step, until it does (never beyond what that name needs).
+  // With an NFC sticker pocket the letter needs a wide, solid area behind the sticker, so it keeps the
+  // chunkier plate body; without one the true letter shape is used.
+  const chunky = Number(input.nfcPocketMm) > 0
+  const closeUm = Math.round((chunky ? heightMm * 0.1 : Math.max(0.6, heightMm * 0.018)) * MANIFOLD_SCALE)
+  const makeBody = (thickenMm) => {
+    const glyph = scaleToHeight(rawInitial, (heightMm - 2 * thickenMm) * MANIFOLD_SCALE, heightMm * 1.1 * MANIFOLD_SCALE)
+    const grown = glyph.offset(thickenMm * MANIFOLD_SCALE, 'Round', 2, 48)
+    const wide = grown.offset(closeUm, 'Round', 2, 48)
+    const closed = wide.offset(-closeUm, 'Round', 2, 48)
+    del(glyph, grown, wide)
     return closed
   }
-  let body = makeBody(thickenMm)
-  // Thin or split letters (i, j, :, %): thicken further until one piece, else report it.
-  for (const extra of [thickenMm + 1, thickenMm + 2.5]) {
-    if (componentCount(body) <= 1) break
-    body.delete()
-    body = makeBody(extra)
+  const baseThicken = chunky ? Math.max(THICKEN_MM, heightMm * 0.07) : Math.max(THICKEN_MM * 0.75, heightMm * 0.03)
+  let body = null
+  let safeBody = null
+  let placed = null
+  let splitLetter = false
+  // First look for a comfortably readable name; only then accept the smallest legible one.
+  const preferredNameMm = Math.max(MIN_NAME_HEIGHT_MM, Math.min(4.8, heightMm * 0.09))
+  const attempts = chunky
+    ? [0, 1, 2.5].map((extra) => ({ extra, nameMm: MIN_NAME_HEIGHT_MM }))
+    : [
+        ...[0, 1, 2, 3].map((extra) => ({ extra, nameMm: preferredNameMm })),
+        ...[0, 1, 2, 3.5, 5, 7].map((extra) => ({ extra, nameMm: MIN_NAME_HEIGHT_MM })),
+      ]
+  for (const { extra, nameMm } of attempts) {
+    const candidate = makeBody(baseThicken + extra)
+    if (candidate.isEmpty()) {
+      candidate.delete()
+      continue
+    }
+    // Thin or split letters (i, j, :, %) need more thickening to become one piece.
+    if (componentCount(candidate) > 1) {
+      splitLetter = true
+      candidate.delete()
+      continue
+    }
+    const candidateBounds = candidate.bounds()
+    const candidateSafe = candidate.offset(-NAME_MARGIN_MM * MANIFOLD_SCALE, 'Round', 2, 48)
+    const candidatePlaced = candidateSafe.isEmpty() ? null : placeName(wasm, rawName, nameRefHeightMm * MANIFOLD_SCALE, candidateSafe, candidateBounds, nameMm)
+    if (candidatePlaced) {
+      body = candidate
+      safeBody = candidateSafe
+      placed = candidatePlaced
+      break
+    }
+    del(candidate, candidateSafe)
   }
-  glyph.delete()
-  if (body.isEmpty()) {
-    del(rawName, body)
-    return fail(issues, 'empty-outline', 'This initial does not produce a usable shape.')
-  }
-  // Drop slivers: keep body smooth (open then nothing) - rounding is already done by the round offset.
-  const bodyBounds = body.bounds()
-  const safeBody = body.offset(-NAME_MARGIN_MM * MANIFOLD_SCALE, 'Round', 2, 48)
-  const placed = safeBody.isEmpty() ? null : placeName(wasm, rawName, nameRefHeightMm * MANIFOLD_SCALE, safeBody, bodyBounds)
+  rawInitial.delete()
   rawName.delete()
   if (!placed) {
-    del(body, safeBody)
-    return fail(issues, 'text-too-long', 'The name does not fit legibly across this letter. Shorten the name or make the letter larger.')
+    return fail(
+      issues,
+      splitLetter ? 'empty-outline' : 'text-too-long',
+      splitLetter ? 'This initial does not produce a usable shape.' : 'The name does not fit legibly across this letter. Shorten the name or make the letter larger.',
+    )
   }
   // The name lies fully on the letter body (placement requires it), so nothing hangs over the edge.
   const lettering = placed.section.intersect(body)

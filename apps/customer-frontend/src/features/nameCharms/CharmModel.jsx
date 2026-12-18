@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { RoundedBox, Text } from '@react-three/drei'
 import * as THREE from 'three'
 import { getMaterialAppearance } from '../customiser/materialAppearance'
@@ -12,6 +13,23 @@ import { getReadableTextColor } from '../customiser/contrastColor'
 const TARGET_FIT_SIZE = 2.4
 const MIN_FIT_SCALE = 0.15
 const MAX_FIT_SCALE = 3
+
+// One colour layer. Lifts smoothly off the base when "Explode colours" is on and
+// settles back when it is off; it stays lifted until the switch is turned off.
+function Layer({ geometry, color, appearance, lift }) {
+  const ref = useRef(null)
+  useFrame(() => {
+    const mesh = ref.current
+    if (!mesh) return
+    const delta = lift - mesh.position.z
+    mesh.position.z = Math.abs(delta) < 0.0005 ? lift : mesh.position.z + delta * 0.18
+  })
+  return (
+    <mesh ref={ref} geometry={geometry}>
+      <meshStandardMaterial color={color} {...appearance} />
+    </mesh>
+  )
+}
 
 /**
  * Renders the real, worker-generated keychain solid (baseGeometry +
@@ -55,14 +73,8 @@ export default function ProductModel({ text, color, textColor, materialName, sca
         <mesh geometry={baseGeometry}>
           <meshStandardMaterial color={color} {...appearance} />
         </mesh>
-        <mesh geometry={reliefGeometry} position={explode ? [0, 0, explodeGap] : undefined}>
-          <meshStandardMaterial color={reliefColor} {...appearance} />
-        </mesh>
-        {accentGeometry && (
-          <mesh geometry={accentGeometry} position={explode ? [0, 0, explodeGap * 2] : undefined}>
-            <meshStandardMaterial color={accentColor ?? reliefColor} {...appearance} />
-          </mesh>
-        )}
+        <Layer geometry={reliefGeometry} color={reliefColor} appearance={appearance} lift={explode ? explodeGap : 0} />
+        {accentGeometry && <Layer geometry={accentGeometry} color={accentColor ?? reliefColor} appearance={appearance} lift={explode ? explodeGap * 2 : 0} />}
       </group>
     )
   }

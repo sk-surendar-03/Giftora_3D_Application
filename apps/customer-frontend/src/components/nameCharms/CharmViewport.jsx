@@ -129,6 +129,8 @@ export default function CharmViewport({
       controls.object.position.set(0, dist, 0.001)
     } else if (type === 'front') {
       controls.object.position.set(0, 0, dist)
+    } else if (type === 'explode') {
+      controls.object.position.set(dist * 0.62, dist * 0.2, dist * 0.75)
     } else if (type === 'isometric') {
       controls.object.position.set(dist * 0.5, dist * 0.5, dist * 0.7)
     }
@@ -310,7 +312,12 @@ export default function CharmViewport({
             <input
               type="checkbox"
               checked={explode}
-              onChange={(e) => setExplode(e.target.checked)}
+              onChange={(e) => {
+                setExplode(e.target.checked)
+                // Seen from the front the lifted layers barely move, so turn to an angled view to show them apart.
+                if (e.target.checked) setViewAngle('explode')
+                else resetView()
+              }}
               className="h-4 w-4 accent-[var(--color-accent,#e8590c)]"
             />
             Explode colours
