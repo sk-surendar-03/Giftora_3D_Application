@@ -60,6 +60,7 @@ export default function CharmViewport({
   reliefGeometry,
   accentGeometry,
   accentColor,
+  accentIsBody = false,
   geometryStatus,
   geometryError,
   onRetry,
@@ -287,6 +288,7 @@ export default function CharmViewport({
                 reliefGeometry={reliefGeometry}
                 accentGeometry={accentGeometry}
                 accentColor={accentColor}
+                accentIsBody={accentIsBody}
                 explode={explode}
               />
               <Environment preset="city" />

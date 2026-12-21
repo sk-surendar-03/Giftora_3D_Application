@@ -2,7 +2,7 @@ import { fontDefinition } from '../customiser/geometry/fonts/catalog.js'
 
 // Human-readable labels for the IDs stored in a custom design's parameters
 // (used by the cart, checkout and order pages).
-const TEMPLATE_LABELS = { 'name-keychain': 'Name keychain', 'articulated-name': 'Articulated name', nameplate: 'Nameplate', 'initial-disc': 'Initial + name charm', 'circle-name': 'Circle name charm', 'initial-centre': 'Initial at the centre charm', 'heart-name': 'Heart name charm', 'licence-plate': 'Licence plate charm' }
+const TEMPLATE_LABELS = { 'name-keychain': 'Name keychain', 'articulated-name': 'Articulated name', nameplate: 'Nameplate', 'initial-disc': 'Initial + name charm', 'circle-name': 'Circle name charm', 'initial-centre': 'Initial at the centre charm', 'heart-name': 'Couple heart charm', 'licence-plate': 'Licence plate charm', spinner: 'Spinner charm' }
 const STYLE_LABELS = {
   plain: 'Plain',
   contour: 'Contour',

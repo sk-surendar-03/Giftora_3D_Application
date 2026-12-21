@@ -6,7 +6,8 @@ export const CHARM_TEMPLATES = {
   'initial-disc': { id: 'initial-disc', name: 'Initial + name charm', supportsKeyring: false, supportsSubtitle: false, styles: [] },
   'circle-name': { id: 'circle-name', name: 'Circle name charm', supportsKeyring: false, supportsSubtitle: false, styles: [] },
   'initial-centre': { id: 'initial-centre', name: 'Initial at the centre', supportsKeyring: false, supportsSubtitle: false, styles: [] },
-  'heart-name': { id: 'heart-name', name: 'Heart name', supportsKeyring: false, supportsSubtitle: false, styles: [] },
+  'heart-name': { id: 'heart-name', name: 'Couple heart', supportsKeyring: false, supportsSubtitle: false, styles: [] },
+  spinner: { id: 'spinner', name: 'Spinner', supportsKeyring: false, supportsSubtitle: false, styles: [] },
   'licence-plate': { id: 'licence-plate', name: 'Licence plate', supportsKeyring: false, supportsSubtitle: false, styles: [] },
 }
 

@@ -32,6 +32,7 @@ import { buildCircleName, CIRCLE_NAME_TEMPLATE_ID } from '../../../nameCharms/en
 import { buildInitialCentre, INITIAL_CENTRE_TEMPLATE_ID } from '../../../nameCharms/engine/initialCentre.js'
 import { buildHeartName, HEART_NAME_TEMPLATE_ID } from '../../../nameCharms/engine/heartName.js'
 import { buildLicencePlate, LICENCE_PLATE_TEMPLATE_ID } from '../../../nameCharms/engine/licencePlate.js'
+import { buildSpinnerCharm, SPINNER_TEMPLATE_ID } from '../../../nameCharms/engine/spinnerCharm.js'
 
 const MAX_WIDTH_MM = 120
 const MIN_TEXT_HEIGHT_MM = 12
@@ -601,6 +602,7 @@ export async function buildKeychain(wasm, params, includeExport, fontOverride, s
   if (params.templateId === INITIAL_CENTRE_TEMPLATE_ID) return buildInitialCentre(wasm, params, includeExport, fontOverride, subtitleFontOverride)
   if (params.templateId === HEART_NAME_TEMPLATE_ID) return buildHeartName(wasm, params, includeExport, fontOverride)
   if (params.templateId === LICENCE_PLATE_TEMPLATE_ID) return buildLicencePlate(wasm, params, includeExport, fontOverride)
+  if (params.templateId === SPINNER_TEMPLATE_ID) return buildSpinnerCharm(wasm, params, includeExport, fontOverride, subtitleFontOverride)
   if (params.templateId === CIRCLE_NAME_TEMPLATE_ID) return buildCircleName(wasm, params, includeExport, fontOverride, subtitleFontOverride)
   if (params.templateId === INITIAL_DISC_TEMPLATE_ID) return buildInitialDisc(wasm, params, includeExport, fontOverride, subtitleFontOverride)
   const started = performance.now()

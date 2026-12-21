@@ -38,7 +38,7 @@ function Layer({ geometry, color, appearance, lift }) {
  * while that geometry is loading or failed to generate, so the viewport is
  * never blank.
  */
-export default function ProductModel({ text, color, textColor, materialName, scale = 1, baseGeometry, reliefGeometry, accentGeometry, accentColor, explode = false }) {
+export default function ProductModel({ text, color, textColor, materialName, scale = 1, baseGeometry, reliefGeometry, accentGeometry, accentColor, accentIsBody = false, explode = false }) {
   const appearance = getMaterialAppearance(materialName)
 
   // Fit the whole (base + relief) solid's bounding box into a consistent
@@ -74,7 +74,7 @@ export default function ProductModel({ text, color, textColor, materialName, sca
           <meshStandardMaterial color={color} {...appearance} />
         </mesh>
         <Layer geometry={reliefGeometry} color={reliefColor} appearance={appearance} lift={explode ? explodeGap : 0} />
-        {accentGeometry && <Layer geometry={accentGeometry} color={accentColor ?? reliefColor} appearance={appearance} lift={explode ? explodeGap * 2 : 0} />}
+        {accentGeometry && <Layer geometry={accentGeometry} color={accentColor ?? reliefColor} appearance={appearance} lift={explode && !accentIsBody ? explodeGap * 2 : 0} />}
       </group>
     )
   }

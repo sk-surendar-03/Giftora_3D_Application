@@ -1,44 +1,46 @@
-// "Heart name" charm: a smooth heart-shaped plate with a ring loop at the top
-// notch and the name raised across it in a second colour (plus an optional thin
-// raised rim line following the outline). Own geometry written for this project.
-// Same helpers and result shape as initialDisc.js / buildKeychain.
+// "Couple heart" charm: one heart split down the middle by a zigzag crack into a left and a
+// right half. Each half has its own key-ring loop on its outer top edge. Write two names with
+// an "&" between them and the first goes on the left half, the second on the right half; the
+// halves are then separate pieces (a small gap along the crack) so each person keeps one.
+// A single name without "&" is written across the whole heart and the halves stay fused.
+// Own geometry written for this project; same helpers and result shape as circleName.js.
 //
-// Two colours: base = heart (and loop), relief = name + rim line.
+// Three colours: base = left half, accent = right half, relief = the names.
 
-import { MANIFOLD_SCALE, asMesh, finiteBounds, partitionMaterialSolids, validateMesh } from '../../customiser/geometry/build/manifoldUtils.js'
+import { MANIFOLD_SCALE, asMesh, finiteBounds, validateMesh } from '../../customiser/geometry/build/manifoldUtils.js'
 import { fontDefinition } from '../../customiser/geometry/fonts/catalog.js'
 import { loadFont } from '../../customiser/geometry/fonts/fontLoader.js'
 import { DEFAULT_GEOMETRY_CONSTRAINTS, DEFAULT_PRINT_PROFILE, keyringMetrics } from '../../customiser/geometry/model/types.js'
-import { NFC_POCKET_SIZES_MM } from '../../customiser/geometry/styles/styleBuilder.js'
 import { flattenText, hasRequiredGlyphs } from '../../customiser/geometry/textOutline.js'
 import { toSection } from './initialDisc.js'
 
 export const HEART_NAME_TEMPLATE_ID = 'heart-name'
 
-const DEFAULTS = { discDiameterMm: 55, baseThicknessMm: 2.4, reliefDepthMm: 1, holeDiameterMm: 5 }
-const MAX_NAME_LENGTH = 14
+const DEFAULTS = { discDiameterMm: 55, baseThicknessMm: 2.4, reliefDepthMm: 1, holeDiameterMm: 4 }
+const MAX_NAME_LENGTH = 20
 const MIN_WIDTH_MM = 40
 const MAX_WIDTH_MM = 70
 const MIN_LETTER_MM = 3.4
-const RIM_OUTER_MM = 1.2 // rim line sits this far inside the edge
-const RIM_WIDTH_MM = 0.8
-const NAME_GAP_MM = 0.8 // clear space between name and rim line
-const NFC_CLEARANCE_MM = 0.4
-const NFC_DEPTH_MM = 1
-const NFC_WALL_MM = 1.2
+const SPLIT_GAP_MM = 0.5 // clearance along the crack when the halves are separate pieces
+const EDGE_INSET_MM = 2.2 // clear space between a name and the edge of its half
+const CRACK_TEETH = 7
 
 const APPEARANCE = {
-  base: { name: 'Heart', color: '#C2185B' },
-  relief: { name: 'Name', color: '#F5F3EE' },
+  base: { name: 'Left half', color: '#E53935' },
+  relief: { name: 'Names', color: '#FFFFFF' },
+  accent: { name: 'Right half', color: '#F06292' },
 }
+
+const EMPTY_MESH = () => ({ positions: new Float32Array(), indices: new Uint32Array() })
 
 function fail(issues, code, message) {
   issues.push({ severity: 'error', code, message })
   return {
     result: {
       generationId: 0,
-      baseMesh: { positions: new Float32Array(), indices: new Uint32Array() },
-      reliefMesh: { positions: new Float32Array(), indices: new Uint32Array() },
+      baseMesh: EMPTY_MESH(),
+      reliefMesh: EMPTY_MESH(),
+      accentMesh: EMPTY_MESH(),
       dimensions: { widthMm: 0, heightMm: 0, thicknessMm: 0, centerMm: [0, 0, 0] },
       issues,
       printable: false,
@@ -62,6 +64,15 @@ function safeDelete(item) {
   }
 }
 
+function counterClockwise(points) {
+  let area = 0
+  points.forEach((p, i) => {
+    const q = points[(i + 1) % points.length]
+    area += p[0] * q[1] - q[0] * p[1]
+  })
+  return area < 0 ? [...points].reverse() : points
+}
+
 /** Heart outline in micrometres, centred on its bounding box, `widthMm` wide, symmetric. */
 function heartPolygon(widthMm) {
   const steps = 720
@@ -78,25 +89,7 @@ function heartPolygon(widthMm) {
   })
   const k = (widthMm * MANIFOLD_SCALE) / 32
   const cy = (minY + maxY) / 2
-  const pts = raw.map(([x, y]) => [Math.round(x * k), Math.round((y - cy) * k)])
-  let area = 0
-  pts.forEach((p, i) => {
-    const q = pts[(i + 1) % pts.length]
-    area += p[0] * q[1] - q[0] * p[1]
-  })
-  return area < 0 ? pts.reverse() : pts
-}
-
-function inPolygon(polygons, x, y) {
-  let inside = false
-  for (const poly of polygons) {
-    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-      const [xi, yi] = poly[i]
-      const [xj, yj] = poly[j]
-      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
-    }
-  }
-  return inside
+  return counterClockwise(raw.map(([x, y]) => [Math.round(x * k), Math.round((y - cy) * k)]))
 }
 
 /** Horizontal extent [min,max] of a section's polygons at height y (outermost crossings). */
@@ -117,51 +110,104 @@ function widthAt(polygons, y) {
   return hi > lo ? [lo, hi] : undefined
 }
 
-/** Coarse grid search for the NFC pocket centre: inside the heart with the wall all round, nearest the widest region. */
-function findPocketCentre(heartSection, heartPolygons, stickerMm) {
-  const radiusUm = ((stickerMm + NFC_CLEARANCE_MM) / 2 + NFC_WALL_MM) * MANIFOLD_SCALE
-  const safeZone = heartSection.offset(-radiusUm, 'Round', 2, 96)
-  const polys = safeZone.toPolygons()
-  safeZone.delete()
-  if (!polys.length) return undefined
-  // widest row of the heart
-  let widest = { w: 0, y: 0 }
-  const b = heartSection.bounds()
-  for (let y = b.min[1]; y <= b.max[1]; y += MANIFOLD_SCALE * 0.25) {
-    const w = widthAt(heartPolygons, y)
-    if (w && w[1] - w[0] > widest.w) widest = { w: w[1] - w[0], y }
+/** Zigzag crack from above the top notch to below the tip, as the two big regions either side of it. */
+function crackRegions(wasm, hb, widthMm) {
+  const top = hb.max[1] + 2 * MANIFOLD_SCALE
+  const bottom = hb.min[1] - 2 * MANIFOLD_SCALE
+  const amplitude = widthMm * 0.045 * MANIFOLD_SCALE
+  const line = []
+  for (let i = 0; i <= CRACK_TEETH; i += 1) {
+    const y = top + ((bottom - top) * i) / CRACK_TEETH
+    const x = i === 0 || i === CRACK_TEETH ? 0 : i % 2 === 1 ? amplitude : -amplitude
+    line.push([Math.round(x), Math.round(y)])
   }
+  const far = widthMm * MANIFOLD_SCALE
+  const left = counterClockwise([[-far, top], ...line, [-far, bottom]])
+  const right = counterClockwise([[far, top], ...line, [far, bottom]])
+  return { left: wasm.CrossSection.ofPolygons([left], 'EvenOdd'), right: wasm.CrossSection.ofPolygons([right], 'EvenOdd') }
+}
+
+/** Ring loop on the outer upper edge of one half (`side` -1 left, +1 right): the loop section and its hole. */
+function ringTab(wasm, halfSection, side, holeDiameterMm) {
+  const keyring = keyringMetrics(holeDiameterMm)
+  const holeR = (holeDiameterMm * MANIFOLD_SCALE) / 2
+  const outerR = holeR + keyring.wallMm * MANIFOLD_SCALE
   let best
-  const step = MANIFOLD_SCALE * 0.5
-  for (let x = b.min[0]; x <= b.max[0]; x += step) {
-    for (let y = b.min[1]; y <= b.max[1]; y += step) {
-      if (!inPolygon(polys, x, y)) continue
-      const d = Math.hypot(x, y - widest.y)
-      if (!best || d < best.d) best = { x, y, d }
+  for (const poly of halfSection.toPolygons()) {
+    for (const [x, y] of poly) {
+      const score = side * x * 0.9 + y
+      if (!best || score > best.score) best = { x, y, score }
     }
   }
-  return best ? [best.x, best.y] : undefined
+  // push the loop slightly outwards from the rim point so the hole sits mostly off the heart
+  const inv = Math.SQRT1_2
+  const cx = best.x + side * inv * outerR * 0.1
+  const cy = best.y + inv * outerR * 0.1
+  return {
+    outer: wasm.CrossSection.circle(outerR, 96).translate([cx, cy]),
+    hole: wasm.CrossSection.circle(holeR, 96).translate([cx, cy]),
+    keepOut: wasm.CrossSection.circle(outerR + 0.8 * MANIFOLD_SCALE, 96).translate([cx, cy]),
+  }
+}
+
+/**
+ * Largest placement of `rawName` (a section centred on the origin) that fits inside `room`, trying
+ * decreasing sizes and heights around `preferredY`. Returns the placed section (caller owns it).
+ */
+function fitName(room, rawName, nameW, nameH, maxLetterUm, maxWidthUm, preferredY, spreadUm) {
+  const roomPolys = room.toPolygons()
+  const nameArea = rawName.area()
+  const maxScale = Math.min(maxLetterUm / nameH, maxWidthUm / nameW)
+  const offsets = []
+  for (let dy = -spreadUm; dy <= spreadUm * 1.0001; dy += spreadUm / 7) offsets.push(preferredY + dy)
+  offsets.sort((a, b) => Math.abs(a - preferredY) - Math.abs(b - preferredY))
+  for (let scale = maxScale; scale * nameH >= MIN_LETTER_MM * MANIFOLD_SCALE; scale *= 0.96) {
+    const scaled = rawName.scale([scale, scale])
+    const halfW = (nameW * scale) / 2
+    for (const y of offsets) {
+      const span = widthAt(roomPolys, y)
+      if (!span || span[1] - span[0] < halfW * 2) continue
+      const placed = scaled.translate([(span[0] + span[1]) / 2, y])
+      const outside = placed.subtract(room)
+      const clipped = outside.area()
+      outside.delete()
+      if (clipped < nameArea * scale * scale * 0.002) {
+        scaled.delete()
+        return { section: placed, letterMm: (nameH * scale) / MANIFOLD_SCALE }
+      }
+      placed.delete()
+    }
+    scaled.delete()
+  }
+  return undefined
 }
 
 /**
  * @param {import('manifold-3d').ManifoldToplevel} wasm
- * @param {object} input  engine params; `discDiameterMm` is the overall heart width; `heartRim` (default true)
+ * @param {object} input  engine params; `discDiameterMm` is the overall heart width. "Mia & Leo" splits the
+ *   names between the halves (separate pieces); a single name is written across the whole heart (fused).
  * @param {boolean} includeExport
  * @param {object} [fontOverride] name font definition (with data) instead of loading by id
  */
 export async function buildHeartName(wasm, input, includeExport = false, fontOverride) {
   const started = performance.now()
   const issues = []
-  const name = String(input.text ?? '').normalize('NFC').trim().replace(/\s+/g, ' ')
-  if (!name) return fail(issues, 'empty-text', 'Enter a name to write across the heart.')
-  if ([...name].length > MAX_NAME_LENGTH) return fail(issues, 'text-too-long', `Shorten the name to ${MAX_NAME_LENGTH} characters or fewer.`)
+  const text = String(input.text ?? '').normalize('NFC').trim().replace(/\s+/g, ' ')
+  if (!text) return fail(issues, 'empty-text', 'Enter a name to write on the heart.')
+  if ([...text].length > MAX_NAME_LENGTH) return fail(issues, 'text-too-long', `Shorten the names to ${MAX_NAME_LENGTH} characters or fewer.`)
+
+  const ampersand = text.indexOf('&')
+  const leftName = ampersand >= 0 ? text.slice(0, ampersand).trim() : ''
+  const rightName = ampersand >= 0 ? text.slice(ampersand + 1).trim() : ''
+  const split = Boolean(leftName && rightName)
+  const wholeName = split ? '' : text.replace(/&/g, '').replace(/\s+/g, ' ').trim()
+  if (!split && !wholeName) return fail(issues, 'empty-text', 'Enter a name to write on the heart.')
 
   const widthRaw = Number.isFinite(input.discDiameterMm) ? input.discDiameterMm : DEFAULTS.discDiameterMm
   const widthMm = Math.min(MAX_WIDTH_MM, Math.max(MIN_WIDTH_MM, widthRaw))
   const baseThicknessMm = Number.isFinite(input.baseThicknessMm) ? input.baseThicknessMm : DEFAULTS.baseThicknessMm
   const reliefDepthMm = Number.isFinite(input.reliefDepthMm) ? input.reliefDepthMm : DEFAULTS.reliefDepthMm
-  const holeDiameterMm = Number.isFinite(input.holeDiameterMm) ? input.holeDiameterMm : DEFAULTS.holeDiameterMm
-  const rim = input.heartRim !== false
+  const holeDiameterMm = Number.isFinite(input.holeDiameterMm) ? Math.min(input.holeDiameterMm, 4.5) : DEFAULTS.holeDiameterMm
 
   const nameDefinition = fontOverride ?? fontDefinition(input.fontId)
   let nameFont
@@ -170,11 +216,12 @@ export async function buildHeartName(wasm, input, includeExport = false, fontOve
   } catch {
     return fail(issues, 'font-load', 'Could not load the selected font.')
   }
-  const missing = hasRequiredGlyphs(nameFont, name)
+  const missing = hasRequiredGlyphs(nameFont, split ? leftName + rightName : wholeName)
   if (missing) return fail(issues, 'missing-glyph', `The ${nameDefinition.name} font does not contain "${missing}".`)
 
-  const nameOutline = flattenText(nameFont, name, widthMm * 0.16, 0.4)
-  if (!nameOutline.polygons.length) return fail(issues, 'empty-outline', 'This name does not produce a usable outline.')
+  const outlineOf = (name) => flattenText(nameFont, name, widthMm * 0.16, 0.4)
+  const outlines = split ? [outlineOf(leftName), outlineOf(rightName)] : [outlineOf(wholeName)]
+  if (outlines.some((outline) => !outline.polygons.length)) return fail(issues, 'empty-outline', 'This name does not produce a usable outline.')
 
   const owned = []
   const keep = (item) => {
@@ -182,139 +229,100 @@ export async function buildHeartName(wasm, input, includeExport = false, fontOve
     return item
   }
   try {
-    // --- heart, with the pointed tip and the notch slightly softened ---
+    // --- heart with softened tip and notch, then cut along the crack ---
     const sharp = keep(wasm.CrossSection.ofPolygons([heartPolygon(widthMm)], 'EvenOdd'))
     const r = 0.9 * MANIFOLD_SCALE
     const eroded = keep(sharp.offset(-r, 'Round', 2, 48))
     const opened = keep(eroded.offset(r, 'Round', 2, 48))
     const grown = keep(opened.offset(r, 'Round', 2, 48))
     const heart = keep(grown.offset(-r, 'Round', 2, 48))
-    const heartPolys = heart.toPolygons()
     const hb = heart.bounds()
     const heightUm = hb.max[1] - hb.min[1]
 
-    // --- name: biggest size that fits fully inside the inset heart ---
-    const insetMm = (rim ? RIM_OUTER_MM + RIM_WIDTH_MM + NAME_GAP_MM : 2.2)
-    const room = keep(heart.offset(-insetMm * MANIFOLD_SCALE, 'Round', 2, 96))
-    const rawName = keep(toSection(wasm, nameOutline))
-    const nb = rawName.bounds()
-    const nameW = nb.max[0] - nb.min[0]
-    const nameH = nb.max[1] - nb.min[1]
-    const centred = keep(rawName.translate([-(nb.min[0] + nb.max[0]) / 2, -(nb.min[1] + nb.max[1]) / 2]))
-    const nameArea = centred.area()
+    const regions = crackRegions(wasm, hb, widthMm)
+    keep(regions.left)
+    keep(regions.right)
+    const leftRaw = keep(heart.intersect(regions.left))
+    const rightRaw = keep(heart.intersect(regions.right))
+    let leftHalf = leftRaw
+    let rightHalf = rightRaw
+    if (split) {
+      const gap = (SPLIT_GAP_MM / 2) * MANIFOLD_SCALE
+      leftHalf = keep(leftRaw.subtract(keep(rightRaw.offset(gap, 'Round', 2, 24))))
+      rightHalf = keep(rightRaw.subtract(keep(leftRaw.offset(gap, 'Round', 2, 24))))
+    }
 
-    // preferred centre: slightly above the geometric centre, where the heart is widest
+    // --- ring loops ---
+    const tabLeft = ringTab(wasm, leftHalf, -1, holeDiameterMm)
+    const tabRight = ringTab(wasm, rightHalf, 1, holeDiameterMm)
+    ;[tabLeft, tabRight].forEach((tab) => Object.values(tab).forEach(keep))
+    const leftBodySection = keep(keep(leftHalf.add(tabLeft.outer)).subtract(tabLeft.hole))
+    const rightBodySection = keep(keep(rightHalf.add(tabRight.outer)).subtract(tabRight.hole))
+
+    // --- names ---
+    const insetUm = EDGE_INSET_MM * MANIFOLD_SCALE
+    const placeIn = (room, outline, maxLetterUm, maxWidthUm, preferredY, spreadUm) => {
+      const raw = keep(toSection(wasm, outline))
+      const nb = raw.bounds()
+      const nameW = nb.max[0] - nb.min[0]
+      const nameH = nb.max[1] - nb.min[1]
+      const centred = keep(raw.translate([-(nb.min[0] + nb.max[0]) / 2, -(nb.min[1] + nb.max[1]) / 2]))
+      const fitted = fitName(room, centred, nameW, nameH, maxLetterUm, maxWidthUm, preferredY, spreadUm)
+      if (fitted) keep(fitted.section)
+      return fitted
+    }
     const preferredY = heightUm * 0.05
-    const offsets = []
-    for (let dy = -0.14; dy <= 0.14001; dy += 0.02) offsets.push(preferredY + dy * heightUm)
-    offsets.sort((a, b) => Math.abs(a - preferredY) - Math.abs(b - preferredY))
-    const maxScale = Math.min((widthMm * 0.15 * MANIFOLD_SCALE) / nameH, (widthMm * 0.9 * MANIFOLD_SCALE) / nameW)
     let nameSection
     let letterMm = 0
-    for (let scale = maxScale; scale * nameH >= MIN_LETTER_MM * MANIFOLD_SCALE && !nameSection; scale *= 0.96) {
-      const scaled = centred.scale([scale, scale])
-      const halfW = (nameW * scale) / 2
-      for (const y of offsets) {
-        const span = widthAt(room.toPolygons(), y)
-        if (!span || span[1] - span[0] < halfW * 2) continue
-        const placed = scaled.translate([0, y])
-        const outside = placed.subtract(room)
-        const clipped = outside.area()
-        outside.delete()
-        if (clipped < nameArea * scale * scale * 0.002) {
-          nameSection = placed
-          letterMm = (nameH * scale) / MANIFOLD_SCALE
-          break
-        }
-        placed.delete()
+    if (split) {
+      const roomLeft = keep(keep(leftHalf.offset(-insetUm, 'Round', 2, 48)).subtract(tabLeft.keepOut))
+      const roomRight = keep(keep(rightHalf.offset(-insetUm, 'Round', 2, 48)).subtract(tabRight.keepOut))
+      const capUm = widthMm * 0.14 * MANIFOLD_SCALE
+      let placedLeft = placeIn(roomLeft, outlines[0], capUm, widthMm * 0.42 * MANIFOLD_SCALE, preferredY, heightUm * 0.14)
+      let placedRight = placeIn(roomRight, outlines[1], capUm, widthMm * 0.42 * MANIFOLD_SCALE, preferredY, heightUm * 0.14)
+      if (!placedLeft || !placedRight) return fail(issues, 'text-too-long', 'A name is too long for its half of the heart. Shorten it or choose a larger heart.')
+      // both names share one letter height so the pair looks even
+      const shared = Math.min(placedLeft.letterMm, placedRight.letterMm) * MANIFOLD_SCALE
+      if (Math.abs(placedLeft.letterMm - placedRight.letterMm) > 0.05) {
+        placedLeft = placeIn(roomLeft, outlines[0], shared, widthMm * 0.42 * MANIFOLD_SCALE, preferredY, heightUm * 0.14) ?? placedLeft
+        placedRight = placeIn(roomRight, outlines[1], shared, widthMm * 0.42 * MANIFOLD_SCALE, preferredY, heightUm * 0.14) ?? placedRight
       }
-      scaled.delete()
-    }
-    if (!nameSection) return fail(issues, 'text-too-long', 'The name is too long for this heart. Shorten it or choose a larger heart.')
-    keep(nameSection)
-    const nameInHeart = keep(nameSection.intersect(room))
-
-    // --- relief = name (+ thin rim line) ---
-    let lettering = nameInHeart
-    if (rim) {
-      const outer = keep(heart.offset(-RIM_OUTER_MM * MANIFOLD_SCALE, 'Round', 2, 96))
-      const inner = keep(heart.offset(-(RIM_OUTER_MM + RIM_WIDTH_MM) * MANIFOLD_SCALE, 'Round', 2, 96))
-      const ring = keep(outer.subtract(inner))
-      lettering = keep(nameInHeart.add(ring))
+      nameSection = keep(placedLeft.section.add(placedRight.section))
+      letterMm = Math.min(placedLeft.letterMm, placedRight.letterMm)
+    } else {
+      const room = keep(keep(heart.offset(-insetUm, 'Round', 2, 96)).subtract(keep(tabLeft.keepOut.add(tabRight.keepOut))))
+      const placed = placeIn(room, outlines[0], widthMm * 0.15 * MANIFOLD_SCALE, widthMm * 0.9 * MANIFOLD_SCALE, preferredY, heightUm * 0.14)
+      if (!placed) return fail(issues, 'text-too-long', 'The name is too long for this heart. Shorten it or choose a larger heart.')
+      nameSection = placed.section
+      letterMm = placed.letterMm
     }
 
-    // --- ring loop in the top notch ---
-    const keyring = keyringMetrics(holeDiameterMm)
-    const holeR = (holeDiameterMm * MANIFOLD_SCALE) / 2
-    const outerR = holeR + keyring.wallMm * MANIFOLD_SCALE
-    // lobe tops and notch bottom, measured from the outline
-    const topY = hb.max[1]
-    let notchY = topY
-    const nw = widthAt(heartPolys, 0)
-    // notch bottom: highest boundary point at x=0 (scan down from the top)
-    for (let y = topY; y > hb.min[1]; y -= MANIFOLD_SCALE * 0.05) {
-      if (inPolygon(heartPolys, 0, y)) {
-        notchY = y
-        break
-      }
-    }
-    void nw
-    const centreY = topY + holeR * 0.55
-    const hole = keep(wasm.CrossSection.circle(holeR, 96).translate([0, centreY]))
-    const outerCircle = keep(wasm.CrossSection.circle(outerR, 96).translate([0, centreY]))
-    const rootW = Math.max(6 * MANIFOLD_SCALE, outerR * 1.2)
-    const root = keep(wasm.CrossSection.ofPolygons([[[-rootW / 2, notchY - 2.5 * MANIFOLD_SCALE], [rootW / 2, notchY - 2.5 * MANIFOLD_SCALE], [rootW / 2, centreY], [-rootW / 2, centreY]]], 'EvenOdd'))
-    const tabOuter = keep(wasm.CrossSection.hull([outerCircle, root]))
-    const withTab = keep(heart.add(tabOuter))
-    const outline = keep(withTab.subtract(hole))
-
+    // --- solids ---
     const thicknessUm = Math.round(baseThicknessMm * MANIFOLD_SCALE)
-    let base = outline.extrude(thicknessUm)
-
-    // --- NFC pocket ---
-    const stickerMm = NFC_POCKET_SIZES_MM.includes(input.nfcPocketMm) ? input.nfcPocketMm : 0
-    let nfcUnsafe
-    if (stickerMm) {
-      const centre = findPocketCentre(heart, heartPolys, stickerMm)
-      const depthMm = Math.min(NFC_DEPTH_MM, baseThicknessMm - 0.6)
-      if (!centre || depthMm <= 0) {
-        nfcUnsafe = stickerMm
-      } else {
-        const circle = wasm.CrossSection.circle(((stickerMm + NFC_CLEARANCE_MM) / 2) * MANIFOLD_SCALE, 96).translate(centre)
-        const cutter = circle.extrude(Math.round(depthMm * MANIFOLD_SCALE))
-        circle.delete()
-        const cut = base.subtract(cutter)
-        cutter.delete()
-        base.delete()
-        base = cut
-      }
-    }
-
-    const reliefSolid = lettering.extrude(Math.round((reliefDepthMm + 0.15) * MANIFOLD_SCALE)).translate([0, 0, thicknessUm - 150])
-    const model = base.add(reliefSolid)
-    const partition = partitionMaterialSolids(base, reliefSolid, model)
-    const partitionedBase = partition.base
-    owned.push(model, reliefSolid, partitionedBase)
+    const leftBody = keep(leftBodySection.extrude(thicknessUm))
+    const rightBody = keep(rightBodySection.extrude(thicknessUm))
+    const nameSolid = keep(keep(nameSection.extrude(Math.round((reliefDepthMm + 0.15) * MANIFOLD_SCALE))).translate([0, 0, thicknessUm - 150]))
+    const baseSolid = keep(leftBody.subtract(nameSolid))
+    const accentSolid = keep(rightBody.subtract(nameSolid))
+    const model = keep(keep(leftBody.add(rightBody)).add(nameSolid))
 
     const bounds = model.boundingBox()
-    const baseMesh = asMesh(partitionedBase)
-    const reliefMesh = asMesh(reliefSolid)
+    const baseMesh = asMesh(baseSolid)
+    const accentMesh = asMesh(accentSolid)
+    const reliefMesh = asMesh(nameSolid)
     const exportMesh = includeExport ? asMesh(model) : undefined
     const components = model.decompose()
     const solidCount = components.filter((component) => component.volume() > 0).length
     components.forEach((component) => component.delete())
 
-    const connected = solidCount === 1
-    let printable = model.status() === 'NoError' && finiteBounds(bounds) && validateMesh(baseMesh) && validateMesh(reliefMesh)
-    if (nfcUnsafe) {
-      issues.push({ severity: 'error', code: 'nfc-pocket-unsafe', message: `The ${nfcUnsafe} mm NFC sticker pocket does not fit this heart. Use a smaller sticker or a larger heart.` })
-      printable = false
-    }
+    // two separate halves are the point of the couple heart, so two pieces is the expected count there
+    const connected = solidCount === (split ? 2 : 1)
+    let printable = model.status() === 'NoError' && finiteBounds(bounds) && validateMesh(baseMesh) && validateMesh(accentMesh) && validateMesh(reliefMesh)
     if (!connected) {
-      issues.push({ severity: 'error', code: 'disconnected', message: 'Part of the lettering is not attached to the heart. Try a shorter name or a larger heart.' })
+      issues.push({ severity: 'error', code: 'disconnected', message: 'Part of the lettering is not attached to the heart. Try shorter names or a larger heart.' })
       printable = false
     }
-    if (lettering.isEmpty()) {
+    if (nameSection.isEmpty()) {
       issues.push({ severity: 'error', code: 'empty-outline', message: 'The lettering does not fit on the heart.' })
       printable = false
     }
@@ -323,6 +331,7 @@ export async function buildHeartName(wasm, input, includeExport = false, fontOve
       generationId: 0,
       baseMesh,
       reliefMesh,
+      accentMesh,
       dimensions: {
         widthMm: (bounds.max[0] - bounds.min[0]) / MANIFOLD_SCALE,
         heightMm: (bounds.max[1] - bounds.min[1]) / MANIFOLD_SCALE,
@@ -341,9 +350,11 @@ export async function buildHeartName(wasm, input, includeExport = false, fontOve
       baseShading: 'creased',
       solidCount,
       letterHeightMm: letterMm,
+      accentIsBody: true,
       parts: [
         { id: 'base', name: APPEARANCE.base.name, role: 'base', mesh: baseMesh },
         { id: 'relief', name: APPEARANCE.relief.name, role: 'relief', mesh: reliefMesh },
+        { id: 'accent', name: APPEARANCE.accent.name, role: 'base', mesh: accentMesh },
       ],
       validation: { mesh: 'passed', connectivity: connected ? 'connected' : 'separate-parts', manufacturing: 'software-checked', physical: 'unverified' },
       timings: { generationMs: performance.now() - started },

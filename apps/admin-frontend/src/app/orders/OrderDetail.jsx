@@ -28,7 +28,8 @@ const TEMPLATE_LABELS = {
   'initial-disc': 'Initial + name charm',
   'circle-name': 'Circle name charm',
   'initial-centre': 'Initial at the centre charm',
-  'heart-name': 'Heart name charm',
+  'heart-name': 'Couple heart charm',
+  spinner: 'Spinner charm',
   'licence-plate': 'Licence plate charm',
 }
 

@@ -106,7 +106,7 @@ function CharmsWorkspace({ options }) {
   const [fontId, setFontId] = useState(initial.fontId ?? DEFAULT_PARAMS.fontId)
   const [templateId, setTemplateId] = useState(initial.templateId ?? DEFAULT_TEMPLATE_ID)
   const fontBeforePlate = useRef(null)
-  // A licence plate reads best in a bold condensed sans like real number plates, so switching to it
+  // A licence plate reads best in a bold condensed sans like a real number plate, so switching to it
   // picks Oswald; switching away puts back the font the customer had before.
   function chooseTemplate(nextId) {
     if (nextId === 'licence-plate' && templateId !== 'licence-plate') {
@@ -578,6 +578,9 @@ function CharmsWorkspace({ options }) {
                   disabledReason="Icons are not available for articulated letters."
                 />
               </div>
+              {templateOption.id === 'heart-name' && (
+                <p className="mt-1.5 text-[11px] text-muted">Put an &amp; between two names, like Mia &amp; Leo: the first goes on the left half and the second on the right, as two pieces that fit together. One name is written across the whole heart.</p>
+              )}
               {iconsUnavailable && (
                 <p className="mt-1.5 text-[11px] text-muted">Icons are not available for articulated letters.</p>
               )}
@@ -611,9 +614,9 @@ function CharmsWorkspace({ options }) {
                 slots={
                   templateOption.supportsAccentColor
                     ? [
-                        { id: 'disc', label: templateOption.id === 'licence-plate' ? 'Plate' : 'Disc', color, onChange: setBaseChoice },
-                        { id: 'name', label: templateOption.id === 'licence-plate' ? 'Text & border' : 'Name', color: textColor, onChange: setTextChoice },
-                        { id: 'initial', label: templateOption.id === 'licence-plate' ? 'Strip' : 'Initial', color: accentColor, onChange: setAccentChoice },
+                        { id: 'disc', label: { 'licence-plate': 'Plate', 'heart-name': 'Left half', spinner: 'Ring' }[templateOption.id] ?? 'Disc', color, onChange: setBaseChoice },
+                        { id: 'name', label: { 'licence-plate': 'Text & border', 'heart-name': 'Names', spinner: 'Initial & name' }[templateOption.id] ?? 'Name', color: textColor, onChange: setTextChoice },
+                        { id: 'initial', label: { 'licence-plate': 'Strip', 'heart-name': 'Right half', spinner: 'Disc' }[templateOption.id] ?? 'Initial', color: accentColor, onChange: setAccentChoice },
                       ]
                     : [
                         { id: 'disc', label: { 'heart-name': 'Heart', 'initial-centre': 'Letter' }[templateOption.id] ?? 'Disc', color, onChange: setBaseChoice },
@@ -842,6 +845,7 @@ function CharmsWorkspace({ options }) {
             reliefGeometry={reliefGeometry}
             accentGeometry={accentGeometry}
             accentColor={accentColor?.hex}
+            accentIsBody={templateOption.id === 'heart-name' || templateOption.id === 'spinner'}
             geometryStatus={engine.status}
             geometryError={engine.error}
             onRetry={engine.retry}

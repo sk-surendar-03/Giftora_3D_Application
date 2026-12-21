@@ -144,7 +144,7 @@ test('the new charm template is hidden from the default options and offered only
   const standard = buildPublicOptions().templates.map((t) => t.id)
   assert.deepEqual(standard, ['name-keychain', 'articulated-name', 'nameplate'])
   const charms = buildPublicOptions({ forCharms: true }).templates
-  assert.deepEqual(charms.map((t) => t.id), ['initial-disc', 'circle-name', 'initial-centre', 'heart-name', 'licence-plate'])
+  assert.deepEqual(charms.map((t) => t.id), ['initial-disc', 'circle-name', 'initial-centre', 'heart-name', 'spinner', 'licence-plate'])
   assert.equal(charms[0].requiresInitial, true)
   assert.equal(charms[0].maxTextLength, 16)
 })
@@ -170,7 +170,7 @@ test('accentColor is rejected on templates without a third colour, and old param
 })
 
 test('every charm accepts an NFC pocket and pass it to the engine', () => {
-  for (const templateId of ['initial-disc', 'circle-name', 'initial-centre', 'heart-name', 'licence-plate']) {
+  for (const templateId of ['initial-disc', 'circle-name', 'initial-centre', 'licence-plate']) {
     const needsInitial = ['initial-disc', 'circle-name', 'initial-centre'].includes(templateId)
     const needsAccent = ['circle-name', 'licence-plate'].includes(templateId)
     const design = validDesign({ templateId, styleId: undefined, keyringPosition: undefined, text: templateId === 'licence-plate' ? 'TN09AB' : 'Alex', ...(needsInitial ? { initialText: 'N' } : {}), ...(needsAccent ? { accentColor: '#F5F3EE' } : {}), nfcPocketMm: 20 })
@@ -189,10 +189,17 @@ test('new charm templates: initial at the centre, heart name and licence plate',
   assert.throws(() => validateDesignInput(validDesign({ ...base, templateId: 'initial-centre' })), /initialText/)
   assert.throws(() => validateDesignInput(validDesign({ ...base, templateId: 'initial-centre', initialText: 'N', text: 'A'.repeat(15) })), /text/)
 
-  const heart = validateDesignInput(validDesign({ ...base, templateId: 'heart-name', text: 'Ava', nfcPocketMm: 13 }))
+  const heart = validateDesignInput(validDesign({ ...base, templateId: 'heart-name', text: 'Mia & Leo', accentColor: '#F5F3EE' }))
   assert.equal(heart.engineParams.discDiameterMm, 55)
+  assert.equal(heart.params.text, 'Mia & Leo')
+  assert.throws(() => validateDesignInput(validDesign({ ...base, templateId: 'heart-name', text: 'Ava', accentColor: '#F5F3EE', nfcPocketMm: 13 })), /nfc/i)
   assert.equal('initialText' in heart.params, false)
-  assert.throws(() => validateDesignInput(validDesign({ ...base, templateId: 'heart-name', initialText: 'A' })), /no initial/)
+  assert.throws(() => validateDesignInput(validDesign({ ...base, templateId: 'heart-name', accentColor: '#F5F3EE', initialText: 'A' })), /no initial/)
+
+  const spinner = validateDesignInput(validDesign({ ...base, templateId: 'spinner', text: 'Noah', initialText: 'N', accentColor: '#F5F3EE' }))
+  assert.equal(spinner.engineParams.initialText, 'N')
+  assert.throws(() => validateDesignInput(validDesign({ ...base, templateId: 'spinner', text: 'Noah', accentColor: '#F5F3EE' })), /initialText/)
+  assert.throws(() => validateDesignInput(validDesign({ ...base, templateId: 'spinner', text: 'Noah', initialText: 'N', accentColor: '#F5F3EE', nfcPocketMm: 13 })), /nfc/i)
 
   const plate = (o = {}) => validDesign({ ...base, templateId: 'licence-plate', text: 'TN09AB1234', accentColor: '#F5F3EE', ...o })
   const ok = validateDesignInput(plate())
