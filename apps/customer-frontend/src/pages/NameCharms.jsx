@@ -61,6 +61,11 @@ const TEMPLATE_NAMES = Object.fromEntries(TEMPLATE_CATALOG.map((template) => [te
 
 const PLATE_FONT_ID = 'oswald'
 
+// Thumbnails for the charm templates in the template rail (the shared catalogue has none for them).
+const CHARM_TEMPLATE_PREVIEWS = Object.fromEntries(
+  ['initial-disc', 'circle-name', 'initial-centre', 'heart-name', 'spinner', 'licence-plate'].map((id) => [id, `/customisation/charm-${id}.webp`]),
+)
+
 const STUDIO_TABS = [
   { id: 'text', label: 'Name', icon: 'Aa' },
   { id: 'colors', label: 'Colours', icon: '◩' },
@@ -431,7 +436,7 @@ function CharmsWorkspace({ options }) {
     id: template.id,
     name: TEMPLATE_NAMES[template.id] ?? template.name,
     description: template.description ?? '',
-    previewSrc: TEMPLATE_PREVIEWS[template.id],
+    previewSrc: CHARM_TEMPLATE_PREVIEWS[template.id] ?? TEMPLATE_PREVIEWS[template.id],
   }))
 
   const styleRailItems = templateOption.styles.map((id) => ({
