@@ -28,13 +28,23 @@ export default function useStartingPrices() {
       get('/settings/nameplate-pricing', signal),
       get('/settings/qr-stand-pricing', signal),
       get('/settings/photo-lamp-pricing', signal),
-    ]).then(([keychain, nameplate, qr, lamp]) => {
+      get('/settings/customizer/charm-sizes', signal),
+      get('/settings/customizer/charm-thicknesses', signal),
+    ]).then(([keychain, nameplate, qr, lamp, charmSizes, charmThicknesses]) => {
       if (signal.aborted) return
       const next = {}
       if (keychain.status === 'fulfilled' && keychain.value?.pricing) {
         const { perCharacterPriceCents, baseCharacters, basePriceCents } = keychain.value.pricing
         const cents = calculateTotalCustomizationPriceCents('A', '', perCharacterPriceCents, baseCharacters, basePriceCents)
         if (cents > 0) next['name-keychain'] = cents
+        // Charms: the same name price plus the cheapest charm size and thickness (zero when none are set).
+        if (cents > 0) {
+          const cheapest = (result, key) => {
+            const prices = result.status === 'fulfilled' && Array.isArray(result.value?.[key]) ? result.value[key].map((o) => o?.priceCents).filter(Number.isFinite) : []
+            return prices.length ? Math.min(...prices) : 0
+          }
+          next['name-charms'] = cents + cheapest(charmSizes, 'sizes') + cheapest(charmThicknesses, 'thicknesses')
+        }
       }
       if (nameplate.status === 'fulfilled') {
         const cents = lowest(nameplate.value?.nameplatePricing?.types)

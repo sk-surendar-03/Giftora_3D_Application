@@ -59,6 +59,8 @@ const KEYRING_POSITION_LABELS = {
 const STYLE_NAMES = Object.fromEntries(STYLE_CATALOG.map((style) => [style.id, style.name]))
 const TEMPLATE_NAMES = Object.fromEntries(TEMPLATE_CATALOG.map((template) => [template.id, template.name]))
 
+const PLATE_FONT_ID = 'oswald'
+
 const STUDIO_TABS = [
   { id: 'text', label: 'Name', icon: 'Aa' },
   { id: 'colors', label: 'Colours', icon: '◩' },
@@ -103,6 +105,19 @@ function CharmsWorkspace({ options }) {
   const [subtitle, setSubtitle] = useState(initial.subtitle ?? '')
   const [fontId, setFontId] = useState(initial.fontId ?? DEFAULT_PARAMS.fontId)
   const [templateId, setTemplateId] = useState(initial.templateId ?? DEFAULT_TEMPLATE_ID)
+  const fontBeforePlate = useRef(null)
+  // A licence plate reads best in a bold condensed sans like real number plates, so switching to it
+  // picks Oswald; switching away puts back the font the customer had before.
+  function chooseTemplate(nextId) {
+    if (nextId === 'licence-plate' && templateId !== 'licence-plate') {
+      fontBeforePlate.current = fontId
+      setFontId(PLATE_FONT_ID)
+    } else if (templateId === 'licence-plate' && nextId !== 'licence-plate' && fontBeforePlate.current) {
+      setFontId(fontBeforePlate.current)
+      fontBeforePlate.current = null
+    }
+    setTemplateId(nextId)
+  }
   const [styleChoice, setStyleChoice] = useState(initial.styleId ?? DEFAULT_PARAMS.styleId)
   const [sizeChoice, setSizeChoice] = useState(initial.size)
   // What the customer explicitly picked; `undefined` means "use the default".
@@ -617,7 +632,7 @@ function CharmsWorkspace({ options }) {
                   label="Template"
                   items={templateRailItems}
                   value={templateOption.id}
-                  onChange={setTemplateId}
+                  onChange={chooseTemplate}
                 />
               </section>
             )}

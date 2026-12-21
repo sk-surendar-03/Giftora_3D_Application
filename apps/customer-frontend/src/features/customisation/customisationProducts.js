@@ -47,6 +47,26 @@ const BASE_PRODUCTS = [
   },
   */
   {
+    id: 'name-charms',
+    name: 'Initial & Name Charms',
+    subtitle: 'Round, Heart & Licence Plate Charms',
+    description: 'Design a charm with a big initial and a name: round disc, circle name, heart or licence plate.',
+    longDescription: 'Pick from five charm styles, choose up to three colours, add an optional NFC sticker pocket, and preview it in 3D with the colours exploded apart. Signed-in customers can download the STL free.',
+    priceHint: 'From ₹50',
+    badge: 'New',
+    badgeTone: 'gold',
+    status: 'active',
+    route: '/customise/name-charms',
+    image: '/customisation/charms.png',
+    features: [
+      '5 styles: initial, initial at the centre, circle, heart, licence plate',
+      'Up to 3 colours with a live Explode view',
+      'Optional NFC sticker pocket in the back',
+      'Free STL download with an account',
+    ],
+    ctaText: 'Customise Now',
+  },
+  {
     id: 'nameplate',
     name: 'Custom Nameplate',
     subtitle: 'Architectural & Desk Nameplates',
