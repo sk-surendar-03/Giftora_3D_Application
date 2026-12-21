@@ -110,6 +110,12 @@ function placeName(wasm, rawName, nameLetterHeightRef, safeBody, bodyBounds, min
   const minScale = (minHeightMm * MANIFOLD_SCALE) / nameLetterHeightRef
   if (maxScale < minScale) return null
   const steps = 12
+  // Keep the name near the middle of the letter first (even if that means a smaller name); only
+  // when it cannot fit there at all do we let it sit anywhere inside the letter.
+  const central = SEARCH_OFFSETS.filter(([dx, dy]) => Math.abs(dx) <= 0.1 && Math.abs(dy) <= 0.12)
+  return searchPlacement(central) ?? searchPlacement(SEARCH_OFFSETS)
+
+  function searchPlacement(offsets) {
   for (let i = 0; i <= steps; i += 1) {
     const scale = maxScale - ((maxScale - minScale) * i) / steps
     const scaled = rawName.scale([scale, scale])
@@ -118,7 +124,7 @@ function placeName(wasm, rawName, nameLetterHeightRef, safeBody, bodyBounds, min
     scaled.delete()
     const area = base.area()
     let best = null
-    for (const [dx, dy] of SEARCH_OFFSETS) {
+    for (const [dx, dy] of offsets) {
       const placed = base.translate([cx + dx * bodyW, cy + dy * bodyH])
       const inside = placed.intersect(safeBody)
       const covered = inside.area() / area
@@ -133,6 +139,7 @@ function placeName(wasm, rawName, nameLetterHeightRef, safeBody, bodyBounds, min
     if (best) return { section: best, heightMm: (scale * nameLetterHeightRef) / MANIFOLD_SCALE }
   }
   return null
+  }
 }
 
 function cutLetterNfcPocket(wasm, baseSolid, input, body, baseThicknessMm) {

@@ -28,7 +28,7 @@ export default function FreeStlDownload({ design, quantity, engineClient, engine
     <section className="rounded-card border border-line bg-surface p-5" aria-label="Free STL download">
       <h2 className="font-sans text-[12px] font-bold uppercase tracking-[0.14em] text-accent">Free STL download</h2>
       <p className="mt-2 text-[12.5px] text-muted">
-        Print it yourself on your own 3D printer. Free with an account, for personal use only. Prefer us to print it? Use Add Custom Design to Cart.
+        Print it yourself on your own 3D printer. Free with an account, for personal use only. STL is the whole charm as one file; 3MF keeps every colour as its own part, ready for a multi-colour printer. Prefer us to print it? Use Add Custom Design to Cart.
       </p>
       <div className="mt-3">
         {isAuthenticated ? (
@@ -43,7 +43,7 @@ export default function FreeStlDownload({ design, quantity, engineClient, engine
             textColorHex={textColorHex}
             accentColorHex={accentColorHex}
             filenameBase={charmFilenameBase(engineParams)}
-            formats={['stl']}
+            formats={['stl', '3mf']}
           />
         ) : (
           <Button variant="secondary" onClick={handleSignIn}>Sign in to download STL</Button>

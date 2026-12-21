@@ -845,7 +845,7 @@ function CharmsWorkspace({ options }) {
             reliefGeometry={reliefGeometry}
             accentGeometry={accentGeometry}
             accentColor={accentColor?.hex}
-            accentIsBody={templateOption.id === 'heart-name' || templateOption.id === 'spinner'}
+            accentLayer={{ 'heart-name': 'flat', spinner: 'under' }[templateOption.id]}
             geometryStatus={engine.status}
             geometryError={engine.error}
             onRetry={engine.retry}
