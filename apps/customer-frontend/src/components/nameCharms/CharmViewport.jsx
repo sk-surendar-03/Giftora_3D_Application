@@ -69,6 +69,7 @@ export default function CharmViewport({
   onCaptureReady,
 }) {
   const [explode, setExplode] = useState(false)
+  const [spin, setSpin] = useState(true)
   const controlsRef = useRef(null)
   const [ready, setReady] = useState(false)
   const [surfacePreset, setSurfacePreset] = useState('matte')
@@ -289,6 +290,7 @@ export default function CharmViewport({
                 accentGeometry={accentGeometry}
                 accentColor={accentColor}
                 accentLayer={accentLayer}
+                spin={spin}
                 explode={explode}
               />
               <Environment preset="city" />
@@ -324,6 +326,12 @@ export default function CharmViewport({
             />
             Explode colours
           </label>
+          {accentLayer === 'under' && (
+            <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-ink">
+              <input type="checkbox" checked={spin} onChange={(e) => setSpin(e.target.checked)} className="h-4 w-4 accent-[var(--color-accent,#e8590c)]" />
+              Spin the disc
+            </label>
+          )}
         </div>
 
         {/* Bottom Inspection Toolbar */}

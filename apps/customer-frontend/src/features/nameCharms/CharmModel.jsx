@@ -31,6 +31,16 @@ function Layer({ geometry, color, appearance, lift }) {
   )
 }
 
+// The Spinner charm's disc (and its lettering) turns about the charm's centre, like the printed disc does
+// inside its ring. It keeps its angle when switched off.
+function SpinGroup({ spinning, children }) {
+  const ref = useRef(null)
+  useFrame((_, delta) => {
+    if (spinning && ref.current) ref.current.rotation.z += delta * 1.6
+  })
+  return <group ref={ref}>{children}</group>
+}
+
 /**
  * Renders the real, worker-generated keychain solid (baseGeometry +
  * reliefGeometry — the actual Open Keychain geometry engine's output,
@@ -38,7 +48,7 @@ function Layer({ geometry, color, appearance, lift }) {
  * while that geometry is loading or failed to generate, so the viewport is
  * never blank.
  */
-export default function ProductModel({ text, color, textColor, materialName, scale = 1, baseGeometry, reliefGeometry, accentGeometry, accentColor, accentLayer, explode = false }) {
+export default function ProductModel({ text, color, textColor, materialName, scale = 1, baseGeometry, reliefGeometry, accentGeometry, accentColor, accentLayer, spin = false, explode = false }) {
   const appearance = getMaterialAppearance(materialName)
 
   // Fit the whole (base + relief) solid's bounding box into a consistent
@@ -73,8 +83,10 @@ export default function ProductModel({ text, color, textColor, materialName, sca
         <mesh geometry={baseGeometry}>
           <meshStandardMaterial color={color} {...appearance} />
         </mesh>
-        <Layer geometry={reliefGeometry} color={reliefColor} appearance={appearance} lift={explode ? (accentLayer === 'under' ? explodeGap * 2 : explodeGap) : 0} />
-        {accentGeometry && <Layer geometry={accentGeometry} color={accentColor ?? reliefColor} appearance={appearance} lift={explode ? (accentLayer === 'flat' ? 0 : accentLayer === 'under' ? explodeGap : explodeGap * 2) : 0} />}
+        <SpinGroup spinning={accentLayer === 'under' && spin}>
+          <Layer geometry={reliefGeometry} color={reliefColor} appearance={appearance} lift={explode ? (accentLayer === 'under' ? explodeGap * 2 : explodeGap) : 0} />
+          {accentGeometry && <Layer geometry={accentGeometry} color={accentColor ?? reliefColor} appearance={appearance} lift={explode ? (accentLayer === 'flat' ? 0 : accentLayer === 'under' ? explodeGap : explodeGap * 2) : 0} />}
+        </SpinGroup>
       </group>
     )
   }
