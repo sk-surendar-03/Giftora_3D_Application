@@ -243,3 +243,21 @@ test('charms use their own thickness list, never the Name Keychain one', () => {
   // The Name Keychain still uses its own list.
   assert.equal(validateDesignInput(validDesign({ thickness: 'Premium' }), { thicknesses: keychainThicknesses, charmThicknesses }).params.thickness, 'Premium')
 })
+
+test('spinner options: shape, gap, ring width and back text are validated and kept', () => {
+  const spinnerDesign = (o = {}) => validDesign({ styleId: undefined, keyringPosition: undefined, templateId: 'spinner', text: 'Noah', initialText: 'N', accentColor: '#F5F3EE', ...o })
+  const plain = validateDesignInput(spinnerDesign())
+  assert.equal(plain.engineParams.spinnerShape, 'circle')
+  assert.equal(plain.engineParams.spinnerGapMm, 0.45)
+  assert.equal(plain.engineParams.spinnerRingMm, 3.5)
+  assert.equal('backText' in plain.params, false)
+  const custom = validateDesignInput(spinnerDesign({ spinnerShape: 'hexagon', spinnerGapMm: 0.5, spinnerRingMm: 4, backText: 'Love' }))
+  assert.equal(custom.params.spinnerShape, 'hexagon')
+  assert.equal(custom.engineParams.backText, 'Love')
+  assert.notEqual(custom.paramsHash, plain.paramsHash)
+  assert.throws(() => validateDesignInput(spinnerDesign({ spinnerShape: 'star' })), /spinnerShape/)
+  assert.throws(() => validateDesignInput(spinnerDesign({ spinnerGapMm: 0.1 })), /spinnerGapMm/)
+  assert.throws(() => validateDesignInput(spinnerDesign({ spinnerRingMm: 9 })), /spinnerRingMm/)
+  assert.throws(() => validateDesignInput(spinnerDesign({ backText: 'x'.repeat(13) })), /backText/)
+  assert.throws(() => validateDesignInput(validDesign({ templateId: 'name-keychain', spinnerShape: 'heart' })), /no spinner options/)
+})

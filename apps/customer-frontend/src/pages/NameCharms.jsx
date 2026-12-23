@@ -137,6 +137,11 @@ function CharmsWorkspace({ options }) {
   const [initialChoice, setInitialChoice] = useState(initial.initialText)
   const [nfcChoice, setNfcChoice] = useState(initial.nfcPocketMm ?? 0)
   const [regionChoice, setRegionChoice] = useState(initial.regionText)
+  // Spinner charm: ring shape, the gap around the disc, the ring width and optional text on the back of the disc.
+  const [spinnerShape, setSpinnerShape] = useState(initial.spinnerShape ?? 'circle')
+  const [spinnerGapMm, setSpinnerGapMm] = useState(initial.spinnerGapMm ?? 0.45)
+  const [spinnerRingMm, setSpinnerRingMm] = useState(initial.spinnerRingMm ?? 3.5)
+  const [backText, setBackText] = useState(initial.backText ?? '')
   const [selectedShipping, setSelectedShipping] = useState(null)
 
   const nameInputRef = useRef(null)
@@ -152,6 +157,11 @@ function CharmsWorkspace({ options }) {
   const maxText = templateOption.maxTextLength ?? options.maxTextLength
   const effectiveFontId = fontIdForTemplate(templateOption.id, fontId, text)
   const regionText = templateOption.supportsRegionText ? (regionChoice ?? 'IND') : ''
+  const spinnerLimits = options.spinner ?? { shapes: ['circle'], gapMm: { min: 0.3, max: 0.8 }, ringMm: { min: 2.5, max: 6 }, backTextMax: 12 }
+  const cleanBackText = templateOption.supportsSpinnerOptions ? backText.replace(/\s+/g, ' ').trim() : ''
+  const spinnerDesign = templateOption.supportsSpinnerOptions
+    ? { spinnerShape, spinnerGapMm, spinnerRingMm, ...(cleanBackText ? { backText: cleanBackText } : {}) }
+    : {}
 
   // Material is determined automatically by the template's standard configuration.
   const material = templateOption.materials[0] || 'Standard PLA'
@@ -286,10 +296,11 @@ function CharmsWorkspace({ options }) {
       nfcPocketMm: nfcPocketMm || undefined,
       ...(templateOption.requiresInitial ? { initialText: effectiveInitial } : {}),
       ...(templateOption.supportsRegionText ? { regionText } : {}),
+      ...spinnerDesign,
       // Overall size of the charm (disc diameter, heart width or plate width), from the size label.
       discDiameterMm: discDiameterMmForSize(effectiveSize),
     }
-  }, [regionText, templateOption.requiresInitial, templateOption.supportsRegionText, effectiveInitial, effectiveSize, cleanText, cleanSubtitle, effectiveFontId, templateOption.id, styleId, templateDefinition, sizeDefaults, keyringPosition, baseThicknessMm, nfcPocketMm])
+  }, [regionText, spinnerShape, spinnerGapMm, spinnerRingMm, cleanBackText, templateOption.supportsSpinnerOptions, templateOption.requiresInitial, templateOption.supportsRegionText, effectiveInitial, effectiveSize, cleanText, cleanSubtitle, effectiveFontId, templateOption.id, styleId, templateDefinition, sizeDefaults, keyringPosition, baseThicknessMm, nfcPocketMm])
 
   // What gets recorded on the server for this design.
   const design = useMemo(
@@ -309,9 +320,10 @@ function CharmsWorkspace({ options }) {
       ...(nfcPocketMm ? { nfcPocketMm } : {}),
       ...(templateOption.requiresInitial ? { initialText: effectiveInitial } : {}),
       ...(templateOption.supportsRegionText ? { regionText } : {}),
+      ...spinnerDesign,
       allowDisconnected,
     }),
-    [regionText, effectiveInitial, nfcPocketMm, templateOption.id, styleId, cleanText, cleanSubtitle, effectiveFontId, material, color, textColor, accentColor, templateOption.supportsAccentColor, effectiveSize, thickness, templateDefinition, keyringPosition, allowDisconnected],
+    [regionText, spinnerShape, spinnerGapMm, spinnerRingMm, cleanBackText, templateOption.supportsSpinnerOptions, effectiveInitial, nfcPocketMm, templateOption.id, styleId, cleanText, cleanSubtitle, effectiveFontId, material, color, textColor, accentColor, templateOption.supportsAccentColor, effectiveSize, thickness, templateDefinition, keyringPosition, allowDisconnected],
   )
 
   const fontDef = useMemo(() => fontDefinition(effectiveFontId), [effectiveFontId])
@@ -384,6 +396,10 @@ function CharmsWorkspace({ options }) {
     if (restored.text != null) setText(restored.text)
     if (restored.initialText != null) setInitialChoice(restored.initialText)
     if (restored.regionText != null) setRegionChoice(restored.regionText)
+    if (restored.spinnerShape != null) setSpinnerShape(restored.spinnerShape)
+    if (restored.spinnerGapMm != null) setSpinnerGapMm(restored.spinnerGapMm)
+    if (restored.spinnerRingMm != null) setSpinnerRingMm(restored.spinnerRingMm)
+    if (restored.backText != null) setBackText(restored.backText)
     if (restored.subtitle != null) setSubtitle(restored.subtitle)
     if (restored.fontId != null) setFontId(restored.fontId)
     if (restored.templateId != null) setTemplateId(restored.templateId)
@@ -642,6 +658,47 @@ function CharmsWorkspace({ options }) {
                   value={templateOption.id}
                   onChange={chooseTemplate}
                 />
+              </section>
+            )}
+
+            {templateOption.supportsSpinnerOptions && (
+              <section className={`py-4 space-y-4 ${tabClass('shape')}`}>
+                <span className="block font-sans text-[12px] font-bold tracking-[0.14em] text-accent uppercase">Spinner settings</span>
+                <label className="block">
+                  <span className="text-[13px] font-medium text-ink">Ring shape</span>
+                  <select
+                    value={spinnerShape}
+                    onChange={(e) => setSpinnerShape(e.target.value)}
+                    className="mt-1.5 block h-[42px] w-full rounded-control border border-line bg-surface px-3 text-[14px] capitalize text-ink focus:border-accent focus:outline-none"
+                  >
+                    {spinnerLimits.shapes.map((shape) => (
+                      <option key={shape} value={shape}>{shape}</option>
+                    ))}
+                  </select>
+                  {spinnerShape === 'heart' && <span className="mt-1 block text-[11px] text-muted">A heart ring is wider than the other shapes, because the round disc has to fit inside it.</span>}
+                </label>
+                <label className="block">
+                  <span className="flex items-center justify-between text-[13px] font-medium text-ink">Ring width <span className="font-mono text-[12px] text-muted">{spinnerRingMm} mm</span></span>
+                  <input type="range" min={spinnerLimits.ringMm.min} max={spinnerLimits.ringMm.max} step="0.5" value={spinnerRingMm} onChange={(e) => setSpinnerRingMm(Number(e.target.value))} className="mt-1.5 w-full accent-[var(--color-accent,#e8590c)]" />
+                </label>
+                <label className="block">
+                  <span className="flex items-center justify-between text-[13px] font-medium text-ink">Gap around the disc <span className="font-mono text-[12px] text-muted">{spinnerGapMm} mm</span></span>
+                  <input type="range" min={spinnerLimits.gapMm.min} max={spinnerLimits.gapMm.max} step="0.05" value={spinnerGapMm} onChange={(e) => setSpinnerGapMm(Math.round(Number(e.target.value) * 100) / 100)} className="mt-1.5 w-full accent-[var(--color-accent,#e8590c)]" />
+                  <span className="mt-1 block text-[11px] text-muted">Room between the disc and the ring. 0.4 to 0.5 mm suits most printers.</span>
+                </label>
+                <label className="block">
+                  <span className="text-[13px] font-medium text-ink">Back of the disc (optional)</span>
+                  <input
+                    type="text"
+                    value={backText}
+                    maxLength={spinnerLimits.backTextMax}
+                    onChange={(e) => setBackText(e.target.value)}
+                    placeholder="For example: Love"
+                    aria-label="Text on the back of the disc"
+                    className="mt-1.5 block h-[42px] w-full rounded-control border border-line bg-surface px-3 text-[14px] text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+                  />
+                  <span className="mt-1 block text-[11px] text-muted">Printed flush on the back, in the name colour. Up to {spinnerLimits.backTextMax} characters.</span>
+                </label>
               </section>
             )}
 

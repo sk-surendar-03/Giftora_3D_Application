@@ -8,6 +8,10 @@ import {
   MATERIALS,
   MAX_TEXT_LENGTH,
   NFC_POCKET_SIZES_MM,
+  SPINNER_BACK_TEXT_MAX,
+  SPINNER_GAP_RANGE_MM,
+  SPINNER_RING_RANGE_MM,
+  SPINNER_SHAPES,
   TEMPLATES,
   THICKNESSES,
   discDiameterMmForSize,
@@ -87,6 +91,20 @@ export function validateDesignInput(input, adminSettings = {}) {
     initialText = cleanText(input.initialText, 'initialText', { required: true, max: 1 })
   } else if (input.initialText !== undefined && input.initialText !== null && input.initialText !== '') {
     throw bad(`The ${template.name} template has no initial letter.`)
+  }
+  // Spinner charm: ring shape, the gap around the disc, the ring width and optional text on the back of the disc.
+  let spinner = null
+  if (template.supportsSpinnerOptions) {
+    const shape = input.spinnerShape ?? 'circle'
+    if (!SPINNER_SHAPES.includes(shape)) throw bad('spinnerShape is not a supported shape.')
+    const gapMm = input.spinnerGapMm ?? SPINNER_GAP_RANGE_MM.default
+    const ringMm = input.spinnerRingMm ?? SPINNER_RING_RANGE_MM.default
+    if (typeof gapMm !== 'number' || !Number.isFinite(gapMm) || gapMm < SPINNER_GAP_RANGE_MM.min || gapMm > SPINNER_GAP_RANGE_MM.max) throw bad(`spinnerGapMm must be between ${SPINNER_GAP_RANGE_MM.min} and ${SPINNER_GAP_RANGE_MM.max} mm.`)
+    if (typeof ringMm !== 'number' || !Number.isFinite(ringMm) || ringMm < SPINNER_RING_RANGE_MM.min || ringMm > SPINNER_RING_RANGE_MM.max) throw bad(`spinnerRingMm must be between ${SPINNER_RING_RANGE_MM.min} and ${SPINNER_RING_RANGE_MM.max} mm.`)
+    const backText = cleanText(input.backText, 'backText', { required: false, max: SPINNER_BACK_TEXT_MAX })
+    spinner = { spinnerShape: shape, spinnerGapMm: Math.round(gapMm * 100) / 100, spinnerRingMm: Math.round(ringMm * 100) / 100, ...(backText ? { backText } : {}) }
+  } else if (['spinnerShape', 'spinnerGapMm', 'spinnerRingMm', 'backText'].some((key) => input[key] !== undefined && input[key] !== null && input[key] !== '')) {
+    throw bad(`The ${template.name} template has no spinner options.`)
   }
   const subtitle = cleanText(input.subtitle, 'subtitle', { required: false })
   if (subtitle && !template.supportsSubtitle) throw bad(`The ${template.name} template does not support a subtitle.`)
@@ -176,6 +194,7 @@ export function validateDesignInput(input, adminSettings = {}) {
     ...(initialText ? { initialText } : {}),
     ...(accentColor ? { accentColor } : {}),
     ...(regionText ? { regionText } : {}),
+    ...(spinner ?? {}),
     ...(nfcPocketMm ? { nfcPocketMm } : {}),
     allowDisconnected: input.allowDisconnected === true,
   }
@@ -193,6 +212,7 @@ export function validateDesignInput(input, adminSettings = {}) {
     ...(keyringPosition ? { keyringPosition } : {}),
     ...(initialText ? { initialText } : {}),
     ...(regionText ? { regionText } : {}),
+    ...(spinner ?? {}),
     ...(template.charmOnly ? { discDiameterMm: discDiameterMmForSize(input.size) } : {}),
     ...(nfcPocketMm ? { nfcPocketMm } : {}),
   }

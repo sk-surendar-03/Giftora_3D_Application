@@ -157,6 +157,7 @@ export const TEMPLATES = {
     supportsNfc: false,
     requiresInitial: true,
     supportsAccentColor: true,
+    supportsSpinnerOptions: true,
     maxTextLength: 16,
     materials: KEYCHAIN_MATERIALS,
     sizes: ['Small (4 cm)', 'Medium (5.5 cm)', 'Large (7 cm)'],
@@ -180,6 +181,12 @@ export const TEMPLATES = {
     sizes: ['Small (4 cm)', 'Medium (5.5 cm)', 'Large (7 cm)'],
   },
 }
+
+/** Spinner charm: outer ring shapes, and the ranges for the gap around the disc and the ring width (mm). */
+export const SPINNER_SHAPES = ['circle', 'heart', 'rounded', 'square', 'oval', 'hexagon']
+export const SPINNER_GAP_RANGE_MM = { min: 0.3, max: 0.8, default: 0.45 }
+export const SPINNER_RING_RANGE_MM = { min: 2.5, max: 6, default: 3.5 }
+export const SPINNER_BACK_TEXT_MAX = 12
 
 /** Disc diameter in mm for the charm templates, from the size label ("Medium (5.5 cm)" -> 55). */
 export function discDiameterMmForSize(sizeLabel) {
@@ -254,6 +261,7 @@ export function buildPublicOptions({ forCharms = false } = {}) {
       ...(t.requiresInitial ? { requiresInitial: true } : {}),
       ...(t.supportsAccentColor ? { supportsAccentColor: true } : {}),
       ...(t.supportsRegionText ? { supportsRegionText: true } : {}),
+      ...(t.supportsSpinnerOptions ? { supportsSpinnerOptions: true } : {}),
       ...(t.uppercaseText ? { uppercaseText: true } : {}),
       ...(t.maxNonSpaceText ? { maxNonSpaceText: t.maxNonSpaceText } : {}),
       ...(t.maxTextLength ? { maxTextLength: t.maxTextLength } : {}),
@@ -266,6 +274,7 @@ export function buildPublicOptions({ forCharms = false } = {}) {
     thicknesses: Object.entries(THICKNESSES).map(([id, t]) => ({ id, ...t })),
     keyringPositions: KEYRING_POSITIONS,
     nfcPocketSizesMm: NFC_POCKET_SIZES_MM,
+    spinner: { shapes: SPINNER_SHAPES, gapMm: SPINNER_GAP_RANGE_MM, ringMm: SPINNER_RING_RANGE_MM, backTextMax: SPINNER_BACK_TEXT_MAX },
     defaultKeyringPosition: DEFAULT_KEYRING_POSITION,
   }
 }

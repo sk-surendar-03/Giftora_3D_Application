@@ -74,7 +74,7 @@ function counterClockwise(points) {
 }
 
 /** Heart outline in micrometres, centred on its bounding box, `widthMm` wide, symmetric. */
-function heartPolygon(widthMm) {
+export function heartPolygon(widthMm) {
   const steps = 720
   const raw = []
   for (let i = 0; i < steps; i += 1) {

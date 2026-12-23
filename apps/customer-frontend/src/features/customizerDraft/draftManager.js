@@ -237,6 +237,12 @@ export function sanitizeKeychainDraft(draftData, options) {
   if (template.supportsRegionText && typeof draftData.regionText === 'string' && /^[A-Z]{1,3}$/.test(draftData.regionText)) {
     restored.regionText = draftData.regionText
   }
+  if (template.supportsSpinnerOptions) {
+    if (['circle', 'heart', 'rounded', 'square', 'oval', 'hexagon'].includes(draftData.spinnerShape)) restored.spinnerShape = draftData.spinnerShape
+    if (typeof draftData.spinnerGapMm === 'number' && draftData.spinnerGapMm >= 0.3 && draftData.spinnerGapMm <= 0.8) restored.spinnerGapMm = draftData.spinnerGapMm
+    if (typeof draftData.spinnerRingMm === 'number' && draftData.spinnerRingMm >= 2.5 && draftData.spinnerRingMm <= 6) restored.spinnerRingMm = draftData.spinnerRingMm
+    if (typeof draftData.backText === 'string') restored.backText = draftData.backText.slice(0, 12)
+  }
   if (template.supportsAccentColor && draftData.accentColor && isString(draftData.accentColor.hex)) {
     restored.accentColor = { hex: draftData.accentColor.hex }
   }
